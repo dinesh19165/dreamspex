@@ -938,6 +938,96 @@ img {
   font-size: 0.69rem;
 }
 
+.customer-mega-menu__gallery--image-tiles {
+  grid-template-columns: repeat(2, minmax(0, 17.5rem));
+  align-content: start;
+  justify-content: start;
+  gap: 1.25rem;
+}
+
+.customer-mega-menu__browse-card--shape .customer-mega-menu__browse-image {
+  min-height: 15rem;
+  aspect-ratio: 1 / 1;
+  background: #fff;
+}
+
+.customer-mega-menu__browse-card--shape .customer-mega-menu__browse-image img {
+  padding: 0.8rem;
+}
+
+.customer-mega-menu__browse-card--shape .customer-mega-menu__browse-title {
+  min-height: 3rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.88rem;
+}
+
+.customer-mega-menu__browse-card--brand {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+}
+
+.customer-mega-menu__browse-card--brand .customer-mega-menu__browse-image {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  background: #fff;
+}
+
+.customer-mega-menu__browse-card--brand .customer-mega-menu__browse-image img {
+  padding: 0;
+}
+
+.customer-mega-menu__browse-card--brand .customer-mega-menu__browse-image::after {
+  position: absolute;
+  inset: 38% 0 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(5, 10, 17, 0.9) 100%);
+  content: '';
+}
+
+.customer-mega-menu__browse-card--brand .customer-mega-menu__browse-title {
+  position: absolute;
+  inset: auto 0.65rem 0.75rem;
+  z-index: 1;
+  display: block;
+  min-height: 0;
+  padding: 0.65rem 0.75rem;
+  border: 0;
+  color: #fff;
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+  -webkit-line-clamp: 1;
+}
+
+.customer-mega-menu__browse-card--compact.customer-mega-menu__browse-card--shape .customer-mega-menu__browse-image {
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+}
+
+.customer-mega-menu__browse-card--compact.customer-mega-menu__browse-card--shape .customer-mega-menu__browse-image img {
+  padding: 0.35rem;
+}
+
+.customer-mega-menu__browse-card--compact.customer-mega-menu__browse-card--shape .customer-mega-menu__browse-title {
+  min-height: 2.35rem;
+  font-size: 0.65rem;
+}
+
+.customer-mega-menu__browse-card--compact.customer-mega-menu__browse-card--brand .customer-mega-menu__browse-image img {
+  padding: 0;
+}
+
+.customer-mega-menu__browse-card--compact.customer-mega-menu__browse-card--brand .customer-mega-menu__browse-title {
+  inset: auto 0.35rem 0.4rem;
+  padding: 0.35rem 0.4rem;
+  font-size: 0.65rem;
+}
+
 .customer-mega-menu__card {
   position: relative;
   display: block;

@@ -115,16 +115,18 @@ function handleMegaMenuImageError(event: SyntheticEvent<HTMLImageElement>) {
 function MegaMenuBrowseCard({
   item,
   compact = false,
+  variant = 'default',
   onClick,
 }: {
   item: MegaMenuItem;
   compact?: boolean;
+  variant?: 'default' | 'shape' | 'brand';
   onClick?: () => void;
 }) {
   return <Link
     to={item.path}
     onClick={onClick}
-    className={`customer-mega-menu__browse-card${compact ? ' customer-mega-menu__browse-card--compact' : ''}`}
+    className={`customer-mega-menu__browse-card customer-mega-menu__browse-card--${variant}${compact ? ' customer-mega-menu__browse-card--compact' : ''}`}
   >
     <span className={`customer-mega-menu__browse-image customer-mega-menu__browse-image--${item.imageFit ?? 'contain'}`}>
       <img
@@ -567,7 +569,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
                   >{group.title}</button>)}
                 </aside>
                 <div className="customer-mega-menu__content">
-                  <div className={`customer-mega-menu__gallery${selectedMegaGroup?.kind === 'products' ? ' customer-mega-menu__gallery--showcase' : ''}${selectedMegaGroup && ['shapes', 'brands', 'materials', 'categories'].includes(selectedMegaGroup.kind) ? ' customer-mega-menu__gallery--browse' : ''}`}>
+                  <div className={`customer-mega-menu__gallery${selectedMegaGroup?.kind === 'products' ? ' customer-mega-menu__gallery--showcase' : ''}${selectedMegaGroup && ['shapes', 'brands', 'materials', 'categories'].includes(selectedMegaGroup.kind) ? ' customer-mega-menu__gallery--browse' : ''}${selectedMegaGroup && ['shapes', 'brands'].includes(selectedMegaGroup.kind) ? ' customer-mega-menu__gallery--image-tiles' : ''}`}>
                     {selectedMegaGroup?.kind === 'products'
                       ? selectedMegaGroup.items.map((item) => <MegaMenuBrowseCard key={item.label} item={item} onClick={() => setMegaMenuOpen(null)} />)
                       : null}
@@ -591,7 +593,12 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
                       ? selectedCategoryCards.map((card) => <MegaMenuBrowseCard key={card.id} item={card} onClick={() => setMegaMenuOpen(null)} />)
                       : null}
                     {selectedMegaGroup && ['shapes', 'brands', 'materials'].includes(selectedMegaGroup.kind)
-                      ? selectedMegaGroup.items.map((item) => <MegaMenuBrowseCard key={item.label} item={item} onClick={() => setMegaMenuOpen(null)} />)
+                      ? selectedMegaGroup.items.map((item) => <MegaMenuBrowseCard
+                        key={item.label}
+                        item={item}
+                        variant={selectedMegaGroup.kind === 'shapes' ? 'shape' : selectedMegaGroup.kind === 'brands' ? 'brand' : 'default'}
+                        onClick={() => setMegaMenuOpen(null)}
+                      />)
                       : null}
                     {selectedMegaGroup?.kind === 'categories' && selectedCategoryCards.length === 0
                       ? <div className="customer-mega-menu__options">
@@ -687,7 +694,13 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
                   <h3 className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--text-secondary)]">{group.title}</h3>
                   {['products', 'shapes', 'brands', 'materials', 'categories'].includes(group.kind)
                     ? <div className="customer-mega-menu__mobile-tiles">
-                      {group.items.map((menuItem) => <MegaMenuBrowseCard key={`${group.title}-${menuItem.label}`} item={menuItem} compact onClick={() => { setOpen(false); setMobileMenuOpen(null); }} />)}
+                      {group.items.map((menuItem) => <MegaMenuBrowseCard
+                        key={`${group.title}-${menuItem.label}`}
+                        item={menuItem}
+                        compact
+                        variant={group.kind === 'shapes' ? 'shape' : group.kind === 'brands' ? 'brand' : 'default'}
+                        onClick={() => { setOpen(false); setMobileMenuOpen(null); }}
+                      />)}
                     </div>
                     : <div className="space-y-0.5">
                       {group.items.map((menuItem) => <Link key={`${group.title}-${menuItem.label}`} to={menuItem.path} onClick={() => { setOpen(false); setMobileMenuOpen(null); }} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-cyan-300">

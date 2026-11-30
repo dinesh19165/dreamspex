@@ -42,6 +42,11 @@ public class AuthController {
     @PostMapping("/login")
     TokenResponse login(@Valid @RequestBody LoginRequest request) { return authService.login(request); }
 
+    @PostMapping("/google")
+    TokenResponse googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
+        return authService.googleLogin(request);
+    }
+
     @PostMapping("/admin/login")
     TokenResponse adminLogin(@Valid @RequestBody LoginRequest request) { return authService.adminLogin(request); }
 

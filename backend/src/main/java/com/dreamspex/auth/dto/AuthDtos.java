@@ -35,6 +35,7 @@ public final class AuthDtos {
                                          boolean smsConfigured) {}
     public record RegistrationWidgetConfig(String widgetId, String tokenAuth) {}
     public record LoginRequest(@NotBlank @JsonAlias("email") String identifier, @NotBlank String password) {}
+    public record GoogleLoginRequest(@NotBlank @Size(max = 8192) String idToken) {}
     public record ResendOtpRequest(@NotBlank String challengeId) {}
     public record WidgetOtpSentRequest(@NotBlank String challengeId,
                                       @NotBlank @Size(max = 256) String requestId) {}

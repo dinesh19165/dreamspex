@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Camera, Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import BrandLogo from '../components/ui/BrandLogo';
@@ -6,12 +6,37 @@ import OtpVerification from '../components/auth/OtpVerification';
 import { useAuth } from '../context/useAuth';
 import { adminLogin } from '../services/adminProductService';
 import { authService, AuthApiError, type RegistrationWidgetConfig } from '../services/authService';
+import { googleLogin } from '../services/googleAuthService';
 import { intendedPath } from '../utils/authNavigation';
 import { getTokenExpiration } from '../utils/authExpiration';
 import { pendingProductActionPath } from '../utils/pendingProductAction';
 import { isValidEmailOrIndianPhone } from '../utils/authIdentifier';
 
 const CUSTOMER_PROMO = 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1400&q=80';
+type GooglePromptNotification = {
+  isNotDisplayed: () => boolean;
+  isSkippedMoment: () => boolean;
+  isDismissedMoment: () => boolean;
+};
+type GoogleCredentialResponse = { credential?: string };
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (options: {
+            client_id: string;
+            callback: (response: GoogleCredentialResponse) => void;
+            auto_select: boolean;
+          }) => void;
+          prompt: (callback?: (notification: GooglePromptNotification) => void) => void;
+        };
+      };
+    };
+  }
+}
+
 type LoginVerification = {
   challengeId: string;
   verificationChannel: 'EMAIL' | 'SMS';
@@ -147,11 +172,17 @@ function RoleLoginForm({
   onSubmit,
   registerState,
   onVerificationRequired,
+  onGoogleSignIn,
+  googleSignInLoading = false,
+  googleSignInError = '',
 }: {
   kind: 'customer' | 'franchise' | 'admin';
   onSubmit: (identifier: string, password: string) => void | Promise<void>;
   registerState?: unknown;
   onVerificationRequired?: (error: AuthApiError, identifier: string, password: string) => Promise<boolean>;
+  onGoogleSignIn?: () => void;
+  googleSignInLoading?: boolean;
+  googleSignInError?: string;
 }) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -242,6 +273,24 @@ function RoleLoginForm({
         {!loading ? <ArrowRight className="h-4 w-4" /> : null}
       </button>
 
+      {kind === 'customer' && onGoogleSignIn ? <>
+        <button
+          type="button"
+          onClick={onGoogleSignIn}
+          disabled={googleSignInLoading}
+          className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-[#d1d5db] bg-white px-5 py-3 text-sm font-semibold text-[#30343b] shadow-sm transition hover:bg-[#f8f9fa] disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
+            <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z" />
+            <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z" />
+            <path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z" />
+            <path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12Z" />
+          </svg>
+          {googleSignInLoading ? 'Connecting to Google...' : 'Continue with Google'}
+        </button>
+        {googleSignInError ? <p role="alert" className="rounded-2xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700">{googleSignInError}</p> : null}
+      </> : null}
+
       <div className="flex items-center justify-between gap-3 pt-1 text-sm text-[var(--text-secondary)]">
         <Link to="/" className="font-medium text-[var(--text-secondary)]">Back to Dream Spex</Link>
         {kind === 'customer' ? <Link to="/register" state={registerState} className="font-medium text-[var(--brand-green-dark)]">Create account</Link> : null}
@@ -254,11 +303,115 @@ export function CustomerLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { setAuthenticated, isAuthenticated, role } = useAuth();
+  const [googleSignInLoading, setGoogleSignInLoading] = useState(false);
+  const [googleSignInError, setGoogleSignInError] = useState('');
+  const [googleIdentityReady, setGoogleIdentityReady] = useState(false);
+  const googleCredentialReceived = useRef(false);
+  const googleCredentialHandler = useRef<(credential: string) => Promise<void>>(async () => undefined);
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? '';
   const [pendingVerification, setPendingVerification] = useState<LoginVerification | null>(null);
   const [pendingCredentials, setPendingCredentials] = useState<LoginCredentials | null>(null);
   const [widgetConfig, setWidgetConfig] = useState<RegistrationWidgetConfig | null>(null);
   const [widgetConfigLoading, setWidgetConfigLoading] = useState(false);
   const [verificationError, setVerificationError] = useState('');
+
+  googleCredentialHandler.current = async (credential) => {
+    setGoogleSignInLoading(true);
+    setGoogleSignInError('');
+    try {
+      const login = await googleLogin(credential);
+      setAuthenticated('CUSTOMER', {
+        id: login.user.id,
+        name: login.user.displayName,
+        email: login.user.email ?? '',
+        role: 'CUSTOMER',
+        accessToken: login.accessToken,
+        accessTokenExpiresAt: getTokenExpiration(login.accessToken) ?? Date.now() + login.expiresIn * 1000,
+        refreshToken: login.refreshToken,
+      });
+      navigate(pendingProductActionPath() ?? intendedPath(location.state, '/'), { replace: true });
+    } catch (reason) {
+      setGoogleSignInError(reason instanceof Error ? reason.message : 'Google sign-in failed. Please try again.');
+    } finally {
+      setGoogleSignInLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!googleClientId) return undefined;
+    let active = true;
+    const initializeGoogleIdentity = () => {
+      if (!active || !window.google?.accounts.id) return;
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        auto_select: false,
+        callback: (response) => {
+          if (!response.credential) {
+            setGoogleSignInError('Google did not return a sign-in credential. Please try again.');
+            setGoogleSignInLoading(false);
+            return;
+          }
+          googleCredentialReceived.current = true;
+          void googleCredentialHandler.current(response.credential);
+        },
+      });
+      setGoogleIdentityReady(true);
+    };
+
+    let script = document.querySelector<HTMLScriptElement>('script[src="https://accounts.google.com/gsi/client"]');
+    const onScriptLoad = () => initializeGoogleIdentity();
+    const onScriptError = () => {
+      if (active) setGoogleSignInError('Google sign-in could not be loaded. Please try again later.');
+    };
+    if (window.google?.accounts.id) {
+      initializeGoogleIdentity();
+    } else {
+      if (!script) {
+        script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+      }
+      script.addEventListener('load', onScriptLoad);
+      script.addEventListener('error', onScriptError);
+    }
+
+    return () => {
+      active = false;
+      script?.removeEventListener('load', onScriptLoad);
+      script?.removeEventListener('error', onScriptError);
+    };
+  }, [googleClientId]);
+
+  const beginGoogleSignIn = () => {
+    setGoogleSignInError('');
+    if (!googleClientId) {
+      setGoogleSignInError('Google sign-in is not configured. Please use email or phone login.');
+      return;
+    }
+    if (!googleIdentityReady || !window.google?.accounts.id) {
+      setGoogleSignInError('Google sign-in is still loading. Please try again shortly.');
+      return;
+    }
+    googleCredentialReceived.current = false;
+    setGoogleSignInLoading(true);
+    try {
+      window.google.accounts.id.prompt((notification) => {
+        if (googleCredentialReceived.current) return;
+        if (notification.isNotDisplayed()) {
+          setGoogleSignInError('Google sign-in could not be displayed. Please try again or use email/phone login.');
+          setGoogleSignInLoading(false);
+        } else if (notification.isSkippedMoment() || notification.isDismissedMoment()) {
+          setGoogleSignInError('Google sign-in was cancelled. You can try again or use email/phone login.');
+          setGoogleSignInLoading(false);
+        }
+      });
+    } catch (reason) {
+      setGoogleSignInError(reason instanceof Error ? reason.message : 'Google sign-in could not be started. Please try again.');
+      setGoogleSignInLoading(false);
+    }
+  };
 
   const beginVerification = async (error: AuthApiError, identifier: string, password: string) => {
     const details = error.details;
@@ -379,6 +532,9 @@ export function CustomerLoginPage() {
       <RoleLoginForm
         kind="customer"
         registerState={location.state}
+        onGoogleSignIn={beginGoogleSignIn}
+        googleSignInLoading={googleSignInLoading}
+        googleSignInError={googleSignInError}
         onSubmit={async (email, password) => {
           const login = await authService.login({ identifier: email, password });
           setAuthenticated('CUSTOMER', {

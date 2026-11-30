@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<User, String> {
     Optional<User> findByEmailIgnoreCaseAndDeletedAtIsNull(String email);
+    boolean existsByEmailIgnoreCase(String email);
     Optional<User> findByPhoneAndDeletedAtIsNull(String phone);
     Page<User> findByDeletedAtIsNullAndRoles_Code(String code, Pageable pageable);
     Page<User> findByDeletedAtIsNullAndRoles_CodeAndDisplayNameContainingIgnoreCase(String code, String name, Pageable pageable);

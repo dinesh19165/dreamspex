@@ -28,6 +28,8 @@ server:
     include-message: never
 
 dreamspex:
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
   storage:
     local-directory: ${DREAMSPEX_STORAGE_DIRECTORY:${user.home}/.dream-spex/private-prescriptions}
     homepage-images-directory: ${DREAMSPEX_HOMEPAGE_IMAGES_DIRECTORY:${user.home}/.dream-spex/homepage-images}

@@ -28,6 +28,7 @@ Configure these only in the staging backend service. Do not copy production valu
 | `DREAMSPEX_DELIVERY_LINK_ENCRYPTION_SECRET` | Yes | Separate new random secret, at least 32 bytes. |
 | `DREAMSPEX_SMTP_ENCRYPTION_KEY` | Yes | Base64 encoding of exactly 32 random bytes; independent of all three authentication secrets. |
 | `DREAMSPEX_CORS_ORIGINS` | Yes | Exact HTTPS Cloudflare Pages staging origin(s), comma-separated if explicitly needed. No wildcard, paths, query strings, or local origins. |
+| `GOOGLE_CLIENT_ID` | Required for Google sign-in | Google OAuth Web client ID; must match the frontend client ID and list the deployed site origin as an authorized JavaScript origin. |
 | `MAIL_HOST` | Yes | Staging SMTP host used for OTP mail. |
 | `MAIL_PORT` | Yes | Staging SMTP port, typically `587`. |
 | `MAIL_USERNAME` | Yes | Staging SMTP username. |
@@ -49,6 +50,7 @@ The Docker image declares `/var/lib/dream-spex/homepage-images` as a volume and 
 | Variable | Required | Purpose |
 |---|---:|---|
 | `VITE_API_BASE_URL` | Yes | Staging backend HTTPS origin, without `/api/v1`; embedded in the frontend build. |
+| `VITE_GOOGLE_CLIENT_ID` | Required for Google sign-in | Same Google OAuth Web client ID configured on the backend; embedded in the frontend build. |
 | `VITE_WHATSAPP_NUMBER` | No | Optional staging contact number. If omitted, the current frontend default is used. |
 
 For the dynamic sitemap route, also set the Cloudflare Pages **Functions runtime** variable `DREAMSPEX_API_BASE_URL` to the same staging backend HTTPS origin (without `/api/v1`). On Vercel, the sitemap function uses the existing `VITE_API_BASE_URL` environment variable at runtime.

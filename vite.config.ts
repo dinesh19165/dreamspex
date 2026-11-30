@@ -1,10 +1,13 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { fileURLToPath } from 'node:url';
+
+const projectRoot = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig(({ mode }) => {
   if (mode === 'production') {
-    const apiBaseUrl = loadEnv(mode, process.cwd(), '').VITE_API_BASE_URL?.trim();
+    const apiBaseUrl = loadEnv(mode, projectRoot, '').VITE_API_BASE_URL?.trim();
     if (!apiBaseUrl) {
       throw new Error('VITE_API_BASE_URL is required to build the production frontend.');
     }
@@ -23,6 +26,9 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    root: projectRoot,
+    envDir: projectRoot,
+    envPrefix: 'VITE_',
     plugins: [react(), tailwindcss()],
   };
 });

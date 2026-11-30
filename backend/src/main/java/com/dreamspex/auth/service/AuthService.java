@@ -68,6 +68,7 @@ public class AuthService {
     private final RegistrationOtpSettingsService registrationOtpSettings;
     private final AuditLogService auditLogs;
     private final AdminActivityLogService adminActivityLogs;
+    private final GoogleIdentityVerifier googleIdentityVerifier;
     private final SecureRandom random = new SecureRandom();
     private final SecretKeySpec otpKey;
     @Value("${dreamspex.frontend-base-url:${FRONTEND_BASE_URL:https://www.dreamspex.in}}")
@@ -82,7 +83,7 @@ public class AuthService {
                        SecurityProperties securityProperties, CustomerProfileRepository profiles,
                        OtpDeliveryService otpDelivery, Msg91OtpWidgetClient otpWidgetClient, AuditLogService auditLogs,
                        RegistrationOtpSettingsService registrationOtpSettings,
-                       AdminActivityLogService adminActivityLogs) {
+                       AdminActivityLogService adminActivityLogs, GoogleIdentityVerifier googleIdentityVerifier) {
         this.users = users;
         this.roles = roles;
         this.refreshTokens = refreshTokens;
@@ -96,6 +97,7 @@ public class AuthService {
         this.auditLogs = auditLogs;
         this.registrationOtpSettings = registrationOtpSettings;
         this.adminActivityLogs = adminActivityLogs;
+        this.googleIdentityVerifier = googleIdentityVerifier;
         if (securityProperties.otpSecret() == null
                 || securityProperties.otpSecret().getBytes(StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("DREAMSPEX_OTP_SECRET must contain at least 32 bytes");
@@ -232,6 +234,55 @@ public class AuthService {
         }
         user.setLastLoginAt(Instant.now());
         auditLogs.record(user, "AUTH_LOGIN");
+        return tokensFor(user, UUID.randomUUID().toString());
+    }
+
+    @Transactional
+    public TokenResponse googleLogin(GoogleLoginRequest request) {
+        GoogleIdentityVerifier.GoogleIdentity identity = googleIdentityVerifier.verify(request.idToken());
+        String email = normalizeEmail(identity.email());
+        if (email == null) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_GOOGLE_CREDENTIAL",
+                    "Google sign-in could not be verified. Please try again.");
+        }
+
+        User user = users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElse(null);
+        boolean newCustomer = user == null;
+        if (newCustomer) {
+            if (users.existsByEmailIgnoreCase(email)) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "GOOGLE_ACCOUNT_UNAVAILABLE",
+                        "This Google account cannot be used to sign in.");
+            }
+            user = new User();
+            user.setEmail(email);
+            user.setDisplayName(googleDisplayName(identity.name(), email));
+            user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString() + UUID.randomUUID()));
+            user.setStatus("ACTIVE");
+            user.setEmailVerifiedAt(Instant.now());
+            user.getRoles().add(roles.findByCode("CUSTOMER").orElseThrow());
+            users.save(user);
+
+            CustomerProfile profile = new CustomerProfile();
+            profile.setUser(user);
+            String[] nameParts = user.getDisplayName().split("\\s+", 2);
+            profile.setFirstName(nameParts[0]);
+            if (nameParts.length > 1) profile.setLastName(nameParts[1]);
+            profiles.save(profile);
+            if (loyaltyService != null) loyaltyService.initializeCustomer(user);
+            auditLogs.record(user, "AUTH_GOOGLE_REGISTERED");
+        } else {
+            boolean customer = !user.getRoles().isEmpty()
+                    && user.getRoles().stream().allMatch(role -> "CUSTOMER".equals(role.getCode()));
+            if (!customer || (!"ACTIVE".equals(user.getStatus()) && !"PENDING_VERIFICATION".equals(user.getStatus()))) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "GOOGLE_ACCOUNT_UNAVAILABLE",
+                        "This Google account cannot be used to sign in.");
+            }
+            user.setEmailVerifiedAt(user.getEmailVerifiedAt() == null ? Instant.now() : user.getEmailVerifiedAt());
+            user.setStatus("ACTIVE");
+            user.setLastLoginAt(Instant.now());
+            auditLogs.record(user, "AUTH_GOOGLE_LOGIN");
+        }
+        if (newCustomer) user.setLastLoginAt(Instant.now());
         return tokensFor(user, UUID.randomUUID().toString());
     }
 
@@ -1038,6 +1089,11 @@ public class AuthService {
     private String normalizeEmail(String value) {
         return value == null || value.isBlank() || !value.contains("@")
                 ? null : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String googleDisplayName(String name, String email) {
+        String displayName = name == null || name.isBlank() ? email.substring(0, email.indexOf('@')) : name.trim();
+        return displayName.length() > 160 ? displayName.substring(0, 160) : displayName;
     }
 
     private Optional<User> findUserByIdentifier(String identifier) {

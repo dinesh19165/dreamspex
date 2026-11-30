@@ -20,12 +20,13 @@ Success collections use `{ "items": [], "page": 1, "pageSize": 20, "total": 0 }`
 
 Expected statuses: `400` malformed input, `401` unauthenticated/invalid token, `403` insufficient role or franchise scope, `404` missing/hidden resource, `409` duplicate/state conflict, `422` validation/business rule, `429` rate limit, `502` payment/provider failure.
 
-## Authentication (10 endpoints)
+## Authentication
 
 | Method and endpoint | Role | Purpose and validation | Example request / response |
 |---|---|---|---|
 | `POST /auth/register` | Public | Name, email/phone, password >=12, consent; unique identifier | Req `{ "name":"Alicia V.","email":"a@example.com","phone":"+919900000000","password":"..." }`; Resp `{ "userId":"u1","verificationRequired":true,"channels":["EMAIL"] }` |
 | `POST /auth/login` | Public | Identifier/password; rate limited | Req `{ "identifier":"a@example.com","password":"..." }`; Resp `{ "accessToken":"<short-lived>","expiresIn":900,"user":{"id":"u1","role":"CUSTOMER"} }` |
+| `POST /auth/google` | Public | Google ID token; signature, issuer, expiry, audience, and verified email checked by the backend; creates or signs into a customer account | Req `{ "idToken":"<Google ID token>" }`; Resp same token response as `/auth/login` |
 | `POST /auth/admin/login` | Public portal | Same plus requested admin portal; no open registration | Req `{ "identifier":"admin@...","password":"..." }`; Resp same with `SUPER_ADMIN` |
 | `POST /auth/franchise/login` | Public portal | Same plus active franchise assignment | Req `{ "identifier":"hyd@...","password":"..." }`; Resp includes `franchiseId` |
 | `POST /auth/verify-otp` | Public/challenge | Six digits, latest challenge, expiry, max attempts; completed challenges are idempotent | Req `{ "challengeId":"c1","otp":"123456" }`; Resp `{ "success":true,"code":"OTP_VERIFIED","message":"Account verified." }` |

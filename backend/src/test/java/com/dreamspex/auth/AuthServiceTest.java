@@ -15,6 +15,7 @@ import com.dreamspex.franchise.FranchiseUser;
 import com.dreamspex.franchise.FranchiseUserRepository;
 import com.dreamspex.admin.Store;
 import com.dreamspex.auth.service.AuthService;
+import com.dreamspex.auth.service.GoogleIdentityVerifier;
 import com.dreamspex.auth.service.OtpDeliveryService;
 import com.dreamspex.auth.service.RegistrationOtpSettingsService;
 import com.dreamspex.notification.Msg91OtpWidgetClient;
@@ -63,6 +64,7 @@ class AuthServiceTest {
     @Mock AuditLogService auditLogs;
     @Mock AdminActivityLogService adminActivityLogs;
     @Mock FranchiseUserRepository franchiseUsers;
+    @Mock GoogleIdentityVerifier googleIdentityVerifier;
     private AuthService service;
 
     @BeforeEach
@@ -71,7 +73,7 @@ class AuthServiceTest {
                 new SecurityProperties("issuer", "12345678901234567890123456789012",
                         "otp-secret-123456789012345678901234", 15, 30,
                         "link-secret-123456789012345678901234"), profiles, otpDelivery, otpWidgetClient, auditLogs,
-                registrationOtpSettings, adminActivityLogs);
+                registrationOtpSettings, adminActivityLogs, googleIdentityVerifier);
         ReflectionTestUtils.setField(service, "franchiseUsers", franchiseUsers);
     }
 
@@ -239,6 +241,60 @@ class AuthServiceTest {
 
         assertEquals("INVALID_CREDENTIALS", exception.code());
         verify(passwordEncoder, never()).matches(anyString(), anyString());
+    }
+
+    @Test
+    void googleLoginCreatesVerifiedCustomerAndReturnsApiTokens() {
+        when(googleIdentityVerifier.verify("google-id-token")).thenReturn(
+                new GoogleIdentityVerifier.GoogleIdentity("google-subject", " NewCustomer@Example.com ", "New Customer"));
+        when(users.findByEmailIgnoreCaseAndDeletedAtIsNull("newcustomer@example.com")).thenReturn(Optional.empty());
+        when(roles.findByCode("CUSTOMER")).thenReturn(Optional.of(role("CUSTOMER")));
+        when(passwordEncoder.encode(anyString())).thenReturn("unusable-random-password-hash");
+        when(jwtService.issue(any(User.class))).thenReturn("access-token");
+
+        AuthDtos.TokenResponse response = service.googleLogin(new AuthDtos.GoogleLoginRequest("google-id-token"));
+
+        ArgumentCaptor<User> user = ArgumentCaptor.forClass(User.class);
+        verify(users).save(user.capture());
+        verify(profiles).save(any());
+        verify(auditLogs).record(user.getValue(), "AUTH_GOOGLE_REGISTERED");
+        assertEquals("newcustomer@example.com", response.user().email());
+        assertEquals("New Customer", response.user().displayName());
+        assertEquals("ACTIVE", user.getValue().getStatus());
+        assertTrue(user.getValue().getEmailVerifiedAt() != null);
+        assertEquals(Set.of("CUSTOMER"), response.user().roles());
+        assertEquals("access-token", response.accessToken());
+    }
+
+    @Test
+    void googleLoginActivatesVerifiedPendingCustomer() {
+        when(googleIdentityVerifier.verify("google-id-token")).thenReturn(
+                new GoogleIdentityVerifier.GoogleIdentity("google-subject", "customer@example.com", "Customer"));
+        User customer = userWithRole("CUSTOMER");
+        customer.setStatus("PENDING_VERIFICATION");
+        customer.setEmail("customer@example.com");
+        when(users.findByEmailIgnoreCaseAndDeletedAtIsNull("customer@example.com")).thenReturn(Optional.of(customer));
+        when(jwtService.issue(customer)).thenReturn("access-token");
+
+        AuthDtos.TokenResponse response = service.googleLogin(new AuthDtos.GoogleLoginRequest("google-id-token"));
+
+        assertEquals("ACTIVE", customer.getStatus());
+        assertTrue(customer.getEmailVerifiedAt() != null);
+        assertEquals("access-token", response.accessToken());
+    }
+
+    @Test
+    void googleLoginDoesNotAuthenticateAdminAccounts() {
+        when(googleIdentityVerifier.verify("google-id-token")).thenReturn(
+                new GoogleIdentityVerifier.GoogleIdentity("google-subject", "admin@example.com", "Admin"));
+        User admin = userWithRole("SUPER_ADMIN");
+        when(users.findByEmailIgnoreCaseAndDeletedAtIsNull("admin@example.com")).thenReturn(Optional.of(admin));
+
+        ApiException exception = assertThrows(ApiException.class,
+                () -> service.googleLogin(new AuthDtos.GoogleLoginRequest("google-id-token")));
+
+        assertEquals("GOOGLE_ACCOUNT_UNAVAILABLE", exception.code());
+        verify(jwtService, never()).issue(any(User.class));
     }
 
     @Test

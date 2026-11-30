@@ -39,6 +39,54 @@ function getListingProductImage(product: CatalogProduct): string {
   return imageUrl ? resolveCmsMediaUrl(imageUrl) ?? imageUrl : '';
 }
 
+function FrameIllustration({ shape, label }: { shape: string; label: string }) {
+  const shapeName = normalize(shape);
+  const isCatEye = shapeName.includes('cat');
+  const isAviator = shapeName.includes('aviator');
+  const isRound = shapeName.includes('round') && !shapeName.includes('rectangle');
+  const isRectangle = shapeName.includes('rectangle');
+
+  return (
+    <svg viewBox="0 0 240 140" role="img" aria-label={`${label} eyewear illustration`} className="h-full w-full p-3 transition-transform duration-300 group-hover:scale-105">
+      <g fill="none" stroke="#b6d59a" strokeLinecap="round" strokeLinejoin="round" strokeWidth="5">
+        {isRound ? <>
+          <circle cx="66" cy="68" r="32" />
+          <circle cx="174" cy="68" r="32" />
+        </> : isCatEye ? <>
+          <path d="M30 47 97 48Q105 49 101 61L88 91Q83 102 70 98L43 88Q31 83 30 69Z" />
+          <path d="m210 47-67 1q-8 1-4 13l13 30q5 11 18 7l27-10q12-5 13-19Z" />
+        </> : isAviator ? <>
+          <path d="M31 43 99 46 92 88Q88 101 76 100 45 97 36 78Z" />
+          <path d="m209 43-68 3 7 42q4 13 16 12 31-3 40-22Z" />
+        </> : isRectangle ? <>
+          <rect x="30" y="43" width="72" height="51" rx={shapeName.includes('rounded') ? 16 : 5} />
+          <rect x="138" y="43" width="72" height="51" rx={shapeName.includes('rounded') ? 16 : 5} />
+        </> : <>
+          <path d="M30 51Q30 42 41 42H91Q102 42 102 53V82Q102 94 90 94H42Q30 94 30 82Z" />
+          <path d="M138 53Q138 42 149 42H199Q210 42 210 51V82Q210 94 198 94H150Q138 94 138 82Z" />
+        </>}
+        <path d="M102 57Q120 45 138 57M30 53 12 44M210 53l18-9" />
+      </g>
+    </svg>
+  );
+}
+
+function FilterCardImage({ imageUrl, label, shape }: { imageUrl: string; label: string; shape: string }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  if (!imageUrl || imageFailed) return <FrameIllustration shape={shape} label={label} />;
+
+  return (
+    <img
+      src={imageUrl}
+      alt={`${label} eyewear`}
+      loading="lazy"
+      onError={() => setImageFailed(true)}
+      className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"
+    />
+  );
+}
+
 export default function ShopPage() {
   const { selectedLocationId } = useFranchiseLocation();
   const location = useLocation();
@@ -301,21 +349,59 @@ export default function ShopPage() {
           {categories.map((category) => <option key={category.id} value={category.slug}>{category.name}</option>)}
         </select>
       </label>
-      <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#536353]">By Brand
-        <select value={selectedBrand} onChange={(event) => { setSelectedBrand(event.target.value); setPage(1); }} className="mt-2 w-full rounded-xl border border-[#dfe7d7] bg-[#f8f7f2] px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-[#182116] outline-none transition focus:border-[#7CBF00] focus:ring-2 focus:ring-[#7CBF00]/15">
-          <option value="">All brands</option>{filterOptions.brands.map((brand) => <option key={brand}>{brand}</option>)}
-        </select>
-      </label>
+      <fieldset className="space-y-2">
+        <legend className="text-xs font-semibold uppercase tracking-[0.14em] text-[#536353]">By Brand</legend>
+        <button type="button" aria-pressed={!selectedBrand} onClick={() => { setSelectedBrand(''); setPage(1); }} className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${!selectedBrand ? 'border-[#7cbf00] text-[#4b781a]' : 'border-[#dfe7d7] text-[#536353] hover:border-[#7cbf00]'}`}>All brands</button>
+        <div className="grid grid-cols-2 gap-2">
+          {filterOptions.brands.map((brand) => {
+            const imageUrl = products.find((product) => normalize(product.brand) === normalize(brand) && product.image)?.image ?? '';
+            return (
+              <button
+                key={brand}
+                type="button"
+                aria-label={`Filter by brand: ${brand}`}
+                aria-pressed={selectedBrand === brand}
+                onClick={() => { setSelectedBrand(brand); setPage(1); }}
+                className={`group overflow-hidden rounded-xl border bg-[#202520] text-[#f1f3eb] transition duration-300 hover:border-[#7cbf00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7cbf00] ${selectedBrand === brand ? 'border-[#7cbf00] ring-1 ring-[#7cbf00]/60' : 'border-[#384039]'}`}
+              >
+                <span className="block aspect-[4/3] overflow-hidden bg-[#171b18]">
+                  <FilterCardImage key={`${brand}-${imageUrl}`} imageUrl={imageUrl} label={brand} shape="brand" />
+                </span>
+                <span className="block truncate px-2 py-2 text-center text-xs font-medium">{brand}</span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
       <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#536353]">Gender
         <select value={selectedGender} onChange={(event) => { setSelectedGender(event.target.value); setPage(1); }} className="mt-2 w-full rounded-xl border border-[#dfe7d7] bg-[#f8f7f2] px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-[#182116] outline-none transition focus:border-[#7CBF00] focus:ring-2 focus:ring-[#7CBF00]/15">
           <option value="">All genders</option>{filterOptions.genders.map((gender) => <option key={gender}>{gender}</option>)}
         </select>
       </label>
-      <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#536353]">By Shape
-        <select value={selectedFrameShape} onChange={(event) => { setSelectedFrameShape(event.target.value); setPage(1); }} className="mt-2 w-full rounded-xl border border-[#dfe7d7] bg-[#f8f7f2] px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-[#182116] outline-none transition focus:border-[#7CBF00] focus:ring-2 focus:ring-[#7CBF00]/15">
-          <option value="">All shapes</option>{filterOptions.frameShapes.map((shape) => <option key={shape}>{shape}</option>)}
-        </select>
-      </label>
+      <fieldset className="space-y-2">
+        <legend className="text-xs font-semibold uppercase tracking-[0.14em] text-[#536353]">By Shape</legend>
+        <button type="button" aria-pressed={!selectedFrameShape} onClick={() => { setSelectedFrameShape(''); setPage(1); }} className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${!selectedFrameShape ? 'border-[#7cbf00] text-[#4b781a]' : 'border-[#dfe7d7] text-[#536353] hover:border-[#7cbf00]'}`}>All shapes</button>
+        <div className="grid grid-cols-2 gap-2">
+          {filterOptions.frameShapes.map((shape) => {
+            const imageUrl = products.find((product) => normalize(product.frameShape ?? '') === normalize(shape) && product.image)?.image ?? '';
+            return (
+              <button
+                key={shape}
+                type="button"
+                aria-label={`Filter by shape: ${shape}`}
+                aria-pressed={selectedFrameShape === shape}
+                onClick={() => { setSelectedFrameShape(shape); setPage(1); }}
+                className={`group overflow-hidden rounded-xl border bg-[#202520] text-[#f1f3eb] transition duration-300 hover:border-[#7cbf00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7cbf00] ${selectedFrameShape === shape ? 'border-[#7cbf00] ring-1 ring-[#7cbf00]/60' : 'border-[#384039]'}`}
+              >
+                <span className="block aspect-[4/3] overflow-hidden bg-[#171b18]">
+                  <FilterCardImage key={`${shape}-${imageUrl}`} imageUrl={imageUrl} label={shape} shape={shape} />
+                </span>
+                <span className="block truncate px-2 py-2 text-center text-xs font-medium">{shape}</span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
       <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#536353]">Frame type
         <select value={selectedFrameType} onChange={(event) => { setSelectedFrameType(event.target.value); setPage(1); }} className="mt-2 w-full rounded-xl border border-[#dfe7d7] bg-[#f8f7f2] px-3 py-2.5 text-sm font-normal normal-case tracking-normal text-[#182116] outline-none transition focus:border-[#7CBF00] focus:ring-2 focus:ring-[#7CBF00]/15">
           <option value="">All frame types</option>{filterOptions.frameTypes.map((type) => <option key={type}>{type}</option>)}

@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, ArrowLeft, Grid2X2, Home, LayoutDashboard, LogOut, MapPin, Menu, Package, Search, ShoppingBag, ShoppingCart, Heart, Settings, Star, UserRound, WalletCards, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import { useAuth } from '../../context/useAuth';
 import { useFranchiseLocation } from '../../context/FranchiseLocationContext';
+import { categories as fallbackCategories } from '../../data/mockData';
 import BrandLogo from '../ui/BrandLogo';
 import { resolveCmsMediaUrl } from '../../config/api';
 import { catalogService, getCatalogProductImage, type CatalogCategory, type CatalogProduct } from '../../services/catalogService';
@@ -66,12 +67,73 @@ function FranchiseLocationPicker({
 }
 
 type MegaMenuGroupKind = 'products' | 'shapes' | 'brands' | 'materials' | 'colors' | 'featured' | 'categories' | 'offer-categories' | 'offers' | 'membership' | 'links';
-type MegaMenuItem = { label: string; path: string };
+type MegaMenuItem = { label: string; path: string; imageUrl?: string; imageFit?: 'contain' | 'cover' };
 type MegaMenuGroup = { title: string; kind: MegaMenuGroupKind; items: MegaMenuItem[] };
 type MegaMenu = { label: string; groups: MegaMenuGroup[] };
 
+const MEGA_MENU_FALLBACK_IMAGE = '/assets/images/why-dreamspex/browse-products.png';
+
 function getProductImage(product: CatalogProduct) {
   return getCatalogProductImage(product) || null;
+}
+
+function getFirstProductImage(products: CatalogProduct[]) {
+  for (const product of products) {
+    const imageUrl = getProductImage(product);
+    if (imageUrl) return imageUrl;
+  }
+  return '';
+}
+
+function getCategoryImage(category: CatalogCategory, products: CatalogProduct[]) {
+  const categoryImage = category.imageUrl
+    ? resolveCmsMediaUrl(category.imageUrl) ?? category.imageUrl
+    : '';
+  const fallbackCategoryImage = fallbackCategories.find((fallback) => fallback.slug === category.slug)?.image;
+  return categoryImage
+    || getFirstProductImage(products)
+    || (fallbackCategoryImage ? resolveCmsMediaUrl(fallbackCategoryImage) ?? fallbackCategoryImage : '')
+    || MEGA_MENU_FALLBACK_IMAGE;
+}
+
+function getCategoryImageFit(category: CatalogCategory, products: CatalogProduct[]): 'contain' | 'cover' {
+  return category.imageUrl || !getFirstProductImage(products) ? 'cover' : 'contain';
+}
+
+function handleMegaMenuImageError(event: SyntheticEvent<HTMLImageElement>) {
+  const image = event.currentTarget;
+  if (image.dataset.fallbackApplied === 'true') {
+    image.hidden = true;
+    return;
+  }
+  image.dataset.fallbackApplied = 'true';
+  image.src = MEGA_MENU_FALLBACK_IMAGE;
+}
+
+function MegaMenuBrowseCard({
+  item,
+  compact = false,
+  onClick,
+}: {
+  item: MegaMenuItem;
+  compact?: boolean;
+  onClick?: () => void;
+}) {
+  return <Link
+    to={item.path}
+    onClick={onClick}
+    className={`customer-mega-menu__browse-card${compact ? ' customer-mega-menu__browse-card--compact' : ''}`}
+  >
+    <span className={`customer-mega-menu__browse-image customer-mega-menu__browse-image--${item.imageFit ?? 'contain'}`}>
+      <img
+        src={item.imageUrl || MEGA_MENU_FALLBACK_IMAGE}
+        alt=""
+        loading="lazy"
+        onError={handleMegaMenuImageError}
+      />
+    </span>
+    <span className="customer-mega-menu__browse-title">{item.label}</span>
+  </Link>;
 }
 
 function getProductCardColor(product: CatalogProduct) {
@@ -148,6 +210,16 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
     ...catalogCategories.map((category) => {
       const categoryProducts = catalogProducts.filter((product) =>
         product.categories.some((productCategory) => productCategory.slug === category.slug));
+      const categoryImage = getCategoryImage(category, categoryProducts);
+      const categoryImageFit = getCategoryImageFit(category, categoryProducts);
+      const shapeImages = new Map<string, string>();
+      const brandImages = new Map<string, string>();
+      categoryProducts.forEach((product) => {
+        const imageUrl = getProductImage(product);
+        if (!imageUrl) return;
+        if (product.frameShape && !shapeImages.has(product.frameShape)) shapeImages.set(product.frameShape, imageUrl);
+        if (product.brand && !brandImages.has(product.brand)) brandImages.set(product.brand, imageUrl);
+      });
       const shapes = [...new Set(categoryProducts.map((product) => product.frameShape).filter((value): value is string => Boolean(value)))];
       const brands = [...new Set(categoryProducts.map((product) => product.brand).filter(Boolean))];
       const materials = [...new Set(categoryProducts.map((product) => product.material).filter((value): value is string => Boolean(value)))];
@@ -159,9 +231,9 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
       return {
         label: category.name,
         groups: [
-          { title: 'Shop Category', kind: 'products' as const, items: [{ label: category.name, path: `/shop?category=${encodeURIComponent(category.slug)}` }] },
-          ...(shapes.length ? [{ title: 'By Shape', kind: 'shapes' as const, items: shapes.map((shape) => ({ label: shape, path: `/shop?category=${encodeURIComponent(category.slug)}&shape=${encodeURIComponent(shape)}` })) }] : []),
-          ...(brands.length ? [{ title: 'By Brand', kind: 'brands' as const, items: brands.map((brand) => ({ label: brand, path: `/shop?category=${encodeURIComponent(category.slug)}&brand=${encodeURIComponent(brand)}` })) }] : []),
+          { title: 'Shop Category', kind: 'products' as const, items: [{ label: category.name, path: `/shop?category=${encodeURIComponent(category.slug)}`, imageUrl: categoryImage, imageFit: categoryImageFit }] },
+          ...(shapes.length ? [{ title: 'By Shape', kind: 'shapes' as const, items: shapes.map((shape) => ({ label: shape, path: `/shop?category=${encodeURIComponent(category.slug)}&shape=${encodeURIComponent(shape)}`, imageUrl: shapeImages.get(shape) || categoryImage })) }] : []),
+          ...(brands.length ? [{ title: 'By Brand', kind: 'brands' as const, items: brands.map((brand) => ({ label: brand, path: `/shop?category=${encodeURIComponent(category.slug)}&brand=${encodeURIComponent(brand)}`, imageUrl: brandImages.get(brand) || categoryImage })) }] : []),
           ...(materials.length ? [{ title: 'Shop by Material', kind: 'materials' as const, items: materials.map((material) => ({ label: material, path: `/shop?category=${encodeURIComponent(category.slug)}&material=${encodeURIComponent(material)}` })) }] : []),
           ...(colors.length ? [{ title: 'Shop by Colour', kind: 'colors' as const, items: colors.map((color) => ({ label: formatColorLabel(color), path: `/shop?category=${encodeURIComponent(category.slug)}&color=${encodeURIComponent(color)}` })) }] : []),
           ...(featuredBadges.length ? [{ title: 'Featured', kind: 'featured' as const, items: featuredBadges.map((badge) => ({ label: badge, path: `/shop?category=${encodeURIComponent(category.slug)}&badge=${encodeURIComponent(badge)}` })) }] : []),
@@ -171,8 +243,25 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
     {
       label: 'Collections',
       groups: [{ title: 'Explore categories', kind: 'categories', items: [
-        { label: 'All collections', path: '/categories' },
-        ...catalogCategories.map((category) => ({ label: category.name, path: `/shop?category=${encodeURIComponent(category.slug)}` })),
+        {
+          label: 'All collections',
+          path: '/categories',
+          imageUrl: catalogCategories[0]
+            ? getCategoryImage(catalogCategories[0], catalogProducts.filter((product) => product.categories.some((productCategory) => productCategory.slug === catalogCategories[0].slug)))
+            : getFirstProductImage(catalogProducts) || MEGA_MENU_FALLBACK_IMAGE,
+          imageFit: catalogCategories[0]
+            ? getCategoryImageFit(catalogCategories[0], catalogProducts.filter((product) => product.categories.some((productCategory) => productCategory.slug === catalogCategories[0].slug)))
+            : 'contain' as const,
+        },
+        ...catalogCategories.map((category) => {
+          const categoryProducts = catalogProducts.filter((product) => product.categories.some((productCategory) => productCategory.slug === category.slug));
+          return {
+            label: category.name,
+            path: `/shop?category=${encodeURIComponent(category.slug)}`,
+            imageUrl: getCategoryImage(category, categoryProducts),
+            imageFit: getCategoryImageFit(category, categoryProducts),
+          };
+        }),
       ] }],
     },
     {
@@ -326,15 +415,18 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
   });
   const selectedOffers = currentOffers;
   const selectedCategoryCards = selectedMegaGroup?.kind === 'categories'
-    ? selectedMegaGroup.items.flatMap((item) => {
+    ? selectedMegaGroup.items.map((item) => {
       const category = catalogCategories.find((entry) => entry.name === item.label);
-      const imageUrl = resolveCmsMediaUrl(category?.imageUrl);
-      return category && imageUrl ? [{
-        id: `category-${category.id}`,
-        title: category.name,
-        imageUrl,
-        href: item.path,
-      }] : [];
+      const products = category
+        ? catalogProducts.filter((product) => product.categories.some((productCategory) => productCategory.slug === category.slug))
+        : [];
+      return {
+        id: `category-${category?.id ?? item.label}`,
+        label: item.label,
+        path: item.path,
+        imageUrl: item.imageUrl || (category ? getCategoryImage(category, products) : MEGA_MENU_FALLBACK_IMAGE),
+        imageFit: item.imageFit ?? 'contain',
+      };
     })
     : [];
   const selectedProductCards = categoryProducts.flatMap((product) => {
@@ -347,6 +439,19 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
       href: `/product/${encodeURIComponent(product.id)}`,
     }] : [];
   }).slice(0, 2);
+  const selectedProductGalleryCards = selectedMegaGroup?.kind === 'featured'
+    ? categoryProducts.filter((product) => selectedMegaGroup.items.some((item) => item.label === product.badge))
+      .flatMap((product) => {
+        const imageUrl = getProductImage(product);
+        return imageUrl ? [{
+          id: product.id,
+          title: product.name,
+          color: getProductCardColor(product),
+          imageUrl,
+          href: `/product/${encodeURIComponent(product.id)}`,
+        }] : [];
+      }).slice(0, 2)
+    : selectedProductCards;
   const homepageOverlayClass = homepageOverlay
     ? `navbar-home-overlay${scrolled ? ' navbar-home-overlay--scrolled' : ''}`
     : '';
@@ -458,24 +563,18 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
                   >{group.title}</button>)}
                 </aside>
                 <div className="customer-mega-menu__content">
-                  <div className="customer-mega-menu__gallery">
+                  <div className={`customer-mega-menu__gallery${selectedMegaGroup?.kind === 'products' ? ' customer-mega-menu__gallery--showcase' : ''}${selectedMegaGroup && ['shapes', 'brands', 'categories'].includes(selectedMegaGroup.kind) ? ' customer-mega-menu__gallery--browse' : ''}`}>
+                    {selectedMegaGroup?.kind === 'products'
+                      ? selectedMegaGroup.items.map((item) => <MegaMenuBrowseCard key={item.label} item={item} onClick={() => setMegaMenuOpen(null)} />)
+                      : null}
                     {selectedMegaGroup?.kind === 'products' || selectedMegaGroup?.kind === 'featured'
-                      ? (selectedMegaGroup.kind === 'featured'
-                        ? categoryProducts.filter((product) => selectedMegaGroup.items.some((item) => item.label === product.badge))
-                          .flatMap((product) => {
-                            const imageUrl = getProductImage(product);
-                            return imageUrl ? [{ id: product.id, title: product.name, color: getProductCardColor(product), imageUrl, href: `/product/${encodeURIComponent(product.id)}` }] : [];
-                          }).slice(0, 2)
-                        : selectedProductCards).map((card) => <Link key={card.id} to={card.href} onClick={() => setMegaMenuOpen(null)} className="customer-mega-menu__card customer-mega-menu__card--product">
+                      ? selectedProductGalleryCards.map((card) => <Link key={card.id} to={card.href} onClick={() => setMegaMenuOpen(null)} className="customer-mega-menu__card customer-mega-menu__card--product">
                         <span className="customer-mega-menu__card-image-area">
                           <img
                             src={card.imageUrl}
                             alt={card.title}
                             loading="lazy"
-                            onError={(event) => {
-                              event.currentTarget.hidden = true;
-                              event.currentTarget.parentElement?.setAttribute('data-image-failed', 'true');
-                            }}
+                            onError={handleMegaMenuImageError}
                           />
                         </span>
                         <span className="customer-mega-menu__card-copy">
@@ -484,15 +583,17 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
                         </span>
                       </Link>)
                       : null}
-                    {selectedMegaGroup?.kind === 'categories' ? selectedCategoryCards.map((card) => <Link key={card.id} to={card.href} onClick={() => setMegaMenuOpen(null)} className="customer-mega-menu__card">
-                      <img src={card.imageUrl} alt={card.title} loading="lazy" />
-                      <span>{card.title}</span>
-                    </Link>) : null}
+                    {selectedMegaGroup?.kind === 'categories'
+                      ? selectedCategoryCards.map((card) => <MegaMenuBrowseCard key={card.id} item={card} onClick={() => setMegaMenuOpen(null)} />)
+                      : null}
+                    {selectedMegaGroup && ['shapes', 'brands'].includes(selectedMegaGroup.kind)
+                      ? selectedMegaGroup.items.map((item) => <MegaMenuBrowseCard key={item.label} item={item} onClick={() => setMegaMenuOpen(null)} />)
+                      : null}
                     {selectedMegaGroup?.kind === 'categories' && selectedCategoryCards.length === 0
                       ? <div className="customer-mega-menu__options">
                         {selectedMegaGroup.items.map((item) => <Link key={item.label} to={item.path} onClick={() => setMegaMenuOpen(null)}>{item.label}</Link>)}
                       </div> : null}
-                    {selectedMegaGroup && ['shapes', 'brands', 'materials', 'colors', 'offer-categories', 'links'].includes(selectedMegaGroup.kind)
+                    {selectedMegaGroup && ['materials', 'colors', 'offer-categories', 'links'].includes(selectedMegaGroup.kind)
                       ? <div className={`customer-mega-menu__options${selectedMegaGroup.kind === 'colors' ? ' customer-mega-menu__options--colors' : ''}`}>
                         {selectedMegaGroup.items.map((item) => <Link key={item.label} to={item.path} onClick={() => setMegaMenuOpen(null)}>
                           {selectedMegaGroup.kind === 'colors' ? <ColorSwatch color={item.label} className="customer-mega-menu__swatch" /> : null}
@@ -580,12 +681,16 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
               {mobileMenuOpen === item.label ? <div className="border-t border-[var(--border-subtle)] px-2 py-2">
                 {(megaMenus.find((menu) => menu.label === item.label)?.groups ?? []).map((group) => group.items.length ? <section key={group.title} className="py-2">
                   <h3 className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--text-secondary)]">{group.title}</h3>
-                  <div className="space-y-0.5">
-                    {group.items.map((menuItem) => <Link key={`${group.title}-${menuItem.label}`} to={menuItem.path} onClick={() => { setOpen(false); setMobileMenuOpen(null); }} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-cyan-300">
-                      {group.kind === 'colors' ? <ColorSwatch color={menuItem.label} className="customer-mega-menu__swatch" /> : null}
-                      {menuItem.label}
-                    </Link>)}
-                  </div>
+                  {['products', 'shapes', 'brands', 'categories'].includes(group.kind)
+                    ? <div className="customer-mega-menu__mobile-tiles">
+                      {group.items.map((menuItem) => <MegaMenuBrowseCard key={`${group.title}-${menuItem.label}`} item={menuItem} compact onClick={() => { setOpen(false); setMobileMenuOpen(null); }} />)}
+                    </div>
+                    : <div className="space-y-0.5">
+                      {group.items.map((menuItem) => <Link key={`${group.title}-${menuItem.label}`} to={menuItem.path} onClick={() => { setOpen(false); setMobileMenuOpen(null); }} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-cyan-300">
+                        {group.kind === 'colors' ? <ColorSwatch color={menuItem.label} className="customer-mega-menu__swatch" /> : null}
+                        {menuItem.label}
+                      </Link>)}
+                    </div>}
                 </section> : null)}
                 {item.label === 'Offers' ? membershipLoading
                   ? <p className="px-3 py-2 text-xs text-[var(--text-secondary)]" role="status">Loading membership plans...</p>

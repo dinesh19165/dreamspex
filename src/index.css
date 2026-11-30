@@ -821,6 +821,123 @@ img {
   overflow: hidden;
 }
 
+.customer-mega-menu__gallery--browse {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  align-content: start;
+  justify-content: stretch;
+  max-width: none;
+  max-height: 100%;
+  gap: 0.8rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 2px 0.3rem 0.5rem 2px;
+  scrollbar-color: rgba(167, 216, 104, 0.5) transparent;
+  scrollbar-width: thin;
+}
+
+.customer-mega-menu__gallery--showcase {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-content: stretch;
+  max-width: none;
+  gap: 0.9rem;
+}
+
+.customer-mega-menu__browse-card {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 0.9rem;
+  background: #10191e;
+  color: #f7f8f2;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.customer-mega-menu__browse-card:hover,
+.customer-mega-menu__browse-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: rgba(167, 216, 104, 0.72);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3), 0 0 18px rgba(167, 216, 104, 0.1);
+  outline: none;
+}
+
+.customer-mega-menu__browse-image {
+  display: grid;
+  width: 100%;
+  min-height: 6.5rem;
+  aspect-ratio: 1.5 / 1;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #303a3d 0%, #161f23 72%);
+}
+
+.customer-mega-menu__browse-image img {
+  width: 100%;
+  height: 100%;
+  padding: 0.55rem;
+  object-fit: contain;
+  object-position: center;
+  transition: transform 320ms cubic-bezier(0.2, 0.7, 0.25, 1);
+}
+
+.customer-mega-menu__browse-image--cover img {
+  padding: 0;
+  object-fit: cover;
+}
+
+.customer-mega-menu__browse-card:hover .customer-mega-menu__browse-image img,
+.customer-mega-menu__browse-card:focus-visible .customer-mega-menu__browse-image img {
+  transform: scale(1.055);
+}
+
+.customer-mega-menu__browse-title {
+  display: -webkit-box;
+  min-height: 2.8rem;
+  overflow: hidden;
+  padding: 0.65rem 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.customer-mega-menu__mobile-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  padding: 0.2rem;
+}
+
+.customer-mega-menu__browse-card--compact {
+  border-radius: 0.7rem;
+}
+
+.customer-mega-menu__browse-card--compact .customer-mega-menu__browse-image {
+  min-height: 4.5rem;
+  aspect-ratio: 1.5 / 1;
+}
+
+.customer-mega-menu__browse-card--compact .customer-mega-menu__browse-image img {
+  padding: 0.35rem;
+}
+
+.customer-mega-menu__browse-card--compact .customer-mega-menu__browse-image--cover img {
+  padding: 0;
+}
+
+.customer-mega-menu__browse-card--compact .customer-mega-menu__browse-title {
+  min-height: 2.35rem;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.69rem;
+}
+
 .customer-mega-menu__card {
   position: relative;
   display: block;

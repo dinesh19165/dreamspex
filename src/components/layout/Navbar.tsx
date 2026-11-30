@@ -5,7 +5,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import { useAuth } from '../../context/useAuth';
 import { useFranchiseLocation } from '../../context/FranchiseLocationContext';
-import { categories as fallbackCategories } from '../../data/mockData';
 import BrandLogo from '../ui/BrandLogo';
 import { resolveCmsMediaUrl } from '../../config/api';
 import { catalogService, getCatalogProductImage, type CatalogCategory, type CatalogProduct } from '../../services/catalogService';
@@ -72,6 +71,9 @@ type MegaMenuGroup = { title: string; kind: MegaMenuGroupKind; items: MegaMenuIt
 type MegaMenu = { label: string; groups: MegaMenuGroup[] };
 
 const MEGA_MENU_FALLBACK_IMAGE = '/assets/images/why-dreamspex/browse-products.png';
+const MEGA_MENU_CATEGORY_FALLBACKS: Record<string, string> = {
+  'contact-lenses': 'https://images.unsplash.com/photo-1616422285623-13ff0162193c?auto=format&fit=crop&w=900&q=90',
+};
 
 function getProductImage(product: CatalogProduct) {
   return getCatalogProductImage(product) || null;
@@ -89,7 +91,7 @@ function getCategoryImage(category: CatalogCategory, products: CatalogProduct[])
   const categoryImage = category.imageUrl
     ? resolveCmsMediaUrl(category.imageUrl) ?? category.imageUrl
     : '';
-  const fallbackCategoryImage = fallbackCategories.find((fallback) => fallback.slug === category.slug)?.image;
+  const fallbackCategoryImage = MEGA_MENU_CATEGORY_FALLBACKS[category.slug];
   return categoryImage
     || getFirstProductImage(products)
     || (fallbackCategoryImage ? resolveCmsMediaUrl(fallbackCategoryImage) ?? fallbackCategoryImage : '')

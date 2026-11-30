@@ -6,7 +6,8 @@ import Footer from '../components/layout/Footer';
 import Button from '../components/ui/Button';
 import SectionTitle from '../components/ui/SectionTitle';
 import WhatsAppSupport from '../components/ui/WhatsAppSupport';
-import { products } from '../data/mockData';
+import { catalogService, toProduct } from '../services/catalogService';
+import type { Product } from '../types';
 import { useShop } from '../context/ShopContext';
 import { formatINR } from '../utils/currency';
 import { useAuth } from '../context/useAuth';
@@ -24,6 +25,29 @@ export function VirtualTryOnPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [cameraState, setCameraState] = useState<'idle' | 'loading' | 'ready' | 'denied'>('idle');
   const [selectedFrame, setSelectedFrame] = useState(0);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState('');
+  const selectedProduct = products[selectedFrame];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({ page: '0', pageSize: '8', sort: 'newest' });
+    catalogService.search(params, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setProducts(result.items.map(toProduct));
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setProductsError(error instanceof Error ? error.message : 'The frame catalogue is unavailable.');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setProductsLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
+
   const requestCamera = async () => {
     setCameraState('loading');
     try {
@@ -32,7 +56,40 @@ export function VirtualTryOnPage() {
       setCameraState('ready');
     } catch { setCameraState('denied'); }
   };
-  return <FlowShell><SectionTitle eyebrow="Virtual try-on" title="Find the frame that feels like you" description="Use your camera or upload a photo. This preview is ready for a future face-detection SDK integration." /><div className="mt-10 grid gap-8 lg:grid-cols-[1.3fr_0.7fr]"><div className="relative aspect-video overflow-hidden rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]"><video ref={videoRef} autoPlay playsInline className={`h-full w-full object-cover ${cameraState === 'ready' ? 'block' : 'hidden'}`} /><div className={`${cameraState === 'ready' ? 'hidden' : 'flex'} h-full flex-col items-center justify-center gap-4 p-8 text-center`}><Video className="h-10 w-10 text-cyan-300" />{cameraState === 'denied' ? <><p className="text-lg font-semibold text-[var(--text-primary)]">Camera access is unavailable</p><p className="max-w-md text-sm text-[var(--text-secondary)]">Allow camera access or upload a photo to continue.</p></> : <p className="text-lg font-semibold text-[var(--text-primary)]">Your try-on studio is ready</p>}</div>{cameraState === 'ready' ? <div className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-56 -translate-x-1/2 -translate-y-1/2 rounded-[45%] border-2 border-cyan-300/70 shadow-[0_0_40px_rgba(34,211,238,0.35)]" /> : null}</div><aside className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6"><p className="text-sm uppercase tracking-[0.3em] text-cyan-400">Choose a frame</p><div className="mt-5 space-y-3">{products.map((product, index) => <button key={product.id} onClick={() => setSelectedFrame(index)} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${selectedFrame === index ? 'border-cyan-400/50 bg-cyan-400/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)]'}`}><img src={product.image} alt="" className="h-12 w-12 rounded-xl object-cover" /><span className="text-sm font-semibold text-[var(--text-primary)]">{product.name}</span></button>)}</div><div className="mt-6 grid gap-3"><Button onClick={requestCamera} fullWidth><Camera className="mr-2 h-4 w-4" />{cameraState === 'loading' ? 'Requesting camera...' : 'Start try-on'}</Button><label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-3 text-sm font-semibold text-[var(--text-secondary)]"><Upload className="h-4 w-4" /> Upload photo<input type="file" accept="image/*" className="sr-only" /></label><Link to={`/product/${products[selectedFrame].id}`} className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-cyan-300">View selected frame <ExternalLink className="h-4 w-4" /></Link></div></aside></div></FlowShell>;
+  return <FlowShell>
+    <SectionTitle eyebrow="Virtual try-on" title="Find the frame that feels like you" description="Use your camera or upload a photo. This preview is ready for a future face-detection SDK integration." />
+    <div className="mt-10 grid gap-8 lg:grid-cols-[1.3fr_0.7fr]">
+      <div className="relative aspect-video overflow-hidden rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
+        <video ref={videoRef} autoPlay playsInline className={`h-full w-full object-cover ${cameraState === 'ready' ? 'block' : 'hidden'}`} />
+        <div className={`${cameraState === 'ready' ? 'hidden' : 'flex'} h-full flex-col items-center justify-center gap-4 p-8 text-center`}>
+          <Video className="h-10 w-10 text-cyan-300" />
+          {cameraState === 'denied'
+            ? <><p className="text-lg font-semibold text-[var(--text-primary)]">Camera access is unavailable</p><p className="max-w-md text-sm text-[var(--text-secondary)]">Allow camera access or upload a photo to continue.</p></>
+            : <p className="text-lg font-semibold text-[var(--text-primary)]">Your try-on studio is ready</p>}
+        </div>
+        {cameraState === 'ready' ? <div className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-56 -translate-x-1/2 -translate-y-1/2 rounded-[45%] border-2 border-cyan-300/70 shadow-[0_0_40px_rgba(34,211,238,0.35)]" /> : null}
+      </div>
+      <aside className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
+        <p className="text-sm uppercase tracking-[0.3em] text-cyan-400">Choose a frame</p>
+        <div className="mt-5 space-y-3">
+          {productsLoading ? <p className="text-sm text-[var(--text-secondary)]" role="status">Loading frames...</p> : null}
+          {productsError ? <p className="text-sm text-rose-400" role="alert">{productsError}</p> : null}
+          {!productsLoading && !productsError && products.length === 0 ? <p className="text-sm text-[var(--text-secondary)]">No frames are available for virtual try-on.</p> : null}
+          {products.map((product, index) => <button key={product.backendId ?? product.id} onClick={() => setSelectedFrame(index)} aria-pressed={selectedFrame === index} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${selectedFrame === index ? 'border-cyan-400/50 bg-cyan-400/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)]'}`}>
+            <img src={product.image || '/assets/images/why-dreamspex/browse-products.png'} alt="" className="h-12 w-12 rounded-xl bg-white object-contain" />
+            <span className="text-sm font-semibold text-[var(--text-primary)]">{product.name}</span>
+          </button>)}
+        </div>
+        <div className="mt-6 grid gap-3">
+          <Button onClick={requestCamera} fullWidth><Camera className="mr-2 h-4 w-4" />{cameraState === 'loading' ? 'Requesting camera...' : 'Start try-on'}</Button>
+          <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-3 text-sm font-semibold text-[var(--text-secondary)]">
+            <Upload className="h-4 w-4" /> Upload photo<input type="file" accept="image/*" className="sr-only" />
+          </label>
+          {selectedProduct ? <Link to={`/product/${encodeURIComponent(selectedProduct.backendId ?? String(selectedProduct.id))}`} className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-cyan-300">View selected frame <ExternalLink className="h-4 w-4" /></Link> : null}
+        </div>
+      </aside>
+    </div>
+  </FlowShell>;
 }
 
 export function PaymentPage() {
@@ -40,13 +97,6 @@ export function PaymentPage() {
   const [method, setMethod] = useState('card');
   const [notice, setNotice] = useState(false);
   return <FlowShell><SectionTitle eyebrow="Payment demo" title="Choose a payment method" description="Checkout is currently a frontend demo. A secure payment gateway is not connected." /><div className="mx-auto mt-10 grid max-w-5xl gap-8 lg:grid-cols-[1fr_0.7fr]"><div className="rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8"><div className="grid gap-3 sm:grid-cols-2">{[['card', 'Credit or debit card', CreditCard], ['upi', 'UPI', CreditCard], ['netbanking', 'Net banking', PackageCheck], ['cod', 'Cash on delivery', PackageCheck]].map(([value, label, Icon]) => <button key={String(value)} onClick={() => { setMethod(String(value)); setNotice(false); }} aria-pressed={method === value} className={`flex items-center gap-3 rounded-2xl border p-4 text-left ${method === value ? 'border-cyan-400/50 bg-cyan-400/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)]'}`}><Icon className="h-5 w-5 text-cyan-300" /><span className="text-sm font-semibold text-[var(--text-primary)]">{String(label)}</span></button>)}</div><div className="mt-8 flex gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-100"><CircleAlert className="h-5 w-5 shrink-0" /><p>No real payment is available. Do not enter card, bank, or UPI credentials. The selected method is for preview only.</p></div><Button fullWidth className="mt-8" onClick={() => setNotice(true)}>Check payment availability</Button>{notice ? <div role="status" className="mt-4 flex gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-100"><CircleAlert className="h-5 w-5 shrink-0" />Payment integration is not configured. No payment or order was created.</div> : null}</div><div className="rounded-[28px] border border-cyan-400/20 bg-gradient-to-br from-[var(--bg-secondary)] to-[var(--bg-primary)] p-8"><p className="text-sm uppercase tracking-[0.3em] text-cyan-300">Demo total</p><p className="mt-4 text-4xl font-semibold text-[var(--text-primary)]">{formatINR(total)}</p><p className="mt-3 text-sm text-[var(--text-secondary)]">{cart.length} line item{cart.length === 1 ? '' : 's'} · Tax and delivery are not calculated in this demo.</p><Link to="/cart" className="mt-8 inline-flex text-sm font-semibold text-cyan-300">Review cart</Link></div></div></FlowShell>;
-}
-
-export function PrescriptionPage() {
-  const [step, setStep] = useState(1);
-  const [lensType, setLensType] = useState('Single vision');
-  const product = products[0];
-  return <FlowShell><SectionTitle eyebrow="Prescription lenses" title={`Personalise ${product.name}`} description="Choose your lens and prescription details before adding this frame to your cart." /><div className="mx-auto mt-10 max-w-3xl rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8"><div className="flex items-center justify-between text-xs uppercase tracking-[0.25em] text-[var(--text-secondary)]">{['Lens type', 'Prescription', 'Material', 'Review'].map((label, index) => <span key={label} className={step === index + 1 ? 'text-cyan-300' : ''}>{index + 1}. {label}</span>)}</div><div className="mt-8">{step === 1 ? <div className="grid gap-3 sm:grid-cols-2">{['Single vision', 'Bifocal', 'Progressive', 'Blue light', 'Zero power'].map((option) => <button key={option} onClick={() => setLensType(option)} className={`rounded-2xl border p-4 text-left text-sm font-semibold ${lensType === option ? 'border-cyan-400/50 bg-cyan-400/10 text-[var(--text-primary)]' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-secondary)]'}`}>{option}</button>)}</div> : null}{step === 2 ? <div className="grid gap-4 sm:grid-cols-2">{['Right eye SPH', 'Right eye CYL', 'Right eye AXIS', 'Left eye SPH', 'Left eye CYL', 'Left eye AXIS', 'PD'].map((label) => <input key={label} required placeholder={label} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none" />)}<label className="flex cursor-pointer items-center gap-2 rounded-full border border-dashed border-[var(--border-subtle)] px-4 py-3 text-sm text-[var(--text-secondary)]"><Upload className="h-4 w-4 text-cyan-300" /> Upload prescription<input type="file" accept="image/*,.pdf" className="sr-only" /></label></div> : null}{step === 3 ? <div className="grid gap-3 sm:grid-cols-3">{['Standard', 'Thin', 'Ultra thin'].map((option) => <button key={option} onClick={() => setStep(4)} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-5 text-sm font-semibold text-[var(--text-primary)]">{option}</button>)}</div> : null}{step === 4 ? <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/10 p-5"><p className="text-sm uppercase tracking-[0.25em] text-cyan-300">Review</p><p className="mt-4 font-semibold text-[var(--text-primary)]">{product.name} · {lensType}</p><p className="mt-2 text-sm text-[var(--text-secondary)]">Prescription details and anti-reflective coating will be confirmed before payment.</p><Link to="/cart" className="mt-6 inline-flex rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-3 text-sm font-semibold text-[var(--text-primary)]">Continue to cart</Link></div> : null}</div>{step < 4 && step !== 3 ? <Button fullWidth className="mt-8" onClick={() => setStep(step + 1)}>Continue</Button> : null}</div></FlowShell>;
 }
 
 export function OrderConfirmationPage() {

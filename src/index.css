@@ -953,13 +953,14 @@ img {
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
   color: #fff;
   text-decoration: none;
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .customer-mega-menu__card--product:hover,
 .customer-mega-menu__card--product:focus-visible {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.16);
+  transform: translateY(-2px);
+  border-color: rgba(167, 216, 104, 0.72);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3), 0 0 18px rgba(167, 216, 104, 0.1);
 }
 
 .customer-mega-menu__card::after {
@@ -995,18 +996,18 @@ img {
 .customer-mega-menu__card--product {
   display: grid;
   grid-template-rows: 220px 100px;
-  border: 1px solid #e1e5e8;
-  background: #ffffff;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 0.9rem;
+  background: #10191e;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
 }
 
 .customer-mega-menu__card-image-area {
   display: grid;
   width: 100%;
-  height: 400px;
   place-items: center;
   overflow: hidden;
-  background: #f3f4f4;
+  background: radial-gradient(ellipse at center, #303a3d 0%, #161f23 72%);
 }
 
 .customer-mega-menu__card--product img {
@@ -1014,13 +1015,13 @@ img {
   height: 220px;
   object-fit: contain;
   object-position: center 55%;
-  background: #f3f4f4;
+  background: #fff;
   padding: 0;
 }
 
 .customer-mega-menu__card-image-area[data-image-failed='true']::before {
   content: 'Image unavailable';
-  color: #64748b;
+  color: rgba(255, 255, 255, 0.72);
   font-size: 0.78rem;
   font-weight: 600;
 }
@@ -1031,7 +1032,7 @@ img {
 
 .customer-mega-menu__card--product:hover img,
 .customer-mega-menu__card--product:focus-visible img {
-  transform: none;
+  transform: scale(1.055);
 }
 
 .customer-mega-menu__card--product .customer-mega-menu__card-copy {
@@ -1043,27 +1044,27 @@ img {
   height: 100px;
   min-height: 100px;
   padding: 16px 18px;
-  border-top: 1px solid #e8ece8;
-  background: #F7F8F6;
-  color: #172B3A;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #10191e;
+  color: #f7f8f2;
 }
 
 .customer-mega-menu__card--product .customer-mega-menu__card-title {
-  color: #172B3A;
+  color: rgba(255, 255, 255, 0.92);
   font-size: 16px;
   font-weight: 700;
   line-height: 1.3;
 }
 
 .customer-mega-menu__card--product .customer-mega-menu__card-color {
-  color: #718096;
+  color: #a7d868;
   font-size: 12px;
   font-weight: 500;
   text-transform: uppercase;
   line-height: 1.3;
 }
 
-.customer-mega-menu__card--product > span {
+.customer-mega-menu__card.customer-mega-menu__card--product > span {
   position: relative;
   inset: auto;
   z-index: 1;

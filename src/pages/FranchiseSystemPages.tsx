@@ -71,13 +71,14 @@ function getDefaultNavigationGroups(role: 'SUPER_ADMIN' | 'FRANCHISE_ADMIN' | 'C
         { label: 'Returns & refunds', href: '/admin/returns', icon: RotateCcw },
         { label: 'Product reviews', href: '/admin/product-reviews', icon: Star },
         { label: 'Customer SMS history', href: '/admin/sms-notifications', icon: MessageSquareText },
+        { label: 'Promotional SMS', href: '/admin/promotional-sms', icon: MessageSquareText },
       ] },
       { label: 'Growth', items: [
         { label: 'Offers', href: '/admin/offers', icon: CircleDollarSign },
         { label: 'Membership', href: '/admin/membership', icon: CheckCircle2 },
         { label: 'Loyalty & referral reports', href: '/admin/loyalty', icon: CircleDollarSign },
         { label: 'Loyalty settings', href: '/admin/loyalty-settings', icon: Settings },
-        { label: 'Customers', href: '/admin/customers', icon: Users },
+        { label: 'Customer Management', href: '/admin/customers', icon: Users },
       { label: 'Homepage', href: '/admin/content', icon: PanelsTopLeft },
       ] },
       { label: 'Organization', items: [

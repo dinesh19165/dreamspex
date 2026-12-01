@@ -11,6 +11,8 @@ export type CustomerProfile = {
   dateOfBirth: string | null;
   gender: string | null;
   marketingOptIn: boolean;
+  promotionalSmsOptIn: boolean;
+  promotionalSmsConsentAt: string | null;
   whatsappMarketingOptIn: boolean;
   whatsappMarketingOptOut: boolean;
   whatsappConsentAt: string | null;
@@ -25,6 +27,7 @@ export type CustomerProfileUpdate = {
   dateOfBirth?: string;
   gender?: string;
   marketingOptIn?: boolean;
+  phone?: string;
 };
 
 export class ProfileApiError extends Error {
@@ -67,4 +70,9 @@ export const profileService = {
       method: 'PATCH',
       body: JSON.stringify({ optedIn }),
     }, '/api/v1/me/marketing/whatsapp-consent'),
+  updatePromotionalSmsConsent: (accessToken: string, optedIn: boolean) =>
+    request<CustomerProfile>(accessToken, {
+      method: 'PATCH',
+      body: JSON.stringify({ optedIn }),
+    }, '/api/v1/me/marketing/promotional-sms-consent'),
 };

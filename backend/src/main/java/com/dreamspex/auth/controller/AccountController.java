@@ -34,6 +34,12 @@ public class AccountController {
         return service.updateWhatsappMarketingConsent(authentication, request.optedIn());
     }
 
+    @PatchMapping("/marketing/promotional-sms-consent")
+    ProfileResponse updatePromotionalSmsConsent(Authentication authentication,
+                                                  @Valid @RequestBody PromotionalSmsConsentRequest request) {
+        return service.updatePromotionalSmsConsent(authentication, request.optedIn());
+    }
+
     @GetMapping("/addresses")
     List<AddressResponse> listAddresses(Authentication authentication) { return service.listAddresses(authentication); }
 

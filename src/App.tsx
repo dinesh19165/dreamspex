@@ -66,6 +66,7 @@ import LoyaltyPage from './pages/LoyaltyPage';
 import { AdminLoyaltyReportsPage, AdminLoyaltySettingsPage } from './pages/AdminLoyaltyPage';
 import AdminProductReviewsPage from './pages/AdminProductReviewsPage';
 import AdminCustomerSmsPage from './pages/AdminCustomerSmsPage';
+import AdminPromotionalSmsPage from './pages/AdminPromotionalSmsPage';
 import StoreLocatorPage from './pages/StoreLocatorPage';
 import MaintenancePage from './pages/MaintenancePage';
 import AdminMaintenancePage from './pages/AdminMaintenancePage';
@@ -214,6 +215,7 @@ function App() {
             <Route path="/admin/orders" element={<SuperAdminRoute><AdminOrdersPage /></SuperAdminRoute>} />
             <Route path="/admin/product-reviews" element={<SuperAdminRoute><AdminProductReviewsPage /></SuperAdminRoute>} />
             <Route path="/admin/sms-notifications" element={<SuperAdminRoute><AdminCustomerSmsPage /></SuperAdminRoute>} />
+            <Route path="/admin/promotional-sms" element={<SuperAdminRoute><AdminPromotionalSmsPage /></SuperAdminRoute>} />
             <Route path="/admin/returns" element={<SuperAdminRoute><AdminReturnsPage /></SuperAdminRoute>} />
             <Route path="/admin/lenses" element={<SuperAdminRoute><AdminLensManagementPage /></SuperAdminRoute>} />
             <Route path="/admin/products" element={<SuperAdminRoute><SuperAdminProductsPage /></SuperAdminRoute>} />

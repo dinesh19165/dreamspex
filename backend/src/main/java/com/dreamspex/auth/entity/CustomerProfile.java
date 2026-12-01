@@ -22,6 +22,10 @@ public class CustomerProfile {
     private String gender;
     @Column(name = "marketing_opt_in", nullable = false)
     private boolean marketingOptIn;
+    @Column(name = "promotional_sms_opt_in", nullable = false)
+    private boolean promotionalSmsOptIn;
+    @Column(name = "promotional_sms_consent_at")
+    private Instant promotionalSmsConsentAt;
     @Column(name = "whatsapp_marketing_opt_in", nullable = false)
     private boolean whatsappMarketingOptIn;
     @Column(name = "whatsapp_marketing_opt_out", nullable = false)
@@ -50,6 +54,13 @@ public class CustomerProfile {
     public void setGender(String gender) { this.gender = gender; }
     public boolean isMarketingOptIn() { return marketingOptIn; }
     public void setMarketingOptIn(boolean marketingOptIn) { this.marketingOptIn = marketingOptIn; }
+    public boolean isPromotionalSmsOptIn() { return promotionalSmsOptIn; }
+    public Instant getPromotionalSmsConsentAt() { return promotionalSmsConsentAt; }
+    public void setPromotionalSmsOptIn(boolean value) {
+        if (promotionalSmsOptIn == value) return;
+        promotionalSmsOptIn = value;
+        promotionalSmsConsentAt = Instant.now();
+    }
     public boolean isWhatsappMarketingOptIn() { return whatsappMarketingOptIn && !whatsappMarketingOptOut; }
     public boolean isWhatsappMarketingOptOut() { return whatsappMarketingOptOut; }
     public void setWhatsappMarketingOptIn(boolean value) {

@@ -17,6 +17,7 @@ import {
   formatPhoneInput,
   phoneCountries,
   phoneInputFromSavedAddress,
+  phoneInputFromSavedPhone,
   resolveCountryCode,
 } from '../utils/customerAddressPhone';
 import {
@@ -238,6 +239,8 @@ export function AccountPage() {
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [addressForm, setAddressForm] = useState<CustomerAddressRequest>(emptyAddress());
   const [phoneInput, setPhoneInput] = useState('');
+  const [profilePhoneCountryCode, setProfilePhoneCountryCode] = useState('IN');
+  const [profilePhoneInput, setProfilePhoneInput] = useState('');
 
   const loadProfile = useCallback(async () => {
     if (!user?.accessToken) {
@@ -276,6 +279,9 @@ export function AccountPage() {
       gender: nextProfile.gender ?? '',
       marketingOptIn: nextProfile.marketingOptIn,
     });
+    const savedPhone = phoneInputFromSavedPhone(nextProfile.phone);
+    setProfilePhoneCountryCode(savedPhone.countryCode);
+    setProfilePhoneInput(savedPhone.phone);
   };
 
   useEffect(() => {
@@ -353,10 +359,49 @@ export function AccountPage() {
     }
   };
 
+  const updatePromotionalSmsConsent = async (optedIn: boolean) => {
+    if (!profile || !user?.accessToken) {
+      setConsentError('Your session has expired. Please sign in again.');
+      return;
+    }
+    const confirmation = optedIn
+      ? 'Please confirm: you agree to receive promotional SMS offers and campaign messages from Dream Spex. You can withdraw consent at any time.'
+      : 'Withdraw your consent to receive promotional SMS messages?';
+    if (!window.confirm(confirmation)) return;
+
+    setConsentSaving(true);
+    setConsentError('');
+    setConsentNotice('');
+    try {
+      let accessToken = user.accessToken;
+      let nextProfile: CustomerProfile;
+      try {
+        nextProfile = await profileService.updatePromotionalSmsConsent(accessToken, optedIn);
+      } catch (reason) {
+        if (!(reason instanceof ProfileApiError) || reason.status !== 401 || !(await refreshSession())) throw reason;
+        const stored = JSON.parse(window.localStorage.getItem('dream-spex-auth-session') ?? '{}') as { accessToken?: string };
+        accessToken = stored.accessToken ?? accessToken;
+        nextProfile = await profileService.updatePromotionalSmsConsent(accessToken, optedIn);
+      }
+      setProfile(nextProfile);
+      setConsentNotice(optedIn ? 'Promotional SMS consent enabled.' : 'Promotional SMS consent withdrawn.');
+    } catch (reason) {
+      setConsentError(reason instanceof Error ? reason.message : 'Unable to update promotional SMS consent.');
+    } finally {
+      setConsentSaving(false);
+    }
+  };
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!form.displayName?.trim()) {
       setError('Display name is required.');
+      return;
+    }
+    const rawPhone = profilePhoneInput.trim();
+    const formattedPhone = rawPhone ? formatPhoneInput(rawPhone, profilePhoneCountryCode) : null;
+    if (rawPhone && !formattedPhone) {
+      setError('Enter a valid phone number for the selected country.');
       return;
     }
     if (!user?.accessToken) {
@@ -372,6 +417,7 @@ export function AccountPage() {
       const payload: CustomerProfileUpdate = {
         ...form,
         dateOfBirth: form.dateOfBirth || undefined,
+        ...(formattedPhone ? { phone: formattedPhone.phone } : {}),
       };
       try {
         nextProfile = await profileService.update(accessToken, payload);
@@ -509,7 +555,108 @@ export function AccountPage() {
     }
   };
 
-  return <AccountShell><SectionTitle eyebrow="Account settings" title="Your account details" description="Keep your contact information and preferences up to date." /><form onSubmit={submit} className="mx-auto mt-10 max-w-3xl rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 backdrop-blur-xl">{loading ? <p className="text-sm text-[var(--text-secondary)]">Loading your profile...</p> : <><div className="grid gap-5 sm:grid-cols-2"><ProfileInput label="Display name" value={form.displayName ?? ''} onChange={(value) => updateField('displayName', value)} /><ProfileInput label="First name" value={form.firstName ?? ''} onChange={(value) => updateField('firstName', value)} /><ProfileInput label="Last name" value={form.lastName ?? ''} onChange={(value) => updateField('lastName', value)} /><ProfileInput label="Date of birth" type="date" value={form.dateOfBirth ?? ''} onChange={(value) => updateField('dateOfBirth', value)} /><ProfileInput label="Gender" value={form.gender ?? ''} onChange={(value) => updateField('gender', value)} /><ProfileInput label="Email" value={profile?.email ?? ''} onChange={() => undefined} disabled /><ProfileInput label="Phone" value={profile?.phone ?? ''} onChange={() => undefined} disabled /></div>  <label className="mt-5 flex items-center gap-3 text-sm text-[var(--text-secondary)]"><input type="checkbox" checked={Boolean(form.marketingOptIn)} onChange={(event) => updateField('marketingOptIn', event.target.checked)} /> Receive marketing updates</label><label className="mt-3 flex items-start gap-3 text-sm text-[var(--text-secondary)]"><input className="mt-1" type="checkbox" checked={Boolean(profile?.whatsappMarketingOptIn)} disabled={consentSaving || !profile} onChange={(event) => void updateWhatsappConsent(event.target.checked)} /> Receive promotional offers, discounts, and campaign messages from Dream Spex on WhatsApp. Turning this on requires confirmation; you can withdraw consent at any time.</label>{consentSaving ? <p className="mt-2 text-sm text-[var(--text-secondary)]">Updating WhatsApp consent...</p> : null}{consentError ? <p className="mt-2 text-sm text-red-600" role="alert">{consentError}</p> : null}{consentNotice ? <p className="mt-2 text-sm text-cyan-300" role="status">{consentNotice}</p> : null}<div className="mt-6 flex items-center gap-3"><Settings className="h-5 w-5 text-cyan-300" /><h2 className="font-semibold text-[var(--text-primary)]">Security</h2></div><Link to="/forgot-password" className="mt-4 inline-flex text-sm font-semibold text-cyan-300">Change password</Link><Button type="submit" fullWidth className="mt-8" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</Button>{error ? <p className="mt-4 text-sm text-red-600" role="alert">{error}</p> : null}{saved ? <p className="mt-4 flex items-center justify-center gap-2 text-sm text-cyan-300"><CheckCircle className="h-4 w-4" /> Changes saved</p> : null}</>}</form><section className="mx-auto mt-8 max-w-3xl rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 backdrop-blur-xl"><div className="flex items-center justify-between gap-4"><div><p className="text-sm uppercase tracking-[0.3em] text-cyan-300">Saved addresses</p><h2 className="mt-2 text-2xl font-semibold text-[var(--text-primary)]">Delivery addresses</h2></div><Button type="button" variant="ghost" onClick={() => { setEditingAddressId(null); setAddressForm(emptyAddress()); setPhoneInput(''); setAddressError(''); setAddressNotice(''); }}>Add address</Button></div>{addressesLoading ? <p className="mt-6 text-sm text-[var(--text-secondary)]">Loading addresses...</p> : addresses.length === 0 ? <p className="mt-6 text-sm text-[var(--text-secondary)]">No saved addresses yet.</p> : <div className="mt-6 grid gap-4">{addresses.map((address) => <article key={address.id} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-5"><div className="flex items-start justify-between gap-4"><div><p className="font-semibold text-[var(--text-primary)]">{address.label || 'Address'} {address.defaultAddress ? <span className="ml-2 text-xs uppercase tracking-[0.2em] text-cyan-300">Default</span> : null}</p><p className="mt-2 text-sm text-[var(--text-secondary)]">{address.recipientName} · {address.phone}</p><p className="mt-1 text-sm text-[var(--text-secondary)]">{address.line1}{address.line2 ? `, ${address.line2}` : ''}, {address.city}, {address.state} {address.postalCode}, {address.countryCode}</p></div><div className="flex gap-2"><Button type="button" variant="ghost" onClick={() => editAddress(address)}>Edit</Button><Button type="button" variant="ghost" onClick={() => void deleteAddress(address)}>Delete</Button></div></div></article>)}</div>}<form onSubmit={saveAddress} className="mt-8 border-t border-[var(--border-subtle)] pt-8"><h3 className="text-lg font-semibold text-[var(--text-primary)]">{editingAddressId ? 'Edit address' : 'Add an address'}</h3><div className="mt-4 grid gap-4 sm:grid-cols-2"><ProfileInput label="Label" value={addressForm.label} onChange={(value) => updateAddressField('label', value)} /><ProfileInput label="Recipient name" value={addressForm.recipientName} onChange={(value) => updateAddressField('recipientName', value)} /><PhoneCountryInput selectedCountryCode={addressForm.countryCode} phone={phoneInput} onPhoneChange={setPhoneInput} onCountryChange={(value) => updateAddressField('countryCode', value)} /><ProfileInput label="Address line 1" value={addressForm.line1} onChange={(value) => updateAddressField('line1', value)} /><ProfileInput label="Address line 2" value={addressForm.line2} onChange={(value) => updateAddressField('line2', value)} /><ProfileInput label="City" value={addressForm.city} onChange={(value) => updateAddressField('city', value)} /><ProfileInput label="State" value={addressForm.state} onChange={(value) => updateAddressField('state', value)} /><ProfileInput label="Postal code" value={addressForm.postalCode} onChange={(value) => updateAddressField('postalCode', value)} /></div><label className="mt-4 flex items-center gap-3 text-sm text-[var(--text-secondary)]"><input type="checkbox" checked={addressForm.defaultAddress} onChange={(event) => updateAddressField('defaultAddress', event.target.checked)} /> Make this my default address</label><div className="mt-4 flex gap-3"><Button type="submit" disabled={addressSaving}>{addressSaving ? 'Saving...' : editingAddressId ? 'Update address' : 'Save address'}</Button>{editingAddressId ? <Button type="button" variant="ghost" onClick={() => { setEditingAddressId(null); setAddressForm(emptyAddress()); setPhoneInput(''); }}>Cancel</Button> : null}</div>{addressError ? <p className="mt-4 text-sm text-red-600" role="alert">{addressError}</p> : null}{addressNotice ? <p className="mt-4 flex items-center gap-2 text-sm text-cyan-300"><CheckCircle className="h-4 w-4" />{addressNotice}</p> : null}</form></section></AccountShell>;
+  return (
+    <AccountShell>
+      <SectionTitle eyebrow="Account settings" title="Your account details" description="Keep your contact information and preferences up to date." />
+      <form onSubmit={submit} className="mx-auto mt-6 w-full max-w-6xl rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 backdrop-blur-xl sm:p-6 lg:p-8">
+        {loading ? <p className="text-sm text-[var(--text-secondary)]">Loading your profile...</p> : (
+          <>
+            <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+              <ProfileInput label="Display name" value={form.displayName ?? ''} onChange={(value) => updateField('displayName', value)} />
+              <ProfileInput label="First name" value={form.firstName ?? ''} onChange={(value) => updateField('firstName', value)} />
+              <ProfileInput label="Last name" value={form.lastName ?? ''} onChange={(value) => updateField('lastName', value)} />
+              <ProfileInput label="Date of birth" type="date" value={form.dateOfBirth ?? ''} onChange={(value) => updateField('dateOfBirth', value)} />
+              <ProfileInput label="Gender" value={form.gender ?? ''} onChange={(value) => updateField('gender', value)} />
+              <ProfileInput label="Email" value={profile?.email ?? ''} onChange={() => undefined} disabled />
+              <div className="min-w-0">
+                <PhoneCountryInput
+                  selectedCountryCode={profilePhoneCountryCode}
+                  phone={profilePhoneInput}
+                  onPhoneChange={(value) => { setProfilePhoneInput(value); setSaved(false); }}
+                  onCountryChange={(value) => { setProfilePhoneCountryCode(value); setSaved(false); }}
+                />
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">India (+91) is selected by default.</p>
+              </div>
+              <div className="min-w-0 space-y-3">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">Marketing preferences</p>
+                <label className="flex items-start gap-3 text-sm leading-6 text-[var(--text-secondary)]">
+                  <input type="checkbox" checked={Boolean(form.marketingOptIn)} onChange={(event) => updateField('marketingOptIn', event.target.checked)} className="mt-1 shrink-0" />
+                  <span>Receive marketing updates</span>
+                </label>
+                <label className="flex items-start gap-3 text-sm leading-6 text-[var(--text-secondary)]">
+                  <input className="mt-1 shrink-0" type="checkbox" checked={Boolean(profile?.promotionalSmsOptIn)} disabled={consentSaving || !profile} onChange={(event) => void updatePromotionalSmsConsent(event.target.checked)} />
+                  <span>Receive promotional offers and campaign messages from Dream Spex by SMS. This is separate from other marketing preferences; you can withdraw consent here at any time.</span>
+                </label>
+                <label className="flex items-start gap-3 text-sm leading-6 text-[var(--text-secondary)]">
+                  <input className="mt-1 shrink-0" type="checkbox" checked={Boolean(profile?.whatsappMarketingOptIn)} disabled={consentSaving || !profile} onChange={(event) => void updateWhatsappConsent(event.target.checked)} />
+                  <span>Receive promotional offers, discounts, and campaign messages from Dream Spex on WhatsApp. Turning this on requires confirmation; you can withdraw consent at any time.</span>
+                </label>
+                {consentSaving ? <p className="text-sm text-[var(--text-secondary)]">Updating marketing consent...</p> : null}
+                {consentError ? <p className="text-sm text-red-600" role="alert">{consentError}</p> : null}
+                {consentNotice ? <p className="text-sm text-cyan-300" role="status">{consentNotice}</p> : null}
+              </div>
+            </div>
+            <div className="mt-5 flex items-center gap-3">
+              <Settings className="h-5 w-5 text-cyan-300" />
+              <h2 className="font-semibold text-[var(--text-primary)]">Security</h2>
+            </div>
+            <Link to="/forgot-password" className="mt-3 inline-flex text-sm font-semibold text-cyan-300">Change password</Link>
+            <Button type="submit" fullWidth className="mt-6" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</Button>
+            {error ? <p className="mt-3 text-sm text-red-600" role="alert">{error}</p> : null}
+            {saved ? <p className="mt-3 flex items-center justify-center gap-2 text-sm text-cyan-300"><CheckCircle className="h-4 w-4" /> Changes saved</p> : null}
+          </>
+        )}
+      </form>
+      <section className="mx-auto mt-6 w-full max-w-6xl rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 backdrop-blur-xl sm:p-6 lg:p-8">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm uppercase tracking-[0.3em] text-cyan-300">Saved addresses</p>
+            <h2 className="mt-2 text-2xl font-semibold text-[var(--text-primary)]">Delivery addresses</h2>
+          </div>
+          <Button type="button" variant="ghost" onClick={() => { setEditingAddressId(null); setAddressForm(emptyAddress()); setPhoneInput(''); setAddressError(''); setAddressNotice(''); }}>Add address</Button>
+        </div>
+        {addressesLoading ? <p className="mt-5 text-sm text-[var(--text-secondary)]">Loading addresses...</p> : addresses.length === 0 ? <p className="mt-5 text-sm text-[var(--text-secondary)]">No saved addresses yet.</p> : (
+          <div className="mt-5 grid gap-4">
+            {addresses.map((address) => (
+              <article key={address.id} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="font-semibold text-[var(--text-primary)]">{address.label || 'Address'} {address.defaultAddress ? <span className="ml-2 text-xs uppercase tracking-[0.2em] text-cyan-300">Default</span> : null}</p>
+                    <p className="mt-2 text-sm text-[var(--text-secondary)]">{address.recipientName} · {address.phone}</p>
+                    <p className="mt-1 text-sm text-[var(--text-secondary)]">{address.line1}{address.line2 ? `, ${address.line2}` : ''}, {address.city}, {address.state} {address.postalCode}, {address.countryCode}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="button" variant="ghost" onClick={() => editAddress(address)}>Edit</Button>
+                    <Button type="button" variant="ghost" onClick={() => void deleteAddress(address)}>Delete</Button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+        <form onSubmit={saveAddress} className="mt-6 border-t border-[var(--border-subtle)] pt-6">
+          <h3 className="text-lg font-semibold text-[var(--text-primary)]">{editingAddressId ? 'Edit address' : 'Add an address'}</h3>
+          <div className="mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2">
+            <ProfileInput label="Label" value={addressForm.label} onChange={(value) => updateAddressField('label', value)} />
+            <ProfileInput label="Recipient name" value={addressForm.recipientName} onChange={(value) => updateAddressField('recipientName', value)} />
+            <PhoneCountryInput selectedCountryCode={addressForm.countryCode} phone={phoneInput} onPhoneChange={setPhoneInput} onCountryChange={(value) => updateAddressField('countryCode', value)} />
+            <ProfileInput label="Address line 1" value={addressForm.line1} onChange={(value) => updateAddressField('line1', value)} />
+            <ProfileInput label="Address line 2" value={addressForm.line2} onChange={(value) => updateAddressField('line2', value)} />
+            <ProfileInput label="City" value={addressForm.city} onChange={(value) => updateAddressField('city', value)} />
+            <ProfileInput label="State" value={addressForm.state} onChange={(value) => updateAddressField('state', value)} />
+            <ProfileInput label="Postal code" value={addressForm.postalCode} onChange={(value) => updateAddressField('postalCode', value)} />
+          </div>
+          <label className="mt-4 flex items-center gap-3 text-sm text-[var(--text-secondary)]"><input type="checkbox" checked={addressForm.defaultAddress} onChange={(event) => updateAddressField('defaultAddress', event.target.checked)} /> Make this my default address</label>
+          <div className="mt-4 flex gap-3">
+            <Button type="submit" disabled={addressSaving}>{addressSaving ? 'Saving...' : editingAddressId ? 'Update address' : 'Save address'}</Button>
+            {editingAddressId ? <Button type="button" variant="ghost" onClick={() => { setEditingAddressId(null); setAddressForm(emptyAddress()); setPhoneInput(''); }}>Cancel</Button> : null}
+          </div>
+          {addressError ? <p className="mt-3 text-sm text-red-600" role="alert">{addressError}</p> : null}
+          {addressNotice ? <p className="mt-3 flex items-center gap-2 text-sm text-cyan-300"><CheckCircle className="h-4 w-4" />{addressNotice}</p> : null}
+        </form>
+      </section>
+    </AccountShell>
+  );
 }
 
 function emptyAddress(): CustomerAddressRequest {

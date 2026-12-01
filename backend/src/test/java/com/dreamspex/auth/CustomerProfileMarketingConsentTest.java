@@ -9,6 +9,25 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CustomerProfileMarketingConsentTest {
     @Test
+    void promotionalSmsConsentStartsDisabledAndCanBeWithdrawn() {
+        CustomerProfile profile = new CustomerProfile();
+
+        assertFalse(profile.isPromotionalSmsOptIn());
+        assertNull(profile.getPromotionalSmsConsentAt());
+        profile.setPromotionalSmsOptIn(true);
+        assertTrue(profile.isPromotionalSmsOptIn());
+        Instant consentAt = profile.getPromotionalSmsConsentAt();
+        assertNotNull(consentAt);
+
+        profile.setPromotionalSmsOptIn(true);
+        assertEquals(consentAt, profile.getPromotionalSmsConsentAt());
+        profile.setPromotionalSmsOptIn(false);
+
+        assertFalse(profile.isPromotionalSmsOptIn());
+        assertNotNull(profile.getPromotionalSmsConsentAt());
+    }
+
+    @Test
     void whatsappConsentStartsDisabledAndCanBeWithdrawn() {
         CustomerProfile profile = new CustomerProfile();
 

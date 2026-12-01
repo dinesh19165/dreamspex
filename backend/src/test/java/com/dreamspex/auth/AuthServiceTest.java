@@ -273,6 +273,7 @@ class AuthServiceTest {
         User customer = userWithRole("CUSTOMER");
         customer.setStatus("PENDING_VERIFICATION");
         customer.setEmail("customer@example.com");
+        customer.setPhone("+919876543210");
         when(users.findByEmailIgnoreCaseAndDeletedAtIsNull("customer@example.com")).thenReturn(Optional.of(customer));
         when(jwtService.issue(customer)).thenReturn("access-token");
 
@@ -280,6 +281,7 @@ class AuthServiceTest {
 
         assertEquals("ACTIVE", customer.getStatus());
         assertTrue(customer.getEmailVerifiedAt() != null);
+        assertEquals("+919876543210", customer.getPhone());
         assertEquals("access-token", response.accessToken());
     }
 

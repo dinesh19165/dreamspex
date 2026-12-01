@@ -56,6 +56,24 @@ class Phase5AdminAccessIntegrationTest {
     }
 
     @Test
+    void customerAndAnonymousCannotAccessPromotionalSmsOrCustomerManagement() throws Exception {
+        var customer = authentication(new UsernamePasswordAuthenticationToken("customer", null,
+                List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER"))));
+        mockMvc.perform(get("/api/v1/admin/customer-management/customers").with(customer))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/admin/promotional-sms/templates").with(customer))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/admin/promotional-sms/preview")
+                        .with(customer).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/admin/customer-management/customers"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/admin/promotional-sms/campaigns")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void franchiseEditAndStatusApiIsSuperAdminOnly() throws Exception {
         var customer = authentication(new UsernamePasswordAuthenticationToken("customer", null,
                 List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER"))));

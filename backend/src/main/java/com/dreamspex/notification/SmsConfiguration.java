@@ -22,6 +22,14 @@ public class SmsConfiguration {
         return scheduler;
     }
 
+    @Bean(name = "promotionalSmsTaskScheduler")
+    ThreadPoolTaskScheduler promotionalSmsTaskScheduler() {
+        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+        scheduler.setPoolSize(1);
+        scheduler.setThreadNamePrefix("promotional-sms-");
+        return scheduler;
+    }
+
     @Bean
     SmsTemplateDataCipher smsTemplateDataCipher(SecurityProperties security) {
         String secret = firstConfigured(security.otpSecret(), security.deliveryLinkEncryptionSecret(),

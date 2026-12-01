@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, CircleDollarSign, Copy, Download, Eye, MapPin, MessageCircle, PackageOpen, PackageCheck, Pencil, Plus, Printer, RefreshCw, RotateCcw, Save, ShoppingCart, Trash2, Users, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import SectionTitle from '../components/ui/SectionTitle';
 import { useAuth } from '../context/useAuth';
@@ -20,6 +20,7 @@ import AdminDateRangeFilter from '../components/ui/AdminDateRangeFilter';
 import { downloadReportExcel, downloadReportPdf, printReport } from '../utils/adminReportExport';
 import AdminAlertCenter from '../components/admin/AdminAlertCenter';
 import { nextOrderStatuses, orderStatusLabel } from '../utils/orderWorkflow';
+import { promotionalSmsService, type PromotionalSmsCustomer, type PromotionalSmsFilter } from '../services/promotionalSmsService';
 
 const formatCurrency = (value: number) => new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -996,23 +997,35 @@ function PrescriptionEyeDetails({ title, sph, cyl, axis, add }: { title: string;
 
 export function AdminCustomersPage() {
   const request = useAdminRequest();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [customers, setCustomers] = useState<AdminCustomer[]>([]);
+  const [customers, setCustomers] = useState<PromotionalSmsCustomer[]>([]);
   const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
   const [appliedQuery, setAppliedQuery] = useState(() => searchParams.get('q') ?? '');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<AdminCustomer | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [allMatchingFilter, setAllMatchingFilter] = useState<PromotionalSmsFilter | null>(null);
   const pageSize = 25;
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const result = await request((token) => adminService.customers(token, appliedQuery, page, pageSize));
+      const filter = {
+        query: appliedQuery.trim() || undefined,
+        status: statusFilter === 'ALL' ? undefined : statusFilter,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
+      };
+      const result = await request((token) => promotionalSmsService.customers(token, filter, page, pageSize));
       setCustomers(result.items);
       setTotal(result.total);
     } catch (reason) {
@@ -1020,7 +1033,7 @@ export function AdminCustomersPage() {
     } finally {
       setLoading(false);
     }
-  }, [appliedQuery, page, request]);
+  }, [appliedQuery, fromDate, page, request, statusFilter, toDate]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
@@ -1031,6 +1044,38 @@ export function AdminCustomersPage() {
   }, [searchParams]);
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const eligibleOnPage = customers.filter((customer) => customer.eligibleForPromotionalSms);
+  const allEligibleOnPageSelected = eligibleOnPage.length > 0
+    && eligibleOnPage.every((customer) => selectedIds.has(customer.id));
+  const activeFilter: PromotionalSmsFilter = {
+    query: appliedQuery.trim() || undefined,
+    status: statusFilter === 'ALL' ? undefined : statusFilter,
+    fromDate: fromDate || undefined,
+    toDate: toDate || undefined,
+  };
+  const toggleCustomer = (id: string, checked: boolean) => {
+    setAllMatchingFilter(null);
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+  const toggleEligiblePage = (checked: boolean) => {
+    setAllMatchingFilter(null);
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      eligibleOnPage.forEach(({ id }) => checked ? next.add(id) : next.delete(id));
+      return next;
+    });
+  };
+  const openCampaignComposer = () => {
+    const selection = allMatchingFilter
+      ? { filter: allMatchingFilter }
+      : { customerIds: Array.from(selectedIds) };
+    navigate('/admin/promotional-sms', { state: { selection } });
+  };
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
     setPage(0);
@@ -1042,38 +1087,78 @@ export function AdminCustomersPage() {
   };
 
   return <DashboardShell>
-    <SectionTitle eyebrow="Customers" title="Registered customers" description="Browse customer accounts and order activity from the live Dream Spex database." />
+    <SectionTitle eyebrow="Customers" title="Customer Management" description="Review customer accounts and promotional SMS consent. Only opted-in customers with verified mobile numbers are eligible for campaigns." />
     <form onSubmit={submitSearch} className="mt-6 flex flex-wrap gap-3 rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
       <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, email or phone" className="min-w-0 flex-1 basis-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-sm outline-none sm:basis-auto" />
+      <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-sm">
+        <option value="ALL">All account statuses</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="DISABLED">Disabled</option>
+      </select>
+      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">Registered from<input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(0); }} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm text-[var(--text-primary)]" /></label>
+      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">to<input type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(0); }} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm text-[var(--text-primary)]" /></label>
       <Button type="submit">Search</Button>
       <Button type="button" variant="ghost" onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button>
     </form>
+    <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-sm">
+      {allMatchingFilter
+        ? <p className="flex-1 text-[var(--text-secondary)]">All eligible customers matching the selected filters are selected.</p>
+        : <p className="flex-1 text-[var(--text-secondary)]">{selectedIds.size} eligible customer{selectedIds.size === 1 ? '' : 's'} selected.</p>}
+      {allMatchingFilter
+        ? <Button type="button" variant="ghost" onClick={() => setAllMatchingFilter(null)}>Clear all-pages selection</Button>
+        : <>
+          <Button type="button" variant="ghost" disabled={!eligibleOnPage.length} onClick={() => toggleEligiblePage(!allEligibleOnPageSelected)}>
+            {allEligibleOnPageSelected ? 'Clear eligible on this page' : 'Select eligible on this page'}
+          </Button>
+          <Button type="button" variant="ghost" disabled={!total} onClick={() => { setSelectedIds(new Set()); setAllMatchingFilter(activeFilter); }}>
+            Select all eligible across pages
+          </Button>
+        </>}
+      <Button type="button" disabled={!selectedIds.size && !allMatchingFilter} onClick={openCampaignComposer}>
+        Send Promotional SMS
+      </Button>
+    </div>
     {error ? <div className="mt-4"><AdminError message={error} onRetry={() => void load()} /></div> : null}
     {loading ? <p className="mt-8 text-sm text-[var(--text-secondary)]">Loading customers...</p> : <div className="mt-6 overflow-hidden rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-card)]">
       {customers.length ? <>
         <div className="hidden overflow-hidden md:block">
-          <table className="w-full table-fixed text-left text-sm">
-            <colgroup><col className="w-[20%]" /><col className="w-[24%]" /><col className="w-[16%]" /><col className="w-[16%]" /><col className="w-[11%]" /><col className="w-[13%]" /></colgroup>
-            <thead className="bg-[var(--bg-primary)] text-[var(--text-secondary)]"><tr>{['Name', 'Email', 'Phone', 'Joined', 'Orders', 'Status'].map((header) => <th key={header} className="px-2 py-3 font-medium">{header}</th>)}</tr></thead>
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[1180px] table-fixed text-left text-sm">
+            <colgroup><col className="w-[4%]" /><col className="w-[8%]" /><col className="w-[15%]" /><col className="w-[16%]" /><col className="w-[13%]" /><col className="w-[11%]" /><col className="w-[10%]" /><col className="w-[9%]" /><col className="w-[9%]" /><col className="w-[5%]" /></colgroup>
+            <thead className="bg-[var(--bg-primary)] text-[var(--text-secondary)]"><tr>
+              <th className="px-2 py-3"><input type="checkbox" aria-label="Select eligible customers on this page" checked={allEligibleOnPageSelected} disabled={!eligibleOnPage.length || Boolean(allMatchingFilter)} onChange={(event) => toggleEligiblePage(event.target.checked)} /></th>
+              {['Customer ID', 'Name', 'Email', 'Mobile', 'Registered', 'Status', 'SMS consent', 'Last promo SMS', ''].map((header) => <th key={header} className="px-2 py-3 font-medium">{header}</th>)}
+            </tr></thead>
             <tbody>{customers.map((customer) => <tr key={customer.id} className="border-t border-[var(--border-subtle)] hover:bg-[var(--bg-secondary)]">
+              <td className="px-2 py-3"><input type="checkbox" aria-label={`Select ${customer.displayName}`} checked={Boolean(allMatchingFilter) || selectedIds.has(customer.id)} disabled={!customer.eligibleForPromotionalSms || Boolean(allMatchingFilter)} onChange={(event) => toggleCustomer(customer.id, event.target.checked)} /></td>
+              <td className="px-2 py-3 text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">{customer.id}</td>
               <td className="px-2 py-3 font-medium [overflow-wrap:anywhere]"><button type="button" onClick={() => setSelectedCustomer(customer)} className="rounded-sm text-left underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--brand-green)]">{customer.displayName}</button></td>
               <td className="px-2 py-3 text-[var(--text-secondary)] [overflow-wrap:anywhere]">{customer.email ?? 'No email'}</td>
               <td className="px-2 py-3 text-[var(--text-secondary)] [overflow-wrap:anywhere]">{customer.phone ?? 'No phone'}</td>
               <td className="px-2 py-3 text-[var(--text-secondary)] [overflow-wrap:anywhere]">{new Date(customer.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })}</td>
-              <td className="px-2 py-3"><button type="button" onClick={() => setSelectedCustomer(customer)} className="rounded-sm font-medium underline-offset-2 hover:underline">{customer.orderCount} orders</button></td>
               <td className="px-2 py-3"><span className="rounded-full bg-[var(--brand-green)]/12 px-3 py-1 text-xs font-medium">{customer.status}</span></td>
+              <td className="px-2 py-3 text-xs">{customer.promotionalSmsOptIn ? 'Opted in' : 'Opted out'}</td>
+              <td className="px-2 py-3 text-xs text-[var(--text-secondary)]">{customer.lastPromotionalSmsAt ? new Date(customer.lastPromotionalSmsAt).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }) : 'Never'}</td>
+              <td className="px-2 py-3"><button type="button" onClick={() => setSelectedCustomer(customer)} className="rounded-sm font-medium underline-offset-2 hover:underline">{customer.orderCount} orders</button></td>
             </tr>)}</tbody>
           </table>
+          </div>
         </div>
         <div className="divide-y divide-[var(--border-subtle)] md:hidden">
           {customers.map((customer) => <article key={customer.id} className="space-y-2 p-4 text-sm">
+            <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+              <input type="checkbox" checked={Boolean(allMatchingFilter) || selectedIds.has(customer.id)}
+                disabled={!customer.eligibleForPromotionalSms || Boolean(allMatchingFilter)}
+                onChange={(event) => toggleCustomer(customer.id, event.target.checked)} />
+              Select for promotional SMS {customer.eligibleForPromotionalSms ? '' : '(not eligible)'}
+            </label>
             <button type="button" onClick={() => setSelectedCustomer(customer)} className="block max-w-full text-left font-semibold [overflow-wrap:anywhere] underline-offset-2 hover:underline">{customer.displayName}</button>
             <p className="break-all text-[var(--text-secondary)]">{customer.email ?? 'No email'}</p>
             <p className="break-words text-[var(--text-secondary)]">{customer.phone ?? 'No phone'}</p>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-[var(--text-secondary)]">Joined {new Date(customer.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })}</span>
               <span className="rounded-full bg-[var(--brand-green)]/12 px-3 py-1 font-medium">{customer.status}</span>
+              <span className="text-[var(--text-secondary)]">SMS {customer.promotionalSmsOptIn ? 'opted in' : 'opted out'}</span>
             </div>
+            <p className="text-xs text-[var(--text-secondary)]">Last promotional SMS: {customer.lastPromotionalSmsAt ? new Date(customer.lastPromotionalSmsAt).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }) : 'Never'}</p>
             <button type="button" onClick={() => setSelectedCustomer(customer)} className="text-sm font-medium underline-offset-2 hover:underline">{customer.orderCount} orders · View customer</button>
           </article>)}
         </div>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatPhoneInput,
   phoneInputFromSavedAddress,
+  phoneInputFromSavedPhone,
   resolveCountryCode,
 } from './customerAddressPhone';
 
@@ -40,6 +41,17 @@ describe('customer address phone numbers', () => {
     expect(phoneInputFromSavedAddress('919876543210', 'India')).toEqual({
       countryCode: 'IN',
       phone: '9876543210',
+    });
+  });
+
+  it('loads saved international profile numbers using their country calling code', () => {
+    expect(phoneInputFromSavedPhone('+12025550125')).toEqual({
+      countryCode: 'US',
+      phone: '2025550125',
+    });
+    expect(phoneInputFromSavedPhone(null)).toEqual({
+      countryCode: 'IN',
+      phone: '',
     });
   });
 

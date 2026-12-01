@@ -73,13 +73,22 @@ public final class AuthDtos {
     public record ResetPasswordResponse(boolean reset, boolean accepted) {}
     public record ProfileResponse(String id, String displayName, String email, String phone,
                                   String firstName, String lastName, java.time.LocalDate dateOfBirth,
-                                  String gender, boolean marketingOptIn, boolean whatsappMarketingOptIn,
+                                  String gender, boolean marketingOptIn, boolean promotionalSmsOptIn,
+                                  java.time.Instant promotionalSmsConsentAt, boolean whatsappMarketingOptIn,
                                   boolean whatsappMarketingOptOut,
                                   java.time.Instant whatsappConsentAt, String whatsappConsentSource, Set<String> roles) {}
     public record ProfileUpdateRequest(@Size(max = 160) String displayName, @Size(max = 80) String firstName,
                                        @Size(max = 80) String lastName, java.time.LocalDate dateOfBirth,
-                                       @Size(max = 32) String gender, Boolean marketingOptIn) {}
+                                       @Size(max = 32) String gender, Boolean marketingOptIn,
+                                       @Size(max = 32) @Pattern(regexp = "^[+0-9\\s().-]*$",
+                                               message = "Enter a valid phone number") String phone) {
+        public ProfileUpdateRequest(String displayName, String firstName, String lastName,
+                                    java.time.LocalDate dateOfBirth, String gender, Boolean marketingOptIn) {
+            this(displayName, firstName, lastName, dateOfBirth, gender, marketingOptIn, null);
+        }
+    }
     public record WhatsappMarketingConsentRequest(@NotNull Boolean optedIn) {}
+    public record PromotionalSmsConsentRequest(@NotNull Boolean optedIn) {}
     public record AddressRequest(@Size(max = 60) String label, @NotBlank @Size(max = 160) String recipientName,
                                  @NotBlank @Pattern(regexp = "^\\+[1-9]\\d{7,14}$") String phone,
                                  @NotBlank @Size(max = 255) String line1, @Size(max = 255) String line2,

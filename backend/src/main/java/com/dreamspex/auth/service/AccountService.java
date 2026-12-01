@@ -8,6 +8,7 @@ import com.dreamspex.auth.entity.Role;
 import com.dreamspex.auth.entity.User;
 import com.dreamspex.auth.repository.AddressRepository;
 import com.dreamspex.auth.repository.CustomerProfileRepository;
+import com.dreamspex.auth.repository.UserRepository;
 import com.dreamspex.common.ApiException;
 import com.dreamspex.security.CurrentUser;
 import org.springframework.http.HttpStatus;
@@ -23,11 +24,14 @@ import static com.dreamspex.auth.dto.AuthDtos.*;
 @Service
 public class AccountService {
     private final CurrentUser currentUser;
+    private final UserRepository users;
     private final CustomerProfileRepository profiles;
     private final AddressRepository addresses;
 
-    public AccountService(CurrentUser currentUser, CustomerProfileRepository profiles, AddressRepository addresses) {
+    public AccountService(CurrentUser currentUser, UserRepository users,
+                          CustomerProfileRepository profiles, AddressRepository addresses) {
         this.currentUser = currentUser;
+        this.users = users;
         this.profiles = profiles;
         this.addresses = addresses;
     }
@@ -48,6 +52,23 @@ public class AccountService {
             if (name.isBlank()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_ERROR", "Display name is required.");
             user.setDisplayName(name);
         }
+        if (request.phone() != null && !request.phone().isBlank()) {
+            String phone = PhoneNumberNormalizer.normalize(request.phone());
+            if (phone == null) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_PHONE_NUMBER",
+                        "Enter a valid phone number with its country code.");
+            }
+            if (!phone.equals(user.getPhone())) {
+                users.findByPhone(phone).filter(existing -> !existing.getId().equals(user.getId()))
+                        .ifPresent(existing -> {
+                            throw new ApiException(HttpStatus.CONFLICT, "PHONE_NUMBER_IN_USE",
+                                    "This phone number is already associated with another account.");
+                        });
+                user.setPhone(phone);
+                user.setPhoneVerifiedAt(null);
+            }
+        }
+        users.save(user);
         CustomerProfile profile = profiles.findByUserId(user.getId()).orElseGet(() -> {
             CustomerProfile value = new CustomerProfile();
             value.setUser(user);
@@ -72,6 +93,20 @@ public class AccountService {
             return value;
         });
         profile.setWhatsappMarketingOptIn(optedIn);
+        profiles.save(profile);
+        return profileResponse(user, profile);
+    }
+
+    @Transactional
+    public ProfileResponse updatePromotionalSmsConsent(
+            org.springframework.security.core.Authentication authentication, boolean optedIn) {
+        User user = currentUser.require(authentication);
+        CustomerProfile profile = profiles.findByUserId(user.getId()).orElseGet(() -> {
+            CustomerProfile value = new CustomerProfile();
+            value.setUser(user);
+            return value;
+        });
+        profile.setPromotionalSmsOptIn(optedIn);
         profiles.save(profile);
         return profileResponse(user, profile);
     }
@@ -154,6 +189,8 @@ public class AccountService {
                 profile == null ? null : profile.getFirstName(), profile == null ? null : profile.getLastName(),
                 profile == null ? null : profile.getDateOfBirth(), profile == null ? null : profile.getGender(),
                 profile != null && profile.isMarketingOptIn(),
+                profile != null && profile.isPromotionalSmsOptIn(),
+                profile == null ? null : profile.getPromotionalSmsConsentAt(),
                 profile != null && profile.isWhatsappMarketingOptIn(),
                 profile != null && profile.isWhatsappMarketingOptOut(),
                 profile == null ? null : profile.getWhatsappConsentAt(),

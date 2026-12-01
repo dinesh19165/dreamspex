@@ -11,6 +11,10 @@ public class SmsProperties implements EnvironmentAware {
     private String msg91FlowUrl = "https://control.msg91.com/api/v5/flow/";
     private String msg91WidgetId = "";
     private String msg91WidgetAuthToken = "";
+    private String promotionalTemplateId = "";
+    private String promotionalTemplateBody = "";
+    private String promotionalNameVariable = "VAR1";
+    private String promotionalOfferCodeVariable = "VAR2";
     private long dispatchDelayMs = 5000;
     private Environment environment;
 
@@ -24,6 +28,26 @@ public class SmsProperties implements EnvironmentAware {
     public void setMsg91WidgetId(String msg91WidgetId) { this.msg91WidgetId = msg91WidgetId; }
     public String getMsg91WidgetAuthToken() { return msg91WidgetAuthToken; }
     public void setMsg91WidgetAuthToken(String msg91WidgetAuthToken) { this.msg91WidgetAuthToken = msg91WidgetAuthToken; }
+    public String getPromotionalTemplateId() {
+        return valueOrEnvironment(promotionalTemplateId, "DREAMSPEX_SMS_PROMOTIONAL_TEMPLATE_ID",
+                "dreamspex.sms.promotional-template-id");
+    }
+    public void setPromotionalTemplateId(String promotionalTemplateId) { this.promotionalTemplateId = promotionalTemplateId; }
+    public String getPromotionalTemplateBody() {
+        return valueOrEnvironment(promotionalTemplateBody, "DREAMSPEX_SMS_PROMOTIONAL_TEMPLATE_BODY",
+                "dreamspex.sms.promotional-template-body");
+    }
+    public void setPromotionalTemplateBody(String promotionalTemplateBody) { this.promotionalTemplateBody = promotionalTemplateBody; }
+    public String getPromotionalNameVariable() {
+        return valueOrEnvironment(promotionalNameVariable, "DREAMSPEX_SMS_PROMOTIONAL_NAME_VARIABLE",
+                "dreamspex.sms.promotional-name-variable");
+    }
+    public void setPromotionalNameVariable(String promotionalNameVariable) { this.promotionalNameVariable = promotionalNameVariable; }
+    public String getPromotionalOfferCodeVariable() {
+        return valueOrEnvironment(promotionalOfferCodeVariable, "DREAMSPEX_SMS_PROMOTIONAL_OFFER_CODE_VARIABLE",
+                "dreamspex.sms.promotional-offer-code-variable");
+    }
+    public void setPromotionalOfferCodeVariable(String promotionalOfferCodeVariable) { this.promotionalOfferCodeVariable = promotionalOfferCodeVariable; }
     public long getDispatchDelayMs() { return dispatchDelayMs; }
     public void setDispatchDelayMs(long dispatchDelayMs) { this.dispatchDelayMs = dispatchDelayMs; }
 
@@ -41,5 +65,11 @@ public class SmsProperties implements EnvironmentAware {
             configured = environment.getProperty(propertyName);
         }
         return configured == null || configured.isBlank() ? null : configured.trim();
+    }
+
+    private String valueOrEnvironment(String value, String environmentName, String propertyName) {
+        String configured = environment == null ? null : environment.getProperty(environmentName);
+        if (configured == null || configured.isBlank()) configured = environment == null ? null : environment.getProperty(propertyName);
+        return configured == null || configured.isBlank() ? value : configured.trim();
     }
 }

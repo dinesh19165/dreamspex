@@ -410,18 +410,21 @@ function CmsHero({
 
   const touchStartX = useRef<number | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const videoRefBannerId = useRef<string | null>(null);
+  const handledVideoEndRef = useRef<HTMLVideoElement | null>(null);
 
   const bannerCount = banners.length;
-
-  if (!bannerCount) return null;
-
-  const activeBanner = banners[activeIndex % bannerCount];
+  const activeBanner = bannerCount > 0
+    ? banners[activeIndex % bannerCount]
+    : null;
+  const activeBannerId = activeBanner?.id;
 
   const isVideo =
     !isMobile &&
-    activeBanner.desktopMediaType === 'VIDEO' &&
-    Boolean(activeBanner.desktopVideoUrl) &&
-    failedVideoId !== activeBanner.id;
+    Boolean(activeBanner
+      && activeBanner.desktopMediaType === 'VIDEO'
+      && activeBanner.desktopVideoUrl
+      && failedVideoId !== activeBanner.id);
 
   const moveTo = (
     nextIndex: number,
@@ -434,7 +437,7 @@ function CmsHero({
 
   // Automatically move to the next banner.
   useEffect(() => {
-    if (reducedMotion || paused || bannerCount < 2) {
+    if (!activeBannerId || reducedMotion || paused || bannerCount < 2 || isVideo) {
       return undefined;
     }
 
@@ -445,35 +448,42 @@ function CmsHero({
     }, 5000);
 
     return () => window.clearInterval(timer);
-  }, [activeBanner.id, bannerCount, paused, reducedMotion]);
+  }, [activeBannerId, bannerCount, isVideo, paused, reducedMotion]);
 
-  // Play/pause the active video.
+  // Start each active video at its first frame and let its ended event advance the carousel.
   useEffect(() => {
     const video = videoRef.current;
 
-    if (!video || !isVideo) return;
+    if (!video || !isVideo || !activeBannerId) return;
+
+    handledVideoEndRef.current = null;
 
     if (reducedMotion) {
       video.pause();
       return;
     }
 
-    video.muted = !soundEnabled;
+    video.currentTime = 0;
+    video.muted = true;
+    setSoundEnabled(false);
 
     void video.play().catch(() => {
-      // If browser blocks playback with sound, keep video muted.
       video.muted = true;
       setSoundEnabled(false);
       void video.play().catch(() => {
-        setFailedVideoId(activeBanner.id);
+        setFailedVideoId(activeBannerId);
       });
     });
   }, [
-    activeBanner.id,
+    activeBannerId,
     isVideo,
     reducedMotion,
-    soundEnabled,
   ]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video && isVideo) video.muted = !soundEnabled;
+  }, [isVideo, soundEnabled]);
 
   // Enable or disable sound after the visitor clicks.
   const toggleSound = async () => {
@@ -515,6 +525,8 @@ function CmsHero({
 
     moveTo(activeIndex + (distance < 0 ? 1 : -1));
   };
+
+  if (!bannerCount) return null;
 
   return (
     <><section
@@ -585,14 +597,30 @@ function CmsHero({
               >
                 {bannerIsVideo ? (
                   <video
-                    ref={videoRef}
+                    ref={(video) => {
+                      if (video) {
+                        videoRef.current = video;
+                        videoRefBannerId.current = banner.id;
+                      } else if (videoRefBannerId.current === banner.id) {
+                        videoRef.current = null;
+                        videoRefBannerId.current = null;
+                      }
+                    }}
                     key={banner.desktopVideoUrl}
                     src={banner.desktopVideoUrl ?? undefined}
                     muted={!soundEnabled}
-                    loop
                     playsInline
-                    autoPlay={!reducedMotion}
                     preload="auto"
+                    onEnded={(event) => {
+                      if (
+                        event.currentTarget !== videoRef.current
+                        || handledVideoEndRef.current === event.currentTarget
+                      ) {
+                        return;
+                      }
+                      handledVideoEndRef.current = event.currentTarget;
+                      moveTo(activeIndex + 1, 1);
+                    }}
                     onError={() => {
                       setFailedVideoId(banner.id);
                     }}
@@ -733,27 +761,23 @@ function CmsHero({
           </div>
         </>
       ) : null}
-    </section>
       {isVideo ? (
-        <div className="flex justify-end px-4 py-3 sm:px-10">
-          <button
-            type="button"
-            onClick={() => void toggleSound()}
-            aria-label={
-              soundEnabled ? 'Mute video' : 'Enable video sound'
-            }
-            aria-pressed={soundEnabled}
-            className="flex items-center gap-2 rounded-full border border-emerald-950/15 bg-[#182A20] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#263d2e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78BE20]"
-          >
-            {soundEnabled ? (
-              <Volume2 className="h-5 w-5" />
-            ) : (
-              <VolumeX className="h-5 w-5" />
-            )}
-            {soundEnabled ? 'Sound On' : 'Sound Off'}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => void toggleSound()}
+          aria-label={soundEnabled ? 'Mute video' : 'Enable video sound'}
+          aria-pressed={soundEnabled}
+          className="absolute bottom-20 right-7 z-20 flex items-center gap-2 rounded-full border border-emerald-950/15 bg-[#182A20] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#263d2e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78BE20] sm:right-10"
+        >
+          {soundEnabled ? (
+            <Volume2 className="h-5 w-5" />
+          ) : (
+            <VolumeX className="h-5 w-5" />
+          )}
+          {soundEnabled ? 'Sound On' : 'Sound Off'}
+        </button>
       ) : null}
+    </section>
     </>
   );
 }

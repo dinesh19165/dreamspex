@@ -85,3 +85,17 @@ export function phoneInputFromSavedAddress(phone: string, countryCode: string) {
       : digits,
   };
 }
+
+export function phoneInputFromSavedPhone(phone: string | null | undefined) {
+  if (!phone) return { countryCode: 'IN' as CountryCode, phone: '' };
+
+  const parsed = parsePhoneNumberFromString(phone);
+  const countryCode = parsed?.country
+    ?? phoneCountries.find((country) => country.callingCode === parsed?.countryCallingCode)?.code
+    ?? 'IN';
+
+  return {
+    countryCode,
+    phone: parsed?.nationalNumber ?? phoneInputFromSavedAddress(phone, countryCode).phone,
+  };
+}

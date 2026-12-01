@@ -274,6 +274,9 @@ export type AdminCustomer = {
   createdAt: string;
   status: string;
   orderCount: number;
+  promotionalSmsOptIn?: boolean;
+  lastPromotionalSmsAt?: string | null;
+  eligibleForPromotionalSms?: boolean;
 };
 
 export type AdminCustomerPage = {

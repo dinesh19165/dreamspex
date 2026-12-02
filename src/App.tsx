@@ -147,11 +147,11 @@ function App() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 12 }}
-                className="back-to-top-button fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-[calc(1.25rem+env(safe-area-inset-right))] z-[120] rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 p-3 text-[var(--text-primary)] shadow-lg shadow-cyan-500/20"
+                className="back-to-top-button fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-[calc(1.25rem+env(safe-area-inset-right))] z-[120] grid h-12 w-12 place-items-center rounded-full border border-white/80 !bg-[#0B3470] !text-white shadow-lg shadow-blue-900/40 ring-2 ring-white/60"
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 aria-label="Back to top"
               >
-                <ArrowUp className="h-5 w-5" />
+                <ArrowUp className="h-5 w-5" stroke="currentColor" strokeWidth={2.75} />
               </motion.button>
             ) : null}
           </AnimatePresence>

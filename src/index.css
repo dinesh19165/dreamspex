@@ -3050,6 +3050,11 @@ img {
 
 .mobile-bottom-nav__item--cart > span:last-of-type {
   margin-top: 1px;
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.mobile-bottom-nav__item--cart.is-active > span:last-of-type {
+  color: #b7e77a;
 }
 
 .mobile-bottom-nav__item--cart.is-active .mobile-bottom-nav__cart-icon,
@@ -3063,8 +3068,13 @@ img {
     padding-bottom: calc(var(--mobile-bottom-nav-content-height) + var(--mobile-bottom-nav-safe-area));
   }
 
+  .whatsapp-support-button {
+    bottom: calc(var(--mobile-bottom-nav-content-height) + 0.75rem + var(--mobile-bottom-nav-safe-area)) !important;
+    z-index: 110 !important;
+  }
+
   .back-to-top-button {
-    bottom: calc(var(--mobile-bottom-nav-content-height) + 1.5rem + var(--mobile-bottom-nav-safe-area));
+    bottom: calc(var(--mobile-bottom-nav-content-height) + 4.5rem + var(--mobile-bottom-nav-safe-area));
   }
 }
 
@@ -3149,9 +3159,20 @@ img {
   }
 
   .navbar-header__main-row {
-    max-height: 6rem;
+    max-height: 3.5rem;
     overflow: hidden;
+    padding-block: 0.25rem !important;
     transition: max-height 180ms ease, padding-block 180ms ease;
+  }
+
+  .navbar-header__main-row > a:first-child {
+    width: 6rem !important;
+    height: 3rem !important;
+  }
+
+  .navbar-header__main-row > a:first-child img {
+    width: 100% !important;
+    max-height: 2.75rem !important;
   }
 
   .navbar-header--scrolled .navbar-header__main-row {
@@ -3164,21 +3185,33 @@ img {
     padding-bottom: 0.35rem !important;
   }
 
+  .navbar-header__mobile-search {
+    padding-bottom: 0.35rem !important;
+  }
+
   .navbar-header--scrolled nav[aria-label='Store information'] > div {
     gap: 0.75rem;
     padding-block: 0.35rem;
   }
 
+  .navbar-home-overlay__header nav[aria-label='Store information'] > div {
+    padding-block: 0.35rem;
+  }
+
   .premium-hero__media,
   .premium-hero__content {
-    min-height: clamp(24rem, calc(100svh - 15.625rem), 40rem);
+    min-height: clamp(
+      17.5rem,
+      calc(100svh - 8.5rem - var(--mobile-bottom-nav-content-height) - var(--mobile-bottom-nav-safe-area)),
+      40rem
+    );
   }
 
   .home-shopping-showcase {
-    padding-block: 1rem;
+    padding-block: 0.75rem;
   }
 
   .home-category-carousel__viewport {
-    height: clamp(23rem, 60svh, 32rem);
+    height: clamp(20rem, 58svh, 31rem);
   }
 }

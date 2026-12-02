@@ -2406,9 +2406,21 @@ img {
   opacity: 0;
   transform: translateY(1.25rem);
   transition:
-    opacity 650ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 500ms ease;
+}
+
+.home-wearer-card[data-motion="left"] {
+  transform: translateX(-1.25rem);
+}
+
+.home-wearer-card[data-motion="right"] {
+  transform: translateX(1.25rem);
+}
+
+.home-wearer-card[data-motion="scale"] {
+  transform: scale(0.94);
 }
 
 .home-wearer-card.is-visible {
@@ -2416,14 +2428,17 @@ img {
   transform: translateY(0);
 }
 
-.home-wearer-card.is-visible:hover {
-  transform: translateY(-0.25rem);
+@media (hover: hover) {
+  .home-wearer-card.is-visible:hover {
+    transform: translateY(-0.2rem);
+    box-shadow: 0 18px 38px -24px rgba(15, 23, 42, 0.55);
+  }
 }
 
 .home-wearer-card__image {
   transform: scale(1.02);
   transform-origin: center top;
-  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .home-wearer-card.is-visible .home-wearer-card__image {

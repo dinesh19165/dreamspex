@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, ArrowLeft, Grid2X2, Home, LayoutDashboard, LogOut, MapPin, Menu, Package, Search, ShoppingBag, ShoppingCart, Heart, Settings, Star, UserRound, WalletCards, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
+import { ChevronDown, ArrowLeft, Grid2X2, Home, LogOut, MapPin, Menu, Package, Search, ShoppingCart, Heart, Star, UserRound, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import { useAuth } from '../../context/useAuth';
@@ -155,7 +155,6 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [profileOpen, setProfileOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState<string | null>(null);
   const [selectedMegaGroupTitle, setSelectedMegaGroupTitle] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<string | null>(null);
@@ -169,7 +168,6 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
   const [searchResults, setSearchResults] = useState<CatalogProduct[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
-  const profileRef = useRef<HTMLDivElement>(null);
   const megaMenuRef = useRef<HTMLDivElement>(null);
   const closeMegaMenuTimer = useRef<number | null>(null);
 
@@ -354,15 +352,6 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
   }, [homepageOverlay]);
 
   useEffect(() => {
-    if (!profileOpen) return;
-    const closeOnOutsideClick = (event: MouseEvent) => {
-      if (!profileRef.current?.contains(event.target as Node)) setProfileOpen(false);
-    };
-    document.addEventListener('mousedown', closeOnOutsideClick);
-    return () => document.removeEventListener('mousedown', closeOnOutsideClick);
-  }, [profileOpen]);
-
-  useEffect(() => {
     const closeOnOutsideClick = (event: MouseEvent) => {
       if (!megaMenuRef.current?.contains(event.target as Node)) {
         cancelMegaMenuClose();
@@ -403,7 +392,6 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
 
   const logout = () => {
     clearAuthenticated();
-    setProfileOpen(false);
     setOpen(false);
     setMobileMenuOpen(null);
     setMegaMenuOpen(null);
@@ -521,11 +509,6 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
               <Heart className="h-4 w-4" />
               <span className="absolute -right-1 -top-1 rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-semibold text-slate-950">{wishlist.length}</span>
             </Link>
-            <Link to="/cart" className="navbar-header-actions__cart relative hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] transition hover:border-cyan-400/50 md:flex">
-              <ShoppingBag className="h-4 w-4" />
-              <span className="absolute -right-1 -top-1 rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-semibold text-slate-950">{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
-            </Link>
-            {isAuthenticated ? <div ref={profileRef} className="navbar-header-actions__account relative hidden lg:block"><button type="button" onClick={() => setProfileOpen((current) => !current)} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2.5 text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)]" aria-label="Open account menu" aria-expanded={profileOpen}><UserRound className="h-4 w-4" /></button>{profileOpen ? <div className="absolute right-0 top-full z-[80] mt-3 w-56 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2 shadow-2xl backdrop-blur-xl"><div className="border-b border-[var(--border-subtle)] px-3 py-3"><p className="text-xs uppercase tracking-[0.2em] text-cyan-300">Dream Spex</p><p className="mt-1 text-sm text-[var(--text-secondary)]">Member account</p></div><Link to="/dashboard" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-cyan-300"><LayoutDashboard className="h-4 w-4" /> Dashboard</Link><Link to="/orders" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-cyan-300"><ShoppingBag className="h-4 w-4" /> My Orders</Link><Link to="/wallet" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-cyan-300"><WalletCards className="h-4 w-4" /> Wallet</Link><Link to="/wishlist" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-cyan-300"><Heart className="h-4 w-4" /> Wishlist</Link><Link to="/account" onClick={() => setProfileOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-cyan-300"><Settings className="h-4 w-4" /> Account Settings</Link><button type="button" onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-rose-300 transition hover:bg-rose-400/10"><LogOut className="h-4 w-4" /> Logout</button></div> : null}</div> : <Link to="/login" className="navbar-header-actions__account hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2.5 text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] lg:flex"><UserRound className="h-4 w-4" /></Link>}
             <button className="hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2.5 text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] md:flex lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
               <Menu className="h-4 w-4" />
             </button>

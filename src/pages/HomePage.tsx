@@ -31,6 +31,15 @@ function normalizedCategory(value: string) {
   return value.toLowerCase().replace(/[^a-z]/g, '');
 }
 
+function wearerCategoryKey(value: string) {
+  const categories = value.split(/[/,&|]+/).map(normalizedCategory);
+  if (categories.some((category) => ['men', 'man', 'male'].includes(category))) return 'men';
+  if (categories.some((category) => ['women', 'woman', 'female'].includes(category))) return 'women';
+  if (categories.some((category) => ['unisex'].includes(category))) return 'unisex';
+  if (categories.some((category) => ['children', 'child', 'kids', 'kid'].includes(category))) return 'children';
+  return categories[0] ?? '';
+}
+
 function normalizedBrandName(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 }
@@ -839,7 +848,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
   const categoryTouchStartX = useRef<number | null>(null);
   const categorySwipeTriggered = useRef(false);
   const wearerSectionRef = useRef<HTMLElement | null>(null);
-  const [wearerCardsVisible, setWearerCardsVisible] = useState(false);
+  const [revealedWearerCardIds, setRevealedWearerCardIds] = useState<Set<string>>(() => new Set());
   const frameShapeCarouselRef = useRef<HTMLDivElement | null>(null);
   const [frameShapeCarouselPaused, setFrameShapeCarouselPaused] = useState(false);
   const [activePromotionSlide, setActivePromotionSlide] = useState(0);
@@ -948,30 +957,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
       motionQuery.removeEventListener('change', updateMedia);
     };
   }, []);
-
-  useEffect(() => {
-    if (wearerCardsVisible) return undefined;
-    if (reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setWearerCardsVisible(true);
-      return undefined;
-    }
-
-    const section = wearerSectionRef.current;
-    if (!section) return undefined;
-    if (typeof IntersectionObserver === 'undefined') {
-      setWearerCardsVisible(true);
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setWearerCardsVisible(true);
-        observer.disconnect();
-      }
-    }, { threshold: 0.18 });
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, [cmsLoading, reducedMotion, wearerCardsVisible]);
 
   const sections = cms?.sections ?? [];
   const catalogHomeProducts = (catalog?.products ?? []).map(catalogHomeProduct);
@@ -1139,8 +1124,52 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
     return { card, product };
   });
   const availableWearers = uniqueWearerValues((catalog?.products ?? []).map((product) => product.gender));
-  const wearerCards = deduplicateWearerCards((cms?.cards ?? []).filter((card) => card.sectionKey === 'SHOP_BY_WEARER'));
-  const visibleWearerCards: HomeCard[] = wearerCards.length ? wearerCards : availableWearers.map((gender, index) => ({ id: gender, title: gender, subtitle: null, description: null, imageUrl: null, buttonText: 'Shop styles', destinationType: 'GENDER', destinationValue: gender, displayOrder: index }));
+  const cmsWearerCards = (cms?.cards ?? []).filter((card) => card.sectionKey === 'SHOP_BY_WEARER');
+  const catalogWearerCards: HomeCard[] = availableWearers.map((gender, index) => ({ id: gender, title: gender, subtitle: null, description: null, imageUrl: null, buttonText: 'Shop Styles', destinationType: 'GENDER', destinationValue: gender, displayOrder: index }));
+  const wearerCards = deduplicateWearerCards([...cmsWearerCards, ...catalogWearerCards]);
+  const requestedWearers = ['Men', 'Women', 'Unisex', 'Children'] as const;
+  const visibleWearerCards: HomeCard[] = wearerCards.length ? requestedWearers.map((title, index) => {
+    const categoryKey = wearerCategoryKey(title);
+    const matchingCard = wearerCards.find((card) => wearerCategoryKey(card.destinationValue) === categoryKey
+      || wearerCategoryKey(card.title) === categoryKey);
+    return matchingCard
+      ? { ...matchingCard, title, displayOrder: index }
+      : { id: `wearer-${categoryKey}`, title, subtitle: null, description: null, imageUrl: null, buttonText: 'Shop Styles', destinationType: 'GENDER', destinationValue: title, displayOrder: index };
+  }) : [];
+  const wearerCardIds = visibleWearerCards.map((card) => card.id).join('|');
+  useEffect(() => {
+    const section = wearerSectionRef.current;
+    if (!section) return undefined;
+    const targets = Array.from(section.querySelectorAll<HTMLElement>('.home-wearer-card[data-wearer-card-id]'));
+    const unrevealedTargets = targets.filter((target) => !revealedWearerCardIds.has(target.dataset.wearerCardId ?? ''));
+    if (!unrevealedTargets.length) return undefined;
+
+    const revealAll = () => {
+      const ids = unrevealedTargets
+        .map((target) => target.dataset.wearerCardId)
+        .filter((id): id is string => Boolean(id));
+      setRevealedWearerCardIds((current) => new Set([...current, ...ids]));
+    };
+    if (reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || typeof IntersectionObserver === 'undefined') {
+      revealAll();
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      const visibleIds = entries.flatMap((entry) => {
+        if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) return [];
+        observer.unobserve(entry.target);
+        const id = entry.target.dataset.wearerCardId;
+        return id ? [id] : [];
+      });
+      if (visibleIds.length) {
+        setRevealedWearerCardIds((current) => new Set([...current, ...visibleIds]));
+      }
+    }, { threshold: 0.18 });
+    unrevealedTargets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, [reducedMotion, revealedWearerCardIds, wearerCardIds]);
   const availableShapes = [...new Set((catalog?.products ?? []).map((product) => product.frameShape).filter((shape): shape is string => Boolean(shape)))];
   const shapeCards = (cms?.cards ?? []).filter((card) => card.sectionKey === 'FRAME_SHAPE');
   const visibleShapeCards: HomeCard[] = shapeCards.length ? shapeCards : availableShapes.map((shape, index) => ({ id: shape, title: shape, subtitle: null, description: null, imageUrl: null, buttonText: null, destinationType: 'SHAPE', destinationValue: shape, displayOrder: index }));
@@ -1342,18 +1371,19 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
 
           <CmsSectionGate slug={homepageSectionSlugs.wearer} sections={sections}><section ref={wearerSectionRef} aria-labelledby="wearer-title" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">Shop by wearer</p><h2 id="wearer-title" className="mt-2 font-serif text-3xl text-[var(--text-primary)]">{cmsText(sections, homepageSectionSlugs.wearer, 'title', 'Find styles for your needs')}</h2></div><p className="max-w-md text-sm leading-6 text-[var(--text-secondary)]">{cmsText(sections, homepageSectionSlugs.wearer, 'subtitle', 'Explore styles available in the current catalogue.')}</p></div>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {visibleWearerCards.map((card, index) => {
                 const image = wearerLifestyleImage(card.destinationValue);
-                return <Link key={card.id} to={homepageCardHref(card)} style={{ transitionDelay: `${index * 100}ms` }} className={`home-wearer-card group relative isolate aspect-[4/5] overflow-hidden rounded-3xl bg-[var(--bg-secondary)] shadow-sm transition duration-500 hover:-translate-y-1 hover:shadow-xl motion-reduce:transition-none${wearerCardsVisible ? ' is-visible' : ''}`}>
+                const motion = ['up', 'left', 'right', 'scale'][index];
+                return <Link key={card.id} data-wearer-card-id={card.id} data-motion={motion} to={homepageCardHref(card)} style={{ transitionDelay: `${index * 120}ms` }} className={`home-wearer-card group relative isolate aspect-square overflow-hidden rounded-2xl bg-[var(--bg-secondary)] shadow-sm sm:rounded-3xl motion-reduce:transition-none${revealedWearerCardIds.has(card.id) ? ' is-visible' : ''}`}>
                   <img src={image} alt="" loading="lazy" onError={(event) => {
                     event.currentTarget.onerror = null;
                     event.currentTarget.src = WEARER_IMAGE_FALLBACK;
-                  }} className="home-wearer-card__image absolute inset-0 h-full w-full object-cover object-top transition duration-700 motion-reduce:transition-none" style={{ transitionDelay: `${index * 100}ms` }} />
+                  }} className="home-wearer-card__image absolute inset-0 h-full w-full object-cover object-top motion-reduce:transition-none" />
                   <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-                  <span className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-6">
-                    <span className="block text-2xl font-bold tracking-tight drop-shadow sm:text-3xl">{formatWearerTitle(card.title)}</span>
-                    <span className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-white/95 drop-shadow">{card.buttonText ?? 'Shop styles'} <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+                  <span className="absolute inset-x-0 bottom-0 p-3 text-white sm:p-5">
+                    <span className="block text-xl font-bold tracking-tight drop-shadow sm:text-2xl">{formatWearerTitle(card.title)}</span>
+                    <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-white/95 drop-shadow sm:mt-2 sm:gap-2 sm:text-sm">Shop Styles <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1 sm:h-4 sm:w-4" /></span>
                   </span>
                 </Link>;
               })}

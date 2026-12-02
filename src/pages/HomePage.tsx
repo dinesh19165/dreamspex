@@ -31,6 +31,12 @@ function normalizedCategory(value: string) {
   return value.toLowerCase().replace(/[^a-z]/g, '');
 }
 
+function isAppleMobileDevice() {
+  if (typeof navigator === 'undefined') return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
 function wearerCategoryKey(value: string) {
   const categories = value.split(/[/,&|]+/).map(normalizedCategory);
   if (categories.some((category) => ['men', 'man', 'male'].includes(category))) return 'men';
@@ -428,6 +434,7 @@ function CmsHero({
     ? banners[activeIndex % bannerCount]
     : null;
   const activeBannerId = activeBanner?.id;
+  const alignImageToTop = isMobile && isAppleMobileDevice();
 
   const isVideo =
     !isMobile &&
@@ -659,8 +666,9 @@ function CmsHero({
                     }}
                     className="premium-hero__video premium-hero__fallback"
                     style={{
-                      objectPosition:
-                        banner.positioning ?? 'center',
+                      objectPosition: alignImageToTop
+                        ? 'center top'
+                        : banner.positioning ?? 'center',
                     }}
                   />
                 ) : (
@@ -1252,7 +1260,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
           }}
         /> : <section aria-label="Featured eyewear" className="premium-hero">
           <div className="premium-hero__media">
-            <img src={heroPoster} alt="Dream Spex eyewear lifestyle banner" className="premium-hero__video premium-hero__fallback" />
+            <img src={heroPoster} alt="Dream Spex eyewear lifestyle banner" className="premium-hero__video premium-hero__fallback" style={{ objectPosition: isMobile && isAppleMobileDevice() ? 'center top' : undefined }} />
             <div className="premium-hero__overlay" aria-hidden="true" />
           </div>
 

@@ -1755,7 +1755,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
               <div className="flex flex-col justify-center p-5 sm:p-8 lg:p-9">
                   <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#4b781a]">Dream Spex membership</p>
                   <h2 className="mt-2 max-w-lg font-serif text-2xl text-[#182116] sm:text-3xl">Membership benefits,made clear.</h2>
-                  {membershipPlans.length ? <div className="mt-6 grid auto-rows-fr gap-4 sm:grid-cols-2 2xl:grid-cols-3">{membershipPlans.map((plan) => {
+                  {membershipPlans.length ? <div className="mt-6 grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">{membershipPlans.map((plan) => {
                     const perks = plan.perks.filter(isDisplayableMembershipCopy);
                     const PlanIcon = plan.recommended ? Star : ShieldCheck;
                     return <article key={plan.id} style={membershipPlanThemeStyle(plan.name, '#ffffff')} className="membership-plan-card relative isolate flex h-full flex-col overflow-hidden rounded-[22px] border p-5 text-[#182116]">

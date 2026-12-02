@@ -3349,11 +3349,8 @@ img {
 
   .premium-hero__media,
   .premium-hero__content {
-    min-height: clamp(
-      17.5rem,
-      calc(100svh - 8.5rem - var(--mobile-bottom-nav-content-height) - var(--mobile-bottom-nav-safe-area)),
-      40rem
-    );
+    min-height: 100vh;
+    min-height: 100svh;
   }
 
   .home-shopping-showcase {

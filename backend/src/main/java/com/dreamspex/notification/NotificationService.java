@@ -44,6 +44,13 @@ public class NotificationService {
         smsNotifications.enqueue(eventKey, notificationType, user, orderId, orderNumber, variables, expiresAt);
     }
 
+    public CustomerSmsNotificationService.EnqueueResult enqueueDeliveryOtp(
+            String eventKey, User user, String orderId, String orderNumber,
+            Map<String, String> variables, Instant expiresAt) {
+        return smsNotifications.enqueueWithResult(eventKey, "DELIVERY_OTP", user, orderId,
+                orderNumber, variables, expiresAt);
+    }
+
     @Transactional(readOnly = true)
     public List<NotificationResponse> list(Authentication authentication) {
         return notifications.findByUserIdOrderByCreatedAtDesc(current.require(authentication).getId()).stream()

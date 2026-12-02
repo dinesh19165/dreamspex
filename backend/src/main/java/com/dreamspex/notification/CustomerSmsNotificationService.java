@@ -43,10 +43,20 @@ public class CustomerSmsNotificationService {
     @Transactional
     public void enqueue(String eventKey, String notificationType, User user, String orderId,
                         String orderNumber, Map<String, String> variables, Instant expiresAt) {
+        enqueueWithResult(eventKey, notificationType, user, orderId, orderNumber, variables, expiresAt);
+    }
+
+    @Transactional
+    public EnqueueResult enqueueWithResult(String eventKey, String notificationType, User user, String orderId,
+                                           String orderNumber, Map<String, String> variables, Instant expiresAt) {
+        if (notifications.existsByEventKey(eventKey)) {
+            return new EnqueueResult("PENDING", "This SMS event has already been queued.");
+        }
         String phoneNumber = user.getPhoneVerifiedAt() == null
                 ? null : PhoneNumberNormalizer.normalize(user.getPhone());
-        if (phoneNumber == null || !phoneNumber.startsWith("+91")
-                || notifications.existsByEventKey(eventKey)) return;
+        if (phoneNumber == null || !phoneNumber.startsWith("+91")) {
+            return new EnqueueResult("FAILED", "No verified Indian mobile number is available for this customer.");
+        }
 
         CustomerSmsNotification notification = new CustomerSmsNotification();
         notification.setEventKey(eventKey);
@@ -65,6 +75,10 @@ public class CustomerSmsNotificationService {
             notification.setNextAttemptAt(Instant.now());
         }
         notifications.save(notification);
+        if ("FAILED".equals(notification.getStatus())) {
+            return new EnqueueResult("FAILED", notification.getLastError());
+        }
+        return new EnqueueResult("PENDING", "Delivery OTP SMS has been queued.");
     }
 
     @Transactional
@@ -139,4 +153,6 @@ public class CustomerSmsNotificationService {
 
     public record SmsDelivery(String id, String phoneNumber, String templateId,
                               Map<String, String> variables, int attempts, Instant expiresAt) {}
+
+    public record EnqueueResult(String status, String message) {}
 }

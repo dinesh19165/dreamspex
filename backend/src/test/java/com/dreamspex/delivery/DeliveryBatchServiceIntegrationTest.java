@@ -1,6 +1,9 @@
 package com.dreamspex.delivery;
 import com.dreamspex.auth.entity.User;
 import com.dreamspex.auth.repository.UserRepository;
+import com.dreamspex.notification.CustomerSmsNotification;
+import com.dreamspex.notification.CustomerSmsNotificationRepository;
+import com.dreamspex.notification.SmsTemplateDataCipher;
 import com.dreamspex.order.Order;
 import com.dreamspex.order.OrderRepository;
 import com.dreamspex.returns.ReturnRequest;
@@ -8,8 +11,11 @@ import com.dreamspex.returns.ReturnRequestRepository;
 import com.dreamspex.returns.ReturnService;
 import com.dreamspex.returns.ReturnStatusHistoryRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.type.TypeReference;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +41,8 @@ class DeliveryBatchServiceIntegrationTest {
     @Autowired ReturnRequestRepository returnRequests;
     @Autowired ReturnStatusHistoryRepository returnHistory;
     @Autowired ReturnService returnService;
+    @Autowired CustomerSmsNotificationRepository smsNotifications;
+    @Autowired SmsTemplateDataCipher smsTemplateDataCipher;
 
     @Test
     void tracksEachOrderAndRequiresItsOwnOtpBeforeChangingOrderDeliveryStatus() {
@@ -46,7 +54,7 @@ class DeliveryBatchServiceIntegrationTest {
         CreatedBatch created = service.create(admin,
                 new CreateBatchRequest("Madhapur route", List.of(first.getId(), second.getId()), false));
         assertEquals(2, created.batch().total());
-        assertEquals(2, created.deliveryOtps().stream().map(OneTimeOtp::otp).distinct().count());
+        assertTrue(created.deliveryOtps().isEmpty());
 
         String token = created.linkPath().substring(created.linkPath().lastIndexOf('/') + 1);
         DriverBatch driverView = service.getDriverBatch(token);
@@ -61,12 +69,9 @@ class DeliveryBatchServiceIntegrationTest {
         assertNull(secondDelivery.latitude());
         assertNull(secondDelivery.longitude());
 
-        String firstOtp = created.deliveryOtps().stream().filter(otp -> otp.orderId().equals(first.getId()))
-                .findFirst().orElseThrow().otp();
-        String secondOtp = created.deliveryOtps().stream().filter(otp -> otp.orderId().equals(second.getId()))
-                .findFirst().orElseThrow().otp();
-
         advanceToOutForDelivery(token, first);
+        String firstOtp = service.regenerateOrderOtp(created.batch().id(), first.getId()).otp();
+        String secondOtp = service.regenerateOrderOtp(created.batch().id(), second.getId()).otp();
         StatusUpdateResult wrongOrderOtp = service.updateStatus(token, first.getId(),
                 new StatusRequest("DELIVERED", null, secondOtp));
         assertTrue(wrongOrderOtp.rejected());
@@ -100,6 +105,7 @@ class DeliveryBatchServiceIntegrationTest {
         assertEquals(1, failedBatch.failed());
 
         service.updateStatus(token, second.getId(), new StatusRequest("OUT_FOR_DELIVERY", null, null));
+        secondOtp = service.regenerateOrderOtp(created.batch().id(), second.getId()).otp();
         assertFalse(service.updateStatus(token, second.getId(),
                 new StatusRequest("DELIVERED", null, secondOtp)).rejected());
         assertTrue(service.listBatches().isEmpty());
@@ -171,6 +177,53 @@ class DeliveryBatchServiceIntegrationTest {
     }
 
     @Test
+    void queuesOneDeliveryOtpOnlyWhenOrderMovesOutForDelivery() throws Exception {
+        User admin = user("admin");
+        User customer = user("sms-customer");
+        customer.setPhone("+919876543210");
+        customer.setPhoneVerifiedAt(Instant.now());
+        customer = users.saveAndFlush(customer);
+        Order order = order(customer, "500001");
+        CreatedBatch created = service.create(admin,
+                new CreateBatchRequest("Central", List.of(order.getId()), false));
+        assertTrue(smsNotifications.findTop500ByOrderByCreatedAtDesc().stream()
+                .noneMatch(notification -> order.getId().equals(notification.getOrderId())
+                        && "DELIVERY_OTP".equals(notification.getNotificationType())));
+        String originalHash = batchOrders.findByBatchIdOrderByCreatedAtAsc(created.batch().id())
+                .getFirst().getDeliveryOtpHash();
+        String token = created.linkPath().substring(created.linkPath().lastIndexOf('/') + 1);
+
+        service.updateStatus(token, order.getId(), new StatusRequest("PACKED", null, null));
+        service.updateStatus(token, order.getId(), new StatusRequest("PICKED_UP", null, null));
+        StatusUpdateResult outForDelivery = service.updateStatus(token, order.getId(),
+                new StatusRequest("OUT_FOR_DELIVERY", null, null));
+
+        assertEquals("PENDING", outForDelivery.response().otpSmsStatus());
+        assertNotNull(outForDelivery.response().otpSmsMessage());
+        assertNotEquals(originalHash, batchOrders.findByBatchIdOrderByCreatedAtAsc(created.batch().id())
+                .getFirst().getDeliveryOtpHash());
+        assertEquals(1, smsNotifications.findTop500ByOrderByCreatedAtDesc().stream()
+                .filter(notification -> order.getId().equals(notification.getOrderId())
+                        && "DELIVERY_OTP".equals(notification.getNotificationType()))
+                .count());
+        assertThrows(RuntimeException.class, () -> service.updateStatus(token, order.getId(),
+                new StatusRequest("OUT_FOR_DELIVERY", null, null)));
+        assertEquals(1, smsNotifications.findTop500ByOrderByCreatedAtDesc().stream()
+                .filter(notification -> order.getId().equals(notification.getOrderId())
+                        && "DELIVERY_OTP".equals(notification.getNotificationType()))
+                .count());
+        CustomerSmsNotification sms = smsNotifications.findTop500ByOrderByCreatedAtDesc().stream()
+                .filter(notification -> order.getId().equals(notification.getOrderId())
+                        && "DELIVERY_OTP".equals(notification.getNotificationType()))
+                .findFirst().orElseThrow();
+        Map<String, String> smsVariables = mapper.readValue(
+                smsTemplateDataCipher.decrypt(sms.getTemplateVariablesEncrypted()), new TypeReference<>() {});
+        assertEquals(order.getOrderNumber(), smsVariables.get("VAR1"));
+        assertFalse(service.updateStatus(token, order.getId(),
+                new StatusRequest("DELIVERED", null, smsVariables.get("VAR2"))).rejected());
+    }
+
+    @Test
     void detailsReportRevokedLinkWithoutRegeneratingIt() {
         User admin = user("admin");
         Order order = order(user("customer"), "500001");
@@ -191,16 +244,15 @@ class DeliveryBatchServiceIntegrationTest {
         CreatedBatch created = service.create(admin,
                 new CreateBatchRequest("Central", List.of(order.getId(), otherOrder.getId()), false));
         String token = created.linkPath().substring(created.linkPath().lastIndexOf('/') + 1);
-        String originalOtp = created.deliveryOtps().stream()
-                .filter(entry -> entry.orderId().equals(order.getId())).findFirst().orElseThrow().otp();
-        String otherOtp = created.deliveryOtps().stream()
-                .filter(entry -> entry.orderId().equals(otherOrder.getId())).findFirst().orElseThrow().otp();
+        String originalOtp = service.regenerateOrderOtp(created.batch().id(), order.getId()).otp();
+        String otherOtp = service.regenerateOrderOtp(created.batch().id(), otherOrder.getId()).otp();
         DeliveryBatchOrder assignment = batchOrders.findByBatchIdOrderByCreatedAtAsc(created.batch().id()).stream()
                 .filter(item -> item.getOrder().getId().equals(order.getId())).findFirst().orElseThrow();
         String originalHash = assignment.getDeliveryOtpHash();
 
         advanceToOutForDelivery(token, order);
-        String wrongOtp = "999999".equals(originalOtp) ? "888888" : "999999";
+        String outForDeliveryOtp = service.regenerateOrderOtp(created.batch().id(), order.getId()).otp();
+        String wrongOtp = "999999".equals(outForDeliveryOtp) ? "888888" : "999999";
         assertTrue(service.updateStatus(token, order.getId(),
                 new StatusRequest("DELIVERED", null, wrongOtp)).rejected());
         assertEquals(1, assignment.getOtpAttempts());
@@ -219,6 +271,8 @@ class DeliveryBatchServiceIntegrationTest {
         assertEquals(created.linkPath(), service.getActiveLink(created.batch().id()).linkPath());
         assertTrue(service.updateStatus(token, order.getId(),
                 new StatusRequest("DELIVERED", null, originalOtp)).rejected());
+        assertTrue(service.updateStatus(token, order.getId(),
+                new StatusRequest("DELIVERED", null, outForDeliveryOtp)).rejected());
         assertFalse(service.updateStatus(token, order.getId(),
                 new StatusRequest("DELIVERED", null, replacement.otp())).rejected());
     }
@@ -229,8 +283,8 @@ class DeliveryBatchServiceIntegrationTest {
         Order order = order(user("customer"), "500001");
         CreatedBatch created = service.create(admin, new CreateBatchRequest("Central", List.of(order.getId()), false));
         String token = created.linkPath().substring(created.linkPath().lastIndexOf('/') + 1);
-        String otp = created.deliveryOtps().getFirst().otp();
         advanceToOutForDelivery(token, order);
+        String otp = service.regenerateOrderOtp(created.batch().id(), order.getId()).otp();
         assertFalse(service.updateStatus(token, order.getId(), new StatusRequest("DELIVERED", null, otp)).rejected());
 
         DeliveryBatchOrder assignment = batchOrders.findByBatchIdOrderByCreatedAtAsc(created.batch().id()).getFirst();
@@ -254,10 +308,9 @@ class DeliveryBatchServiceIntegrationTest {
         Order pendingOrder = order(user("customer-two"), "500001");
         CreatedBatch created = service.create(admin, new CreateBatchRequest(
                 "Central", List.of(deliveredOrder.getId(), pendingOrder.getId()), false));
-        String deliveredOtp = created.deliveryOtps().stream()
-                .filter(entry -> entry.orderId().equals(deliveredOrder.getId())).findFirst().orElseThrow().otp();
         String token = created.linkPath().substring(created.linkPath().lastIndexOf('/') + 1);
         advanceToOutForDelivery(token, deliveredOrder);
+        String deliveredOtp = service.regenerateOrderOtp(created.batch().id(), deliveredOrder.getId()).otp();
         assertFalse(service.updateStatus(token, deliveredOrder.getId(),
                 new StatusRequest("DELIVERED", null, deliveredOtp)).rejected());
 

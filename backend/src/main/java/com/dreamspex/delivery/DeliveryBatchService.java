@@ -3,6 +3,7 @@ import com.dreamspex.auth.entity.User;
 import com.dreamspex.loyalty.LoyaltyService;
 import com.dreamspex.common.ApiException;
 import com.dreamspex.config.SecurityProperties;
+import com.dreamspex.notification.CustomerSmsNotificationService;
 import com.dreamspex.notification.NotificationService;
 import com.dreamspex.order.Order;
 import com.dreamspex.order.OrderRepository;
@@ -259,14 +260,14 @@ public class DeliveryBatchService {
             item.setActiveOrderId(order.getId());
             batch.getOrders().add(item);
         }
-        List<OneTimeOtp> otpCodes = rotateOtps(batch);
+        rotateOtps(batch, false);
         batches.save(batch);
         for (DeliveryBatchOrder item : batch.getOrders()) {
             recordInitialStatus(item, admin);
         }
         CreatedLink link = createLink(batch, admin);
         return new CreatedBatch(summary(batch), "/delivery/batch/" + link.token(),
-                link.expiresAt(), otpCodes);
+                link.expiresAt(), List.of());
     }
 
     @Transactional
@@ -299,14 +300,9 @@ public class DeliveryBatchService {
                     "A delivery OTP can only be regenerated for an unfinished order in this active batch.");
         }
         List<DeliveryBatchOrder> batchItems = batchOrders.findByBatchIdOrderByCreatedAtAsc(batchId);
-        String code = newUniqueOtpCode(batchItems);
-        item.setDeliveryOtpHash(otpHash(item.getId(), code));
-        item.setOtpAttempts(0);
-        item.setOtpConsumedAt(null);
-        item.setOtpExpiresAt(Instant.now().plus(LINK_LIFETIME));
-        item.setUpdatedAt(Instant.now());
+        String code = rotateOtp(item, batchItems, Instant.now().plus(LINK_LIFETIME));
         Order deliveryOrder = item.getOrder();
-        notifications.enqueueSms(otpEventKey(deliveryOrder.getId(), code), "DELIVERY_OTP",
+        notifications.enqueueDeliveryOtp(otpEventKey(deliveryOrder.getId(), code),
                 deliveryOrder.getUser(), deliveryOrder.getId(), deliveryOrder.getOrderNumber(),
                 java.util.Map.of("VAR1", deliveryOrder.getOrderNumber(), "VAR2", code), item.getOtpExpiresAt());
         DriverOrder order = driverOrder(item);
@@ -376,6 +372,8 @@ public class DeliveryBatchService {
             if (rejection != null) return rejection;
         }
 
+        String otpSmsStatus = null;
+        String otpSmsMessage = null;
         if ("NORMAL_DELIVERY".equals(batch.getOperationType()) && "PICKED_UP".equals(next)) {
             transitionOrder(item.getOrder(), "PROCESSING", "SHIPPED", "Picked up for delivery.");
         } else if ("NORMAL_DELIVERY".equals(batch.getOperationType()) && "DELIVERED".equals(next)) {
@@ -384,6 +382,13 @@ public class DeliveryBatchService {
             item.setActiveOrderId(null);
         } else if ("NORMAL_DELIVERY".equals(batch.getOperationType()) && "OUT_FOR_DELIVERY".equals(next)) {
             Order order = item.getOrder();
+            String code = rotateOtp(item, batchOrders.findByBatchIdOrderByCreatedAtAsc(batch.getId()),
+                    Instant.now().plus(LINK_LIFETIME));
+            CustomerSmsNotificationService.EnqueueResult smsResult = notifications.enqueueDeliveryOtp(
+                    otpEventKey(order.getId(), code), order.getUser(), order.getId(), order.getOrderNumber(),
+                    java.util.Map.of("VAR1", order.getOrderNumber(), "VAR2", code), item.getOtpExpiresAt());
+            otpSmsStatus = smsResult.status();
+            otpSmsMessage = smsResult.message();
             notifications.enqueueSms("order:" + order.getId() + ":OUT_FOR_DELIVERY",
                     "OUT_FOR_DELIVERY", order, java.util.Map.of("VAR1", order.getOrderNumber()));
         } else if ("RETURN_PICKUP".equals(batch.getOperationType()) && "PICKED_UP".equals(next)) {
@@ -412,7 +417,7 @@ public class DeliveryBatchService {
         updateBatchStatus(batch);
         String relatedStatus = item.getOrder() == null ? item.getReturnRequest().getStatus() : item.getOrder().getStatus();
         return new StatusUpdateResult(new DeliveryStatusResponse(orderId, item.getStatus(),
-                relatedStatus, batch.getStatus()), null, null);
+                relatedStatus, batch.getStatus(), otpSmsStatus, otpSmsMessage), null, null);
     }
 
     private StatusUpdateResult verifyOtp(DeliveryBatchOrder item, String otp) {
@@ -435,7 +440,7 @@ public class DeliveryBatchService {
         String id = returnDelivery ? item.getReturnRequest().getId() : item.getOrder().getId();
         String relatedStatus = returnDelivery ? item.getReturnRequest().getStatus() : item.getOrder().getStatus();
         return new StatusUpdateResult(new DeliveryStatusResponse(id, item.getStatus(),
-                relatedStatus, batch.getStatus()), code, message);
+                relatedStatus, batch.getStatus(), null, null), code, message);
     }
 
     private void transitionOrder(Order order, String expected, String next, String note) {
@@ -515,6 +520,10 @@ public class DeliveryBatchService {
     }
 
     private List<OneTimeOtp> rotateOtps(DeliveryBatch batch) {
+        return rotateOtps(batch, true);
+    }
+
+    private List<OneTimeOtp> rotateOtps(DeliveryBatch batch, boolean enqueueSms) {
         Instant expiry = Instant.now().plus(LINK_LIFETIME);
         List<OneTimeOtp> codes = new ArrayList<>();
         List<DeliveryBatchOrder> batchItems = batch.getOrders().isEmpty()
@@ -524,15 +533,11 @@ public class DeliveryBatchService {
                     || ("RETURN_PICKUP".equals(batch.getOperationType()) && "PICKED_UP".equals(item.getStatus()))) {
                 continue;
             }
-            String code = newUniqueOtpCode(batchItems);
-            item.setDeliveryOtpHash(otpHash(item.getId(), code));
-            item.setOtpAttempts(0);
-            item.setOtpConsumedAt(null);
-            item.setOtpExpiresAt(expiry);
+            String code = rotateOtp(item, batchItems, expiry);
             DriverOrder order = driverOrder(item);
-            if (item.getOrder() != null) {
+            if (enqueueSms && item.getOrder() != null) {
                 Order deliveryOrder = item.getOrder();
-                notifications.enqueueSms(otpEventKey(deliveryOrder.getId(), code), "DELIVERY_OTP",
+                notifications.enqueueDeliveryOtp(otpEventKey(deliveryOrder.getId(), code),
                         deliveryOrder.getUser(), deliveryOrder.getId(), deliveryOrder.getOrderNumber(),
                         java.util.Map.of("VAR1", deliveryOrder.getOrderNumber(), "VAR2", code), expiry);
             }
@@ -542,6 +547,16 @@ public class DeliveryBatchService {
                     item.getReturnRequest() == null ? null : item.getReturnRequest().getRequestNumber()));
         }
         return codes;
+    }
+
+    private String rotateOtp(DeliveryBatchOrder item, List<DeliveryBatchOrder> batchItems, Instant expiry) {
+        String code = newUniqueOtpCode(batchItems);
+        item.setDeliveryOtpHash(otpHash(item.getId(), code));
+        item.setOtpAttempts(0);
+        item.setOtpConsumedAt(null);
+        item.setOtpExpiresAt(expiry);
+        item.setUpdatedAt(Instant.now());
+        return code;
     }
 
     private String newOtpCode() {

@@ -70,6 +70,19 @@ class CustomerSmsNotificationServiceTest {
     }
 
     @Test
+    void reportsWhenDeliveryOtpCannotBeQueued() {
+        User unverified = new User();
+        unverified.setPhone("+919876543210");
+
+        CustomerSmsNotificationService.EnqueueResult result = service.enqueueWithResult(
+                "delivery-otp", "DELIVERY_OTP", unverified, "order-1", "DS-1", Map.of(), null);
+
+        assertEquals("FAILED", result.status());
+        assertTrue(result.message().contains("verified Indian mobile number"));
+        verify(notifications, never()).save(any());
+    }
+
+    @Test
     void queuesOtpWithExpiryAndNeverUsesAddressOrDeliveryWorkerNumber() {
         User user = verifiedUser("+919876543210");
         Instant expiry = Instant.now().plusSeconds(120);

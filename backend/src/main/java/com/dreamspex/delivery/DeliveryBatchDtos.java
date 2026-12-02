@@ -64,7 +64,9 @@ public final class DeliveryBatchDtos {
             String routeName, String status, int total, int pending, int delivered, int failed,
             Instant linkExpiresAt, List<DriverOrder> orders, String operationType, int completed) {}
 
-    public record DeliveryStatusResponse(String orderId, String status, String orderStatus, String batchStatus) {}
+    public record DeliveryStatusResponse(
+            String orderId, String status, String orderStatus, String batchStatus,
+            String otpSmsStatus, String otpSmsMessage) {}
 
     public record StatusUpdateResult(
             DeliveryStatusResponse response, String rejectionCode, String rejectionMessage) {

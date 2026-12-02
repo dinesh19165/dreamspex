@@ -3149,12 +3149,144 @@ img {
 
 @media (max-width: 767px) {
   .navbar-home-overlay.navbar-home-overlay {
-    position: sticky;
-    inset: auto;
-    top: env(safe-area-inset-top, 0px);
+    position: fixed;
+    inset: env(safe-area-inset-top, 0px) 0 auto;
   }
 
-  .navbar-header-actions__wishlist {
+  .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-home-overlay__header {
+    border-color: transparent;
+    background: transparent;
+    color: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__header {
+    border-bottom: 1px solid rgba(23, 35, 28, 0.12);
+    background: rgba(248, 250, 247, 0.94);
+    color: #17231c;
+    box-shadow: 0 6px 18px rgba(13, 25, 17, 0.08);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+  }
+
+  .navbar-home-overlay .navbar-home-overlay__header nav[aria-label='Store information'] {
+    border-color: transparent;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__header nav[aria-label='Store information'] {
+    border-top-color: rgba(23, 35, 28, 0.08);
+    border-bottom-color: transparent;
+    background: transparent;
+  }
+
+  .navbar-home-overlay .navbar-home-overlay__header nav[aria-label='Store information'] > div {
+    color: rgba(255, 255, 255, 0.94);
+  }
+
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__header nav[aria-label='Store information'] > div {
+    color: #17231c;
+  }
+
+  .navbar-home-overlay .navbar-home-overlay__header nav[aria-label='Store information'] a {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  }
+
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__header nav[aria-label='Store information'] a {
+    color: #17231c;
+    text-shadow: none;
+  }
+
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__header nav[aria-label='Store information'] a:hover,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__header nav[aria-label='Store information'] a:focus-visible,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__header nav[aria-label='Store information'] a.is-active {
+    color: #355e17;
+  }
+
+  .navbar-home-overlay .navbar-home-overlay__header .navbar-header__main-row > a:first-child img {
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+  }
+
+  .navbar-home-overlay .navbar-home-overlay__search .search-border-glow {
+    box-shadow: none;
+  }
+
+  .navbar-home-overlay .navbar-home-overlay__search .search-border-glow::before {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.14));
+    animation: none;
+  }
+
+  .navbar-home-overlay .navbar-home-overlay__search .search-border-glow::after {
+    background: transparent;
+  }
+
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__search .search-border-glow::before {
+    background: linear-gradient(135deg, rgba(53, 94, 23, 0.28), rgba(23, 35, 28, 0.08));
+  }
+
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__search .search-border-glow__button,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__search .search-border-glow__button:hover,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__search .search-border-glow__button:focus-visible {
+    border-color: rgba(23, 35, 28, 0.14);
+    background: rgba(255, 255, 255, 0.86);
+    color: #17231c !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__search .search-border-glow__button svg,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__search .search-border-glow__button > span {
+    color: #17231c !important;
+  }
+
+  .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-home-overlay__search .search-border-glow__button,
+  .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-home-overlay__search .search-border-glow__button:hover,
+  .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-home-overlay__search .search-border-glow__button:focus-visible {
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(8, 15, 11, 0.46);
+    box-shadow: none;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .navbar-home-overlay .navbar-home-overlay__search .navbar-location-selector {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(8, 15, 11, 0.42);
+    color: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .navbar-home-overlay .navbar-home-overlay__search .navbar-location-selector svg,
+  .navbar-home-overlay .navbar-home-overlay__search .navbar-location-selector span {
+    color: #fff;
+  }
+
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__search .navbar-location-selector {
+    border-color: rgba(23, 35, 28, 0.14);
+    background: rgba(255, 255, 255, 0.86);
+    color: #17231c;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__search .navbar-location-selector svg,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__search .navbar-location-selector span {
+    color: #17231c;
+  }
+
+  .navbar-header-actions__wishlist,
+  .navbar-header-actions__cart,
+  .navbar-header-actions__account {
+    display: flex !important;
+  }
+
+  .navbar-header--scrolled .navbar-header-actions__wishlist,
+  .navbar-header--scrolled .navbar-header-actions__cart,
+  .navbar-header--scrolled .navbar-header-actions__account {
     display: none !important;
   }
 
@@ -3162,7 +3294,7 @@ img {
     max-height: 3.5rem;
     overflow: hidden;
     padding-block: 0.25rem !important;
-    transition: max-height 180ms ease, padding-block 180ms ease;
+    transition: max-height 220ms ease, padding-block 220ms ease, opacity 160ms ease;
   }
 
   .navbar-header__main-row > a:first-child {
@@ -3179,6 +3311,8 @@ img {
     max-height: 0;
     min-height: 0;
     padding-block: 0 !important;
+    opacity: 0;
+    pointer-events: none;
   }
 
   .navbar-header--scrolled .navbar-header__mobile-search {

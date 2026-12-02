@@ -737,7 +737,7 @@ function CmsHero({
         </AnimatePresence>
       </div>
 
-      {isVideo || bannerCount > 1 ? (
+      {isVideo || (bannerCount > 1 && !isMobile) ? (
         <div className="absolute bottom-6 right-24 z-20 flex items-center gap-3">
           {isVideo ? (
             <div className="flex overflow-hidden rounded-sm border border-white/15 bg-black/55 text-white shadow-sm backdrop-blur-sm" role="group" aria-label="Video controls">
@@ -761,7 +761,7 @@ function CmsHero({
               </button>
             </div>
           ) : null}
-          {bannerCount > 1 ? (
+          {bannerCount > 1 && !isMobile ? (
             <div className="flex overflow-hidden rounded-sm border border-white/15 bg-black/55 text-white shadow-sm backdrop-blur-sm" role="group" aria-label="Banner navigation">
               <button
                 type="button"

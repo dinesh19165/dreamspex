@@ -1647,7 +1647,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
             {!offersLoading && !offersError && !homepageOfferBanners.length ? <p className="mx-auto max-w-7xl px-4 py-8 text-sm text-[var(--text-secondary)] sm:px-6 lg:px-8" role="status">There are no current offer banners.</p> : null}
             {activeHomepageOfferBanner ? <>
               <div
-                className="relative aspect-[16/5] w-full overflow-hidden bg-[#f4f7f0]"
+                className="relative min-h-[360px] w-full overflow-hidden bg-[#f4f7f0] xl:aspect-[16/5]"
                 onTouchStart={handleOfferTouchStart}
                 onTouchEnd={handleOfferTouchEnd}
                 onClickCapture={handleOfferClickCapture}
@@ -1660,48 +1660,54 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: reducedMotion ? 0 : -24 }}
                     transition={{ duration: reducedMotion ? 0 : 0.4 }}
-                    className="absolute inset-0 h-full w-full"
+                    className="relative w-full xl:absolute xl:inset-0 xl:h-full"
                   >
                     <Link
                       to={activeHomepageOfferBanner.linkUrl || '/offers'}
                       aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
-                      className="group relative block h-full w-full overflow-hidden text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--focus-ring)]"
+                      className="group relative flex min-h-[360px] w-full flex-col items-start overflow-hidden text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--focus-ring)] xl:h-full"
                     >
                       <img
                         src={activeHomepageOfferBanner.imageUrl ?? ''}
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        className="absolute inset-0 h-full w-full object-cover object-center"
+                        className="absolute inset-0 h-full w-full object-cover object-[68%_center]"
                       />
-                      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/5" />
-                      <span className="absolute inset-0 flex flex-col justify-end px-5 pt-5 pb-9 sm:px-10 sm:pb-11 lg:px-16">
-                        <span className="block max-w-3xl">
-                          <span className="block text-xl font-bold leading-tight tracking-tight drop-shadow sm:text-2xl lg:text-[28px]">
+                      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/10" />
+                      <span className="relative z-[1] block w-full px-5 py-6 sm:px-10 sm:py-8 lg:px-16 lg:py-10 xl:absolute xl:inset-0 xl:pb-16">
+                        <span className="block w-full xl:max-w-[44%]">
+                          {/* <span className="block text-2xl font-extrabold leading-tight tracking-wide drop-shadow sm:text-3xl lg:text-4xl">
+                            TODAY OFFERS
+                          </span> */}
+                          <span className="block text-2xl font-extrabold leading-tight tracking-wide drop-shadow sm:text-3xl lg:text-5xl">
                             {activeHomepageOfferBanner.title}
                           </span>
-                          {activeHomepageOfferBanner.description || activeHomepageOfferBanner.subtitle
-                            ? <span className="mt-1 block max-w-2xl text-sm leading-5 text-white/90 drop-shadow sm:text-base">
-                              {activeHomepageOfferBanner.description || activeHomepageOfferBanner.subtitle}
+                          {activeHomepageOfferBanner.subtitle
+                            ? <span className="mt-1 block text-sm leading-5 text-white/90 drop-shadow sm:text-base sm:leading-6">
+                              {activeHomepageOfferBanner.subtitle}
                             </span>
                             : null}
-                          <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-white sm:mt-4 sm:gap-x-6 sm:text-base">
-                            <span className="text-base font-bold sm:text-lg">
-                              {activeHomepageOfferBanner.discountType === 'PERCENT'
-                                ? `${activeHomepageOfferBanner.discountValue}% OFF`
-                                : `${formatINR(activeHomepageOfferBanner.discountValue)} OFF`}
+                          <span className="mt-5 block text-3xl font-extrabold leading-none drop-shadow sm:text-4xl lg:text-5xl">
+                            {activeHomepageOfferBanner.discountType === 'PERCENT'
+                              ? `${activeHomepageOfferBanner.discountValue}% OFF`
+                              : `${formatINR(activeHomepageOfferBanner.discountValue)} OFF`}
+                          </span>
+                          {activeHomepageOfferBanner.description
+                            ? <span className="mt-3 block text-sm leading-5 text-white/95 drop-shadow sm:text-base sm:leading-6">
+                              {activeHomepageOfferBanner.description}
                             </span>
+                            : null}
+                          <span className="mt-3 block space-y-1 text-sm font-medium text-white drop-shadow sm:text-base">
+                            {activeHomepageOfferBanner.endsAt
+                              ? <span className="block">Valid until {new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-IN')}</span>
+                              : <span className="block">Limited-time offer</span>}
                             {activeHomepageOfferBanner.couponCode
-                              ? <span>Code: <strong>{activeHomepageOfferBanner.couponCode}</strong></span>
+                              ? <span className="block break-words">Code: <strong>{activeHomepageOfferBanner.couponCode}</strong></span>
                               : null}
-                            <span>
-                              {activeHomepageOfferBanner.endsAt
-                                ? `Valid until ${new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-IN')}`
-                                : 'Limited-time offer'}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-white px-4 py-2 font-semibold text-[#182116] shadow-md transition group-hover:bg-[#eaf3df]">
-                              View Offer <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                            </span>
+                          </span>
+                          <span className="mt-5 inline-flex items-center gap-1 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#182116] shadow-md transition group-hover:bg-[#eaf3df] sm:text-base">
+                            View Offer <ArrowRight aria-hidden="true" className="h-4 w-4" />
                           </span>
                         </span>
                       </span>

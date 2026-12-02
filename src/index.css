@@ -386,6 +386,14 @@ img {
   border-top-color: transparent;
 }
 
+.navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-home-overlay__header nav[aria-label='Store information'] {
+  border-bottom-color: transparent;
+}
+
+.navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__header nav[aria-label='Store information'] {
+  border-bottom-color: #111;
+}
+
 .navbar-home-overlay__search button {
   justify-content: flex-start;
   gap: 1rem;

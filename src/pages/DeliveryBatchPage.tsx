@@ -41,7 +41,7 @@ export default function DeliveryBatchPage() {
     setError('');
     setNotice('');
     try {
-      await deliveryBatchService.updateOrderStatus(
+      const result = await deliveryBatchService.updateOrderStatus(
         token,
         order.id,
         status,
@@ -49,7 +49,12 @@ export default function DeliveryBatchPage() {
         noteByOrder[order.id]?.trim(),
       );
       setOtpByOrder((current) => ({ ...current, [order.id]: '' }));
-      setNotice(`${order.orderNumber} updated to ${status.replaceAll('_', ' ').toLowerCase()}.`);
+      const statusMessage = `${order.orderNumber} updated to ${status.replaceAll('_', ' ').toLowerCase()}.`;
+      setNotice(result.otpSmsStatus === 'FAILED'
+        ? `${statusMessage} Delivery OTP SMS failed: ${result.otpSmsMessage ?? 'check SMS history or regenerate the OTP.'}`
+        : result.otpSmsStatus === 'PENDING'
+          ? `${statusMessage} ${result.otpSmsMessage ?? 'Delivery OTP SMS is queued.'}`
+          : statusMessage);
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to update delivery status.');

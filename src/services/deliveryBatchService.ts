@@ -252,7 +252,14 @@ export const deliveryBatchService = {
   getDriverBatch: (token: string) =>
     publicRequest<DriverDeliveryBatch>(`/api/v1/delivery/batches/${encodeURIComponent(token)}`),
   updateOrderStatus: (token: string, orderId: string, status: string, otp?: string, note?: string) =>
-    publicRequest<{ orderId: string; status: string; orderStatus: string; batchStatus: string }>(
+    publicRequest<{
+      orderId: string;
+      status: string;
+      orderStatus: string;
+      batchStatus: string;
+      otpSmsStatus?: string | null;
+      otpSmsMessage?: string | null;
+    }>(
       `/api/v1/delivery/batches/${encodeURIComponent(token)}/orders/${encodeURIComponent(orderId)}/status`,
       { method: 'POST', body: JSON.stringify({ status, otp: otp ?? null, note: note ?? null }) },
     ),

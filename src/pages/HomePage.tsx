@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, ChevronRight, Feather, Gift, Glasses, House, MapPin, ScanFace, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, Feather, Gift, Glasses, House, MapPin, Pause, Play, ScanFace, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Volume2, VolumeX } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
@@ -405,6 +405,7 @@ function CmsHero({
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [direction, setDirection] = useState(1);
+  const [videoPaused, setVideoPaused] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [failedVideoId, setFailedVideoId] = useState<string | null>(null);
 
@@ -431,6 +432,7 @@ function CmsHero({
     nextDirection = nextIndex >= activeIndex ? 1 : -1,
   ) => {
     setDirection(nextDirection);
+    setVideoPaused(false);
     setSoundEnabled(false);
     setActiveIndex((nextIndex + bannerCount) % bannerCount);
   };
@@ -460,17 +462,20 @@ function CmsHero({
 
     if (reducedMotion) {
       video.pause();
+      setVideoPaused(true);
       return;
     }
 
     video.currentTime = 0;
     video.muted = true;
+    setVideoPaused(false);
     setSoundEnabled(false);
 
     void video.play().catch(() => {
       video.muted = true;
       setSoundEnabled(false);
       void video.play().catch(() => {
+        setVideoPaused(true);
         setFailedVideoId(activeBannerId);
       });
     });
@@ -505,6 +510,25 @@ function CmsHero({
     } catch {
       video.muted = true;
       setSoundEnabled(false);
+    }
+  };
+
+  const toggleVideoPlayback = async () => {
+    const video = videoRef.current;
+
+    if (!video) return;
+
+    if (!video.paused) {
+      video.pause();
+      setVideoPaused(true);
+      return;
+    }
+
+    try {
+      await video.play();
+      setVideoPaused(false);
+    } catch {
+      setVideoPaused(true);
     }
   };
 
@@ -713,69 +737,73 @@ function CmsHero({
         </AnimatePresence>
       </div>
 
-      {bannerCount > 1 ? (
-        <>
-          <div className="absolute inset-x-7 bottom-5 z-10 flex items-center justify-between sm:inset-x-10 sm:bottom-7">
-            <button
-              type="button"
-              aria-label="Previous banner"
-              onClick={() => moveTo(activeIndex - 1, -1)}
-              className="grid h-10 w-10 place-items-center rounded-full border border-white/40 bg-black/25 text-white backdrop-blur transition hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-
-            <button
-              type="button"
-              aria-label="Next banner"
-              onClick={() => moveTo(activeIndex + 1, 1)}
-              className="grid h-10 w-10 place-items-center rounded-full border border-white/40 bg-black/25 text-white backdrop-blur transition hover:bg-black/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <ArrowRight className="h-5 w-5" />
-            </button>
-          </div>
-
-          <div
-            className="absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2"
-            role="group"
-            aria-label="Choose homepage banner"
-          >
-            {banners.map((banner, index) => (
+      {isVideo || bannerCount > 1 ? (
+        <div className="absolute bottom-6 right-24 z-20 flex items-center gap-3">
+          {isVideo ? (
+            <div className="flex overflow-hidden rounded-sm border border-white/15 bg-black/55 text-white shadow-sm backdrop-blur-sm" role="group" aria-label="Video controls">
               <button
-                key={banner.id}
                 type="button"
-                aria-label={`Show banner ${index + 1}: ${banner.title}`}
-                aria-current={
-                  index === activeIndex % bannerCount
-                    ? 'true'
-                    : undefined
-                }
-                onClick={() => moveTo(index)}
-                className={`h-2.5 rounded-full transition-all ${
-                  index === activeIndex % bannerCount
-                    ? 'w-6 bg-white'
-                    : 'w-2.5 bg-white/55 hover:bg-white/80'
-                }`}
-              />
-            ))}
-          </div>
-        </>
+                onClick={() => void toggleVideoPlayback()}
+                aria-label={videoPaused ? 'Play video' : 'Pause video'}
+                aria-pressed={videoPaused}
+                className="grid h-12 w-12 place-items-center transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+              >
+                {videoPaused ? <Play aria-hidden="true" className="h-5 w-5" /> : <Pause aria-hidden="true" className="h-5 w-5" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => void toggleSound()}
+                aria-label={soundEnabled ? 'Mute video' : 'Enable video sound'}
+                aria-pressed={soundEnabled}
+                className="grid h-12 w-12 place-items-center border-l border-white/20 transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+              >
+                {soundEnabled ? <Volume2 aria-hidden="true" className="h-5 w-5" /> : <VolumeX aria-hidden="true" className="h-5 w-5" />}
+              </button>
+            </div>
+          ) : null}
+          {bannerCount > 1 ? (
+            <div className="flex overflow-hidden rounded-sm border border-white/15 bg-black/55 text-white shadow-sm backdrop-blur-sm" role="group" aria-label="Banner navigation">
+              <button
+                type="button"
+                aria-label="Previous banner"
+                onClick={() => moveTo(activeIndex - 1, -1)}
+                className="grid h-12 w-12 place-items-center transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+              >
+                <ArrowLeft aria-hidden="true" className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next banner"
+                onClick={() => moveTo(activeIndex + 1, 1)}
+                className="grid h-12 w-12 place-items-center border-l border-white/20 transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+              >
+                <ArrowRight aria-hidden="true" className="h-5 w-5" />
+              </button>
+            </div>
+          ) : null}
+        </div>
       ) : null}
-      {isVideo ? (
-        <button
-          type="button"
-          onClick={() => void toggleSound()}
-          aria-label={soundEnabled ? 'Mute video' : 'Enable video sound'}
-          aria-pressed={soundEnabled}
-          className="absolute bottom-20 right-7 z-20 flex items-center gap-2 rounded-full border border-emerald-950/15 bg-[#182A20] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#263d2e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78BE20] sm:right-10"
+      {bannerCount > 1 ? (
+        <div
+          className="absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2"
+          role="group"
+          aria-label="Choose homepage banner"
         >
-          {soundEnabled ? (
-            <Volume2 className="h-5 w-5" />
-          ) : (
-            <VolumeX className="h-5 w-5" />
-          )}
-          {soundEnabled ? 'Sound On' : 'Sound Off'}
-        </button>
+          {banners.map((banner, index) => (
+            <button
+              key={banner.id}
+              type="button"
+              aria-label={`Show banner ${index + 1}: ${banner.title}`}
+              aria-current={index === activeIndex % bannerCount ? 'true' : undefined}
+              onClick={() => moveTo(index)}
+              className={`h-2.5 rounded-full transition-all ${
+                index === activeIndex % bannerCount
+                  ? 'w-6 bg-white'
+                  : 'w-2.5 bg-white/55 hover:bg-white/80'
+              }`}
+            />
+          ))}
+        </div>
       ) : null}
     </section>
     </>
@@ -818,6 +846,10 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
   const [promotionCarouselPaused, setPromotionCarouselPaused] = useState(false);
   const promotionTouchStartX = useRef<number | null>(null);
   const promotionSwipeTriggered = useRef(false);
+  const [activeOfferSlide, setActiveOfferSlide] = useState(0);
+  const [offerCarouselPaused, setOfferCarouselPaused] = useState(false);
+  const offerTouchStartX = useRef<number | null>(null);
+  const offerSwipeTriggered = useRef(false);
   const activeBanners = useMemo(() => (cms?.banners ?? []).filter((banner) => (
     banner.status === 'PUBLISHED'
     && (!banner.startsAt || new Date(banner.startsAt).getTime() <= bannerClock)
@@ -968,10 +1000,47 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
       colors,
     };
   }).filter((group) => group.categorySlug && group.colors.length > 0);
-  const activeHomepageOffers = offers.filter((offer) => offer.active
+  const activeHomepageOffers = useMemo(() => offers.filter((offer) => offer.active
     && offer.publicationStatus === 'PUBLISHED'
     && Date.parse(offer.startsAt) <= bannerClock
-    && (!offer.endsAt || Date.parse(offer.endsAt) > bannerClock));
+    && (!offer.endsAt || Date.parse(offer.endsAt) > bannerClock))
+    .sort((first, second) => first.displayOrder - second.displayOrder), [bannerClock, offers]);
+  const homepageOfferBanners = useMemo(() => activeHomepageOffers.filter((offer) => Boolean(offer.imageUrl)), [activeHomepageOffers]);
+  const activeHomepageOfferBanner = homepageOfferBanners[activeOfferSlide];
+  useEffect(() => {
+    if (reducedMotion || offerCarouselPaused || homepageOfferBanners.length < 2) return undefined;
+    const timer = window.setInterval(() => {
+      setActiveOfferSlide((index) => (index + 1) % homepageOfferBanners.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [homepageOfferBanners.length, offerCarouselPaused, reducedMotion]);
+  useEffect(() => {
+    if (homepageOfferBanners.length && activeOfferSlide >= homepageOfferBanners.length) setActiveOfferSlide(0);
+  }, [activeOfferSlide, homepageOfferBanners.length]);
+  const moveHomepageOffer = (offset: number) => {
+    if (homepageOfferBanners.length < 2) return;
+    setActiveOfferSlide((index) => (index + offset + homepageOfferBanners.length) % homepageOfferBanners.length);
+  };
+  const handleOfferTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    offerTouchStartX.current = event.changedTouches[0]?.clientX ?? null;
+    offerSwipeTriggered.current = false;
+    setOfferCarouselPaused(true);
+  };
+  const handleOfferTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const startX = offerTouchStartX.current;
+    const endX = event.changedTouches[0]?.clientX;
+    offerTouchStartX.current = null;
+    setOfferCarouselPaused(false);
+    if (startX === null || endX === undefined || Math.abs(endX - startX) < 45) return;
+    offerSwipeTriggered.current = true;
+    moveHomepageOffer(endX < startX ? 1 : -1);
+  };
+  const handleOfferClickCapture = (event: MouseEvent<HTMLDivElement>) => {
+    if (!offerSwipeTriggered.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    offerSwipeTriggered.current = false;
+  };
   const newArrivalCount = (catalog?.products ?? []).filter((product) => product.badge?.toLowerCase() === 'new').length;
   const bestsellerCount = (catalog?.products ?? []).filter((product) => product.badge?.toLowerCase() === 'bestseller').length;
   const featuredCollection = (catalog?.categories ?? []).find((category) => /collection/i.test(category.name));
@@ -1562,10 +1631,122 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
             </div>
           </section>
 
+          <section
+            aria-label="Homepage offers"
+            aria-roledescription="carousel"
+            className="w-full pb-8 sm:pb-10"
+            onMouseEnter={() => setOfferCarouselPaused(true)}
+            onMouseLeave={() => setOfferCarouselPaused(false)}
+            onFocusCapture={() => setOfferCarouselPaused(true)}
+            onBlurCapture={(event) => {
+              if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setOfferCarouselPaused(false);
+            }}
+          >
+            {offersError ? <p className="mx-auto max-w-7xl px-4 py-8 text-sm text-red-700 sm:px-6 lg:px-8" role="alert">{offersError}</p> : null}
+            {offersLoading && !offersError ? <p className="mx-auto max-w-7xl px-4 py-8 text-sm text-[var(--text-secondary)] sm:px-6 lg:px-8" role="status">Loading current offers...</p> : null}
+            {!offersLoading && !offersError && !homepageOfferBanners.length ? <p className="mx-auto max-w-7xl px-4 py-8 text-sm text-[var(--text-secondary)] sm:px-6 lg:px-8" role="status">There are no current offer banners.</p> : null}
+            {activeHomepageOfferBanner ? <>
+              <div
+                className="relative aspect-[16/5] w-full overflow-hidden bg-[#f4f7f0]"
+                onTouchStart={handleOfferTouchStart}
+                onTouchEnd={handleOfferTouchEnd}
+                onClickCapture={handleOfferClickCapture}
+              >
+                <AnimatePresence initial={false} mode="wait">
+                  <motion.div
+                    key={activeHomepageOfferBanner.id}
+                    id="homepage-offer-slide"
+                    initial={{ opacity: 0, x: reducedMotion ? 0 : 24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: reducedMotion ? 0 : -24 }}
+                    transition={{ duration: reducedMotion ? 0 : 0.4 }}
+                    className="absolute inset-0 h-full w-full"
+                  >
+                    <Link
+                      to={activeHomepageOfferBanner.linkUrl || '/offers'}
+                      aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
+                      className="group relative block h-full w-full overflow-hidden text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--focus-ring)]"
+                    >
+                      <img
+                        src={activeHomepageOfferBanner.imageUrl ?? ''}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover object-center"
+                      />
+                      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/5" />
+                      <span className="absolute inset-0 flex flex-col justify-end px-5 pt-5 pb-9 sm:px-10 sm:pb-11 lg:px-16">
+                        <span className="block max-w-3xl">
+                          <span className="block text-xl font-bold leading-tight tracking-tight drop-shadow sm:text-2xl lg:text-[28px]">
+                            {activeHomepageOfferBanner.title}
+                          </span>
+                          {activeHomepageOfferBanner.description || activeHomepageOfferBanner.subtitle
+                            ? <span className="mt-1 block max-w-2xl text-sm leading-5 text-white/90 drop-shadow sm:text-base">
+                              {activeHomepageOfferBanner.description || activeHomepageOfferBanner.subtitle}
+                            </span>
+                            : null}
+                          <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-white sm:mt-4 sm:gap-x-6 sm:text-base">
+                            <span className="text-base font-bold sm:text-lg">
+                              {activeHomepageOfferBanner.discountType === 'PERCENT'
+                                ? `${activeHomepageOfferBanner.discountValue}% OFF`
+                                : `${formatINR(activeHomepageOfferBanner.discountValue)} OFF`}
+                            </span>
+                            {activeHomepageOfferBanner.couponCode
+                              ? <span>Code: <strong>{activeHomepageOfferBanner.couponCode}</strong></span>
+                              : null}
+                            <span>
+                              {activeHomepageOfferBanner.endsAt
+                                ? `Valid until ${new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-IN')}`
+                                : 'Limited-time offer'}
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-white px-4 py-2 font-semibold text-[#182116] shadow-md transition group-hover:bg-[#eaf3df]">
+                              View Offer <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                            </span>
+                          </span>
+                        </span>
+                      </span>
+                    </Link>
+                  </motion.div>
+                </AnimatePresence>
+                {homepageOfferBanners.length > 1 ? <>
+                  <button
+                    type="button"
+                    aria-label="Previous offer banner"
+                    aria-controls="homepage-offer-slide"
+                    onClick={() => moveHomepageOffer(-1)}
+                    className="absolute left-3 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/50 text-white shadow-lg backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-6 sm:h-12 sm:w-12"
+                  >
+                    <ArrowLeft aria-hidden="true" className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next offer banner"
+                    aria-controls="homepage-offer-slide"
+                    onClick={() => moveHomepageOffer(1)}
+                    className="absolute right-3 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/50 text-white shadow-lg backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-6 sm:h-12 sm:w-12"
+                  >
+                    <ArrowRight aria-hidden="true" className="h-5 w-5" />
+                  </button>
+                  <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-2 sm:bottom-4" role="group" aria-label="Choose an offer banner">
+                    {homepageOfferBanners.map((offer, index) => <button
+                      key={offer.id}
+                      type="button"
+                      aria-label={`Show offer banner: ${offer.title}`}
+                      aria-current={index === activeOfferSlide ? 'true' : undefined}
+                      onClick={() => setActiveOfferSlide(index)}
+                      className={`h-2.5 rounded-full border border-white/70 transition-all ${
+                        index === activeOfferSlide ? 'w-7 bg-white' : 'w-2.5 bg-white/55 hover:bg-white/85'
+                      }`}
+                    />)}
+                  </div>
+                </> : null}
+              </div>
+            </> : null}
+          </section>
+
           <section hidden={cmsHidden(homepageSectionSlugs.membership, sections)} className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
             <div className="overflow-hidden rounded-[30px] border border-[#e3e9df] bg-[#fbfcf8] text-[#182116] shadow-[0_22px_55px_-42px_rgba(24,34,24,0.35)]">
-              <div className="grid lg:grid-cols-[minmax(0,1.8fr)_minmax(320px,0.8fr)]">
-                <div className="flex flex-col justify-center p-5 sm:p-8 lg:p-9">
+              <div className="flex flex-col justify-center p-5 sm:p-8 lg:p-9">
                   <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#4b781a]">Dream Spex membership</p>
                   <h2 className="mt-2 max-w-lg font-serif text-2xl text-[#182116] sm:text-3xl">Membership benefits,made clear.</h2>
                   {membershipPlans.length ? <div className="mt-6 grid auto-rows-fr gap-4 sm:grid-cols-2 2xl:grid-cols-3">{membershipPlans.map((plan) => {
@@ -1602,33 +1783,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     </article>;
                   })}</div> : <p className="mt-6 text-sm text-[#5f6c5b]" role={membershipError ? 'alert' : 'status'}>{membershipLoading ? 'Loading membership plans...' : membershipError || 'Membership plans are not available right now.'}</p>}
                   {!membershipPlans.length ? <Link to="/membership" className="mt-4 inline-flex items-center text-sm font-semibold text-[#5d9417]">Explore membership <ArrowRight className="ml-1 h-4 w-4" /></Link> : null}
-                </div>
-                <aside className="flex flex-col border-t border-[#e0e7dc] bg-[#f4f7f0] p-5 sm:p-8 lg:border-l lg:border-t-0">
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-2xl bg-white text-[#638c35] shadow-sm"><Gift className="h-5 w-5" /></span>
-                    <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">Offers</p>
-                  </div>
-                  <h2 className="mt-3 font-serif text-2xl text-[#182116]">A little more clarity for less.</h2>
-                  {offersError ? <p className="mt-5 rounded-xl border border-red-200 bg-white/80 p-3 text-sm text-red-700" role="alert">{offersError}</p> : null}
-                  {activeHomepageOffers.length ? <div className="mt-6 space-y-3">{activeHomepageOffers.slice(0, 4).map((offer) => <article key={offer.id} className="rounded-2xl border border-[#e0e7dc] bg-white p-4 shadow-[0_8px_24px_-22px_rgba(24,34,24,0.4)]">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-xl font-semibold tracking-tight text-[#29411e]">{offer.discountType === 'PERCENT' ? `${offer.discountValue}% OFF` : `${formatINR(offer.discountValue)} OFF`}</p>
-                        <p className="mt-1 text-sm font-medium leading-5 text-[#485347]">{offer.title}</p>
-                        {offer.couponCode ? <p className="mt-2 inline-flex rounded-md bg-[#f1f5ec] px-2 py-1 text-xs font-semibold tracking-wide text-[#526b3d]">Code: {offer.couponCode}</p> : null}
-                        {offer.endsAt ? <p className="mt-2 text-xs text-[#687468]">Valid until {new Date(offer.endsAt).toLocaleDateString('en-IN')}</p> : null}
-                      </div>
-                      <Link to={offer.linkUrl || '/offers'} className="inline-flex shrink-0 items-center gap-1 pt-1 text-xs font-semibold text-[#5d9417] transition hover:text-[#355e17]">View offer <ArrowRight className="h-3.5 w-3.5" /></Link>
-                    </div>
-                  </article>)}</div> : null}
-                  {!activeHomepageOffers.length && !offersError ? offersLoading
-                    ? <div className="mt-6 flex items-center gap-3 rounded-2xl border border-[#e0e7dc] bg-white/80 p-5 text-sm text-[#5f6c5b]" role="status"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#edf4e7] text-[#689f24]"><Gift className="h-5 w-5" /></span>Loading current offers...</div>
-                    : <div className="mt-6 flex flex-col items-center rounded-2xl border border-dashed border-[#cbd8c2] bg-white/75 px-5 py-8 text-center" role="status">
-                      <span className="grid h-12 w-12 place-items-center rounded-full bg-[#edf4e7] text-[#689f24]"><Gift className="h-6 w-6" /></span>
-                      <p className="mt-4 text-sm font-semibold text-[#33432c]">There are no current offers.</p>
-                      <p className="mt-1 max-w-xs text-xs leading-5 text-[#687468]">Check back soon for something special.</p>
-                    </div> : null}
-                </aside>
               </div>
             </div>
           </section>

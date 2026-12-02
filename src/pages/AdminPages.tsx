@@ -672,7 +672,7 @@ function DeliveryBatchesPanel() {
           <Button type="button" variant="ghost" className="px-3 py-2 text-xs" onClick={() => setCreated(null)} aria-label="Close link and OTP details"><X className="h-4 w-4" /></Button>
         </div>
       </div>
-      <p className="mt-3 text-xs text-amber-200">Link expires {new Date(created.linkExpiresAt).toLocaleString('en-IN')}. Share each customer’s OTP separately; do not send OTPs with the driver link.</p>
+      <p className="mt-3 text-xs text-amber-200">Link expires {new Date(created.linkExpiresAt).toLocaleString('en-IN')}. The customer’s delivery OTP is sent automatically when the order moves Out for Delivery. Share only the driver link; never send an OTP to the driver.</p>
       <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {created.deliveryOtps.map((entry) => <div key={entry.orderId} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
           <div className="min-w-0"><p className="truncate text-sm font-medium">{entry.orderNumber} · {entry.recipientName}</p><p className="font-mono text-lg tracking-[0.2em]">{entry.otp}</p></div>

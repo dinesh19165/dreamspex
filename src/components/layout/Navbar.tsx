@@ -205,6 +205,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
 
   const categoryNavItems = catalogCategories.map((category) => ({
     label: category.name,
+    slug: category.slug,
     path: `/shop?category=${encodeURIComponent(category.slug)}`,
   }));
   const prescriptionCategory = catalogCategories.find((category) => category.slug === 'eyeglasses')
@@ -463,6 +464,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
     : '';
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const homeActive = location.pathname === '/';
+  const selectedCategorySlug = new URLSearchParams(location.search).get('category');
   const ordersActive = location.pathname === '/orders' || location.pathname === '/my-orders' || location.pathname.startsWith('/orders/');
   const cartActive = location.pathname === '/cart' || location.pathname === '/checkout';
   const profileActive = location.pathname === '/account' || location.pathname === '/profile' || location.pathname === '/login';
@@ -537,11 +539,20 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
           </div>
 
           {homeActive ? (
-            <nav aria-label="Store information" className="hidden border-t border-[var(--border-subtle)] lg:block" onMouseEnter={cancelMegaMenuClose} onMouseLeave={scheduleMegaMenuClose}>
-              <div className="mx-auto flex max-w-7xl items-center justify-center gap-5 overflow-x-auto px-2 py-2 text-sm font-medium text-[var(--text-secondary)] xl:gap-7">
-                {navItems.filter((item) => !['Collections', 'Offers', 'Eye Care', 'Services'].includes(item.label)).map((item) => (
-                  <Link key={item.label} to={item.path} onMouseEnter={() => openMegaMenu(item.label)} onFocus={() => openMegaMenu(item.label)} className={`customer-nav-link customer-nav-link--category${megaMenuOpen === item.label ? ' is-active' : ''}`}>{item.label}</Link>
-                ))}
+            <nav aria-label="Store information" className="border-t border-b border-[var(--border-subtle)]" onMouseEnter={cancelMegaMenuClose} onMouseLeave={scheduleMegaMenuClose}>
+              <div className="mx-auto flex max-w-7xl items-center justify-center gap-4 overflow-x-auto px-2 py-2 text-sm font-medium text-[var(--text-secondary)] sm:gap-6 lg:gap-8">
+                {categoryNavItems.map((item) => {
+                  const isActive = megaMenuOpen === item.label
+                    || ((location.pathname === '/shop' || location.pathname === '/products') && selectedCategorySlug === item.slug);
+                  return <Link
+                    key={item.label}
+                    to={item.path}
+                    onMouseEnter={() => openMegaMenu(item.label)}
+                    onFocus={() => openMegaMenu(item.label)}
+                    aria-current={isActive && selectedCategorySlug === item.slug ? 'page' : undefined}
+                    className={`customer-nav-link customer-nav-link--category${isActive ? ' is-active' : ''}`}
+                  >{item.label}</Link>;
+                })}
               </div>
             </nav>
           ) : null}

@@ -575,9 +575,31 @@ img {
 }
 
 .customer-nav-link--category {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.025em;
+  justify-content: center;
+  padding: 0 0.5rem;
+  font-size: clamp(0.875rem, 1.2vw, 1rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.customer-nav-link--category::after {
+  bottom: 0;
+  height: 1px;
+  background: rgba(120, 190, 32, 0.48);
+  transform: scaleX(1);
+}
+
+.customer-nav-link--category:hover,
+.customer-nav-link--category:focus-visible,
+.customer-nav-link--category.is-active {
+  color: #78be20;
+}
+
+.customer-nav-link--category:hover::after,
+.customer-nav-link--category:focus-visible::after,
+.customer-nav-link--category.is-active::after {
+  height: 2px;
+  background: linear-gradient(90deg, #78be20, #43c8ea);
 }
 
 .customer-nav-link:hover,
@@ -611,7 +633,7 @@ img {
 
 .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-home-overlay__header nav[aria-label='Store information'] a:hover,
 .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-home-overlay__header nav[aria-label='Store information'] a:focus-visible {
-  color: #fff;
+  color: #b7e77a;
 }
 
 .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-home-overlay__search button {
@@ -3034,7 +3056,7 @@ img {
   }
 
   .back-to-top-button {
-    bottom: calc(var(--mobile-bottom-nav-content-height) + 1rem + var(--mobile-bottom-nav-safe-area));
+    bottom: calc(var(--mobile-bottom-nav-content-height) + 1.5rem + var(--mobile-bottom-nav-safe-area));
   }
 }
 

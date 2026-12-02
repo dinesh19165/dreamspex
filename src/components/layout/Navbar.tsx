@@ -488,9 +488,9 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
           </Link>
         </div>
       </div> : null}
-      <header className={`z-50 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/95 transition-all duration-300 ${homepageOverlay ? 'navbar-home-overlay__header' : 'sticky top-0'} ${scrolled ? 'backdrop-blur-2xl' : ''}`}>
+      <header className={`z-50 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/95 transition-all duration-300 ${homepageOverlay ? 'navbar-home-overlay__header' : 'sticky top-0'} ${scrolled ? 'navbar-header--scrolled backdrop-blur-2xl' : ''}`}>
         <div className="mx-auto max-w-7xl px-3 sm:px-4 lg:px-8">
-          <div className="flex min-w-0 items-center justify-between gap-2 py-2.5 sm:gap-3 lg:py-3">
+          <div className="navbar-header__main-row flex min-w-0 items-center justify-between gap-2 py-2.5 sm:gap-3 lg:py-3">
             <BrandLogo compact />
 
             <div className={`hidden min-w-0 flex-1 items-center gap-2 lg:flex ${homepageOverlay ? 'navbar-home-overlay__search' : ''}`}>
@@ -512,7 +512,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
             </div>
 
             <div className="navbar-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-3">
-            <Link to="/wishlist" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] transition hover:border-cyan-400/50">
+            <Link to="/wishlist" className="navbar-header-actions__wishlist relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] transition hover:border-cyan-400/50">
               <Heart className="h-4 w-4" />
               <span className="absolute -right-1 -top-1 rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-semibold text-slate-950">{wishlist.length}</span>
             </Link>
@@ -527,7 +527,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
             </div>
           </div>
 
-          <div className={`flex min-w-0 items-center gap-2 pb-2.5 lg:hidden ${homepageOverlay ? 'navbar-home-overlay__search' : ''}`}>
+          <div className={`navbar-header__mobile-search flex min-w-0 items-center gap-2 pb-2.5 lg:hidden ${homepageOverlay ? 'navbar-home-overlay__search' : ''}`}>
             <div className="search-border-glow h-10 min-w-0 flex-1">
               <button onClick={openSearch} className="search-border-glow__button flex h-full w-full items-center gap-2 rounded-full px-4 text-left text-sm text-white opacity-100" aria-label="Search frames, styles, and offers">
                 <Search className="h-4 w-4 shrink-0 text-white opacity-100" />

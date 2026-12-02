@@ -3151,7 +3151,7 @@ img {
   .navbar-home-overlay.navbar-home-overlay {
     position: sticky;
     inset: auto;
-    top: 0;
+    top: env(safe-area-inset-top, 0px);
   }
 
   .navbar-header-actions__wishlist {

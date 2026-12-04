@@ -494,18 +494,17 @@ export const adminService = {
       body: JSON.stringify(option),
     }).then((saved) => ({ ...saved, imageUrl: resolveCmsMediaUrl(saved.imageUrl) })),
   lensCategories: (accessToken: string) =>
-    request<import('./prescriptionService').LensCategory[]>(accessToken, '/api/v1/admin/prescriptions/lens-categories')
-      .then((categories) => categories.map((category) => ({ ...category, imageUrl: resolveCmsMediaUrl(category.imageUrl) }))),
+    request<import('./prescriptionService').LensCategory[]>(accessToken, '/api/v1/admin/prescriptions/lens-categories'),
   createLensCategory: (accessToken: string, category: AdminLensCategoryRequest) =>
     request<import('./prescriptionService').LensCategory>(accessToken, '/api/v1/admin/prescriptions/lens-categories', {
       method: 'POST',
       body: JSON.stringify(category),
-    }).then((saved) => ({ ...saved, imageUrl: resolveCmsMediaUrl(saved.imageUrl) })),
+    }),
   updateLensCategory: (accessToken: string, id: string, category: AdminLensCategoryRequest) =>
     request<import('./prescriptionService').LensCategory>(accessToken, `/api/v1/admin/prescriptions/lens-categories/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(category),
-    }).then((saved) => ({ ...saved, imageUrl: resolveCmsMediaUrl(saved.imageUrl) })),
+    }),
   deleteLensCategory: (accessToken: string, id: string) =>
     request<void>(accessToken, `/api/v1/admin/prescriptions/lens-categories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   updateLensOption: (accessToken: string, id: string, option: AdminLensOptionRequest) =>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Eye, FileHeart, LoaderCircle, ShieldCheck } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, FileHeart, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
@@ -714,11 +714,7 @@ export default function PrescriptionPage() {
                             return <button key={type.code} type="button" aria-pressed={typeSelected} disabled={busy}
                               onClick={() => void chooseLensCategory(item, type.code, configuredOptions)}
                               className={`rounded-xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-green)] disabled:opacity-60 ${typeSelected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[var(--brand-green)]/60'}`}>
-                              <span className="mb-3 flex h-16 items-center gap-3">
-                                {type.imageUrl ? <img src={type.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" loading="lazy" />
-                                  : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Eye className="h-5 w-5" /></span>}
-                                <span className="flex min-w-0 flex-1 items-start justify-between gap-2"><span className="font-semibold text-[var(--text-primary)]">{type.name}</span>{typeSelected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
-                              </span>
+                              <span className="flex items-start justify-between gap-2"><span className="font-semibold text-[var(--text-primary)]">{type.name}</span>{typeSelected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
                               {type.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{type.benefits}</span> : null}
                               <span className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <span className="font-semibold text-[var(--brand-green-dark)]">{type.additionalCost === 0 ? 'Included' : `+${formatINR(type.additionalCost ?? 0)}`}</span>

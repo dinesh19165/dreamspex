@@ -1,5 +1,5 @@
 import { apiFetch as fetch } from './apiClient';
-import { apiBaseUrl, resolveCmsMediaUrl } from '../config/api';
+import { apiBaseUrl } from '../config/api';
 
 const maxFileSize = 10 * 1024 * 1024;
 const allowedTypes = new Set(['image/jpeg', 'image/png', 'application/pdf']);
@@ -284,8 +284,7 @@ export function prescriptionRequest(values: PrescriptionValues, productId: strin
 
 export const prescriptionService = {
   list: (productId: string) => request<PrescriptionRecord[]>(`?productId=${encodeURIComponent(productId)}`),
-  lensCategories: () => request<LensCategory[]>('/lens-categories')
-    .then((categories) => categories.map((category) => ({ ...category, imageUrl: resolveCmsMediaUrl(category.imageUrl) }))),
+  lensCategories: () => request<LensCategory[]>('/lens-categories'),
   get: (id: string) => request<PrescriptionRecord>(`/${encodeURIComponent(id)}`),
   create: (values: PrescriptionValues, productId: string, lensCategoryId: string) =>
     request<PrescriptionRecord>('', { method: 'POST', body: JSON.stringify(prescriptionRequest(values, productId, 'MANUAL', lensCategoryId)) }),
@@ -300,8 +299,7 @@ export const prescriptionService = {
       method: 'POST', body: JSON.stringify({ text, confidence }),
     }),
   recommendations: (id: string, lensTypeCode?: string) =>
-    request<LensOption[]>(`/${encodeURIComponent(id)}/recommendations${lensTypeCode ? `?lensTypeCode=${encodeURIComponent(lensTypeCode)}` : ''}`)
-      .then((options) => options.map((option) => ({ ...option, imageUrl: resolveCmsMediaUrl(option.imageUrl) }))),
+    request<LensOption[]>(`/${encodeURIComponent(id)}/recommendations${lensTypeCode ? `?lensTypeCode=${encodeURIComponent(lensTypeCode)}` : ''}`),
   saveLenses: (id: string, codes: string[]) =>
     request<PrescriptionRecord>(`/${encodeURIComponent(id)}/lenses`, {
       method: 'PATCH', body: JSON.stringify({ codes }),
@@ -310,8 +308,7 @@ export const prescriptionService = {
     const params = new URLSearchParams();
     if (lensCategoryId) params.set('lensCategoryId', lensCategoryId);
     if (lensTypeCode) params.set('lensTypeCode', lensTypeCode);
-    return request<LensOption[]>(`/lens-options${params.size ? `?${params.toString()}` : ''}`)
-      .then((options) => options.map((option) => ({ ...option, imageUrl: resolveCmsMediaUrl(option.imageUrl) })));
+    return request<LensOption[]>(`/lens-options${params.size ? `?${params.toString()}` : ''}`);
   },
   document: async (id: string) => {
     const response = await fetch(`${apiBaseUrl}/api/v1/prescriptions/files/${encodeURIComponent(id)}`, {

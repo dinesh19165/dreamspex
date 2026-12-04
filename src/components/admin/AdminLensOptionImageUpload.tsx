@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ImagePlus, LoaderCircle, Trash2, Upload } from 'lucide-react';
 import { resolveCmsMediaUrl } from '../../config/api';
 
-type AdminLensImageUploadProps = {
+type AdminLensOptionImageUploadProps = {
   imageUrl: string;
   disabled?: boolean;
   onChange: (imageUrl: string) => void;
@@ -13,13 +13,13 @@ type AdminLensImageUploadProps = {
 const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const maximumImageSize = 10_000_000;
 
-export default function AdminLensImageUpload({
+export default function AdminLensOptionImageUpload({
   imageUrl,
   disabled = false,
   onChange,
   onUpload,
   onUploadingChange,
-}: AdminLensImageUploadProps) {
+}: AdminLensOptionImageUploadProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadPreview, setUploadPreview] = useState('');
@@ -62,7 +62,7 @@ export default function AdminLensImageUpload({
           type="file"
           accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
           className="sr-only"
-          aria-label="Choose lens image"
+          aria-label="Choose lens option image"
           disabled={disabled || uploading}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
@@ -83,7 +83,7 @@ export default function AdminLensImageUpload({
         </button> : null}
       </div>
     </div>
-    {previewUrl ? <img src={previewUrl} alt="Lens image preview" className="mt-4 h-40 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] object-cover sm:w-64" /> : <div className="mt-4 flex h-28 items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] text-sm text-[var(--text-secondary)]"><ImagePlus className="h-4 w-4" />No image selected</div>}
+    {previewUrl ? <img src={previewUrl} alt="Lens option image preview" className="mt-4 h-40 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] object-cover sm:w-64" /> : <div className="mt-4 flex h-28 items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] text-sm text-[var(--text-secondary)]"><ImagePlus className="h-4 w-4" />No image selected</div>}
     {uploading ? <p role="status" className="mt-3 text-sm text-[var(--brand-green-dark)]">Uploading image...</p> : null}
     {error ? <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
   </section>;

@@ -2066,25 +2066,26 @@ img {
     inset: -1rem;
     display: block;
     background-position: center;
+    background-repeat: no-repeat;
     background-size: cover;
-    filter: blur(16px) brightness(0.48);
+    filter: blur(12px) brightness(0.68);
     transform: scale(1.05);
   }
 
   .home-category-carousel__shade {
-    background: linear-gradient(0deg, rgba(10, 22, 17, 0.96), rgba(10, 22, 17, 0.82) 34%, rgba(10, 22, 17, 0.12) 62%, transparent 82%);
+    z-index: 2;
+    background: linear-gradient(0deg, rgba(10, 22, 17, 0.9), rgba(10, 22, 17, 0.66) 32%, rgba(10, 22, 17, 0.08) 62%, transparent 82%);
   }
 
   .home-category-carousel__slide img,
   .home-category-carousel__slide:hover img,
   .home-category-carousel__slide:focus-visible img {
     position: absolute;
-    top: 0;
-    left: 0;
+    inset: 0;
     z-index: 1;
     height: 100%;
     object-fit: contain;
-    object-position: center top;
+    object-position: center 30%;
     transform: none;
   }
 
@@ -2145,8 +2146,9 @@ img {
     inset: -1rem;
     display: block;
     background-position: center;
+    background-repeat: no-repeat;
     background-size: cover;
-    filter: blur(16px) brightness(0.48);
+    filter: blur(12px) brightness(0.68);
     transform: scale(1.05);
   }
 
@@ -2154,12 +2156,11 @@ img {
   .home-category-carousel__slide:hover img,
   .home-category-carousel__slide:focus-visible img {
     position: absolute;
-    top: 0;
-    left: 0;
+    inset: 0;
     z-index: 1;
     height: 100%;
     object-fit: contain;
-    object-position: center top;
+    object-position: center 30%;
     transform: none;
   }
 
@@ -2168,6 +2169,7 @@ img {
   }
 
   .home-category-carousel__shade {
+    z-index: 2;
     background: linear-gradient(0deg, rgba(10, 22, 17, 0.92), rgba(10, 22, 17, 0.58) 32%, transparent 72%);
   }
 

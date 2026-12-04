@@ -1,5 +1,5 @@
 import { Check, ChevronDown, ChevronUp, Eye, Layers3, PackageOpen, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { LensOption } from '../../services/prescriptionService';
 import { resolveCmsMediaUrl } from '../../config/api';
 import { formatINR } from '../../utils/currency';
@@ -12,6 +12,28 @@ type LensSelectorProps = {
 };
 
 type LensSelectionSection = 'type' | 'variant' | 'coating' | 'material' | 'review' | 'closed';
+
+type LensSelectionImageProps = {
+  imageUrl: string | null | undefined;
+  alt: string;
+  className: string;
+  fallback: ReactNode;
+};
+
+export function LensSelectionImage({ imageUrl, alt, className, fallback }: LensSelectionImageProps) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const src = imageUrl ? resolveCmsMediaUrl(imageUrl) ?? imageUrl : '';
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [src]);
+
+  return <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--bg-primary)] ${className}`}>
+    {src && !imageFailed
+      ? <img src={src} alt={alt} className="h-full w-full object-contain p-1" loading="lazy" decoding="async" onError={() => setImageFailed(true)} />
+      : <span className="flex h-full w-full items-center justify-center text-[var(--brand-green-dark)]" role="img" aria-label={`${alt} image unavailable`}>{fallback}</span>}
+  </span>;
+}
 
 export default function LensSelector({ options, selectedCodes, onChange, onReview }: LensSelectorProps) {
   const [expandedSection, setExpandedSection] = useState<LensSelectionSection | null>(null);
@@ -121,19 +143,18 @@ export default function LensSelector({ options, selectedCodes, onChange, onRevie
       <section className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
         {sectionHeader('type', 3, 'Lens type', selectedType?.name ?? 'Choose a lens type', Boolean(selectedType))}
         {activeSection === 'type' ? <div className="border-t border-[var(--border-subtle)] p-3">
-          {types.length ? <div className="grid gap-2 sm:grid-cols-2">
+          {types.length ? <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {types.map((type) => {
               const selected = selectedType?.code === type.code;
-              const imageUrl = type.imageUrl ? resolveCmsMediaUrl(type.imageUrl) ?? type.imageUrl : '';
               return <button key={type.code} type="button" aria-pressed={selected}
                 onClick={() => chooseType(type.code)}
-                className={`rounded-xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-green)] ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
-                <span className="relative block h-24 overflow-hidden rounded-lg bg-[var(--brand-green)]/10">
-                  {imageUrl ? <img src={imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
-                    : <span className="flex h-full w-full items-center justify-center text-[var(--brand-green-dark)]"><Eye className="h-7 w-7" /></span>}
+                className={`min-w-0 rounded-xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-green)] ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
+                <span className="relative mb-3 block aspect-[4/3] w-full">
+                  <LensSelectionImage imageUrl={type.imageUrl} alt={type.name} className="h-full w-full rounded-lg"
+                    fallback={<Eye className="h-7 w-7" />} />
                   {selected ? <span className="absolute right-2 top-2 rounded-full bg-[var(--bg-card)] p-1.5"><Check className="h-4 w-4 text-[var(--brand-green-dark)]" /></span> : null}
                 </span>
-                <span className="mt-2 block text-sm font-semibold text-[var(--text-primary)]">{type.name}</span>
+                <span className="block break-words text-sm font-semibold text-[var(--text-primary)]">{type.name}</span>
                 {type.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{type.benefits}</span> : null}
                 <span className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-[var(--brand-green-dark)]">{type.additionalCost == null ? 'Price not configured' : type.additionalCost === 0 ? 'Included' : `+${formatINR(type.additionalCost)}`}</span>
@@ -148,14 +169,14 @@ export default function LensSelector({ options, selectedCodes, onChange, onRevie
       {selectedType && childCategories.length ? <section className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
         {sectionHeader('variant', 4, 'Lens variant', selectedChildCategory?.name ?? 'Choose a lens variant', Boolean(selectedChildCategory))}
         {activeSection === 'variant' ? <div className="border-t border-[var(--border-subtle)] p-3">
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {childCategories.map((child) => {
               const selected = selectedChildCategory?.code === child.code;
-              const imageUrl = child.imageUrl ? resolveCmsMediaUrl(child.imageUrl) ?? child.imageUrl : '';
               return <button key={child.code} type="button" aria-pressed={selected}
                 onClick={() => chooseChildCategory(child.code)}
-                className={`flex min-h-16 items-center gap-3 rounded-xl border p-3 text-left transition ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
-                {imageUrl ? <img src={imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" loading="lazy" /> : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Layers3 className="h-5 w-5" /></span>}
+                className={`flex min-w-0 min-h-16 items-center gap-3 rounded-xl border p-3 text-left transition ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
+                <LensSelectionImage imageUrl={child.imageUrl} alt={child.name} className="h-14 w-14"
+                  fallback={<Layers3 className="h-5 w-5" />} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold text-[var(--text-primary)]">{child.name}</span>{selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
                   {child.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{child.benefits}</span> : null}
@@ -170,15 +191,15 @@ export default function LensSelector({ options, selectedCodes, onChange, onRevie
       {selectedType && applicableCoatings.length ? <section className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
         {sectionHeader('coating', 5, 'Coating', selectedCoatings.length ? selectedCoatings.map((option) => option.name).join(', ') : 'Optional — choose if needed', Boolean(selectedCoatings.length))}
         {activeSection === 'coating' ? <div className="border-t border-[var(--border-subtle)] p-3">
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {applicableCoatings.map((option) => {
               const selected = selectedCodes.includes(option.code);
               const canSelect = option.additionalCost != null;
-              const imageUrl = option.imageUrl ? resolveCmsMediaUrl(option.imageUrl) ?? option.imageUrl : '';
               return <button key={option.code} type="button" aria-pressed={selected} disabled={!canSelect}
                 onClick={() => chooseOption(option)}
-                className={`rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
-                {imageUrl ? <img src={imageUrl} alt={option.name} className="mb-3 h-28 w-full rounded-lg object-cover" loading="lazy" /> : <span className="mb-3 flex h-28 w-full items-center justify-center rounded-lg bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Sparkles className="h-7 w-7" /></span>}
+                className={`min-w-0 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
+                <LensSelectionImage imageUrl={option.imageUrl} alt={option.name} className="mb-3 aspect-[4/3] w-full"
+                  fallback={<Sparkles className="h-7 w-7" />} />
                 <span className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-[var(--text-primary)]">{option.name}</span>{selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
                 {option.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{option.benefits}</span> : null}
                 <span className="mt-2 block text-xs font-semibold text-[var(--brand-green-dark)]">{option.additionalCost == null ? 'Price not configured' : option.additionalCost === 0 ? 'Included' : `+${formatINR(option.additionalCost)}`}</span>
@@ -191,15 +212,15 @@ export default function LensSelector({ options, selectedCodes, onChange, onRevie
       {selectedType && applicableMaterials.length ? <section className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
         {sectionHeader('material', 6, 'Lens material', selectedMaterial?.name ?? 'Optional — choose if needed', Boolean(selectedMaterial))}
         {activeSection === 'material' ? <div className="border-t border-[var(--border-subtle)] p-3">
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {applicableMaterials.map((option) => {
               const selected = selectedCodes.includes(option.code);
               const canSelect = option.additionalCost != null;
-              const imageUrl = option.imageUrl ? resolveCmsMediaUrl(option.imageUrl) ?? option.imageUrl : '';
               return <button key={option.code} type="button" aria-pressed={selected} disabled={!canSelect}
                 onClick={() => chooseOption(option)}
-                className={`rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
-                {imageUrl ? <img src={imageUrl} alt={option.name} className="mb-3 h-28 w-full rounded-lg object-cover" loading="lazy" /> : <span className="mb-3 flex h-28 w-full items-center justify-center rounded-lg bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><PackageOpen className="h-7 w-7" /></span>}
+                className={`min-w-0 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
+                <LensSelectionImage imageUrl={option.imageUrl} alt={option.name} className="mb-3 aspect-[4/3] w-full"
+                  fallback={<PackageOpen className="h-7 w-7" />} />
                 <span className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-[var(--text-primary)]">{option.name}</span>{selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
                 {option.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{option.benefits}</span> : null}
                 <span className="mt-2 block text-xs font-semibold text-[var(--brand-green-dark)]">{option.additionalCost == null ? 'Price not configured' : option.additionalCost === 0 ? 'Included' : `+${formatINR(option.additionalCost)}`}</span>

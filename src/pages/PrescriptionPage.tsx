@@ -10,7 +10,7 @@ import PrescriptionPreview from '../components/prescription/PrescriptionPreview'
 import PrescriptionForm from '../components/prescription/PrescriptionForm';
 import PrescriptionSummary from '../components/prescription/PrescriptionSummary';
 import PrescriptionTable from '../components/prescription/PrescriptionTable';
-import LensSelector from '../components/lens/LensSelector';
+import LensSelector, { LensSelectionImage } from '../components/lens/LensSelector';
 import { catalogService, toProduct, type CatalogProduct } from '../services/catalogService';
 import {
   prescriptionService,
@@ -641,7 +641,9 @@ export default function PrescriptionPage() {
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-green-dark)]">Your selected frame</p>
               <span className="rounded-full bg-[var(--brand-green)]/10 px-3 py-1 text-xs font-semibold text-[var(--brand-green-dark)]">{buyNow ? 'Buy now' : 'Add to cart'}</span>
             </div>
-            <img src={selectedProduct.image} alt={selectedProduct.name} className="mt-4 aspect-[4/3] max-h-64 w-full rounded-2xl bg-[var(--bg-primary)] object-cover" />
+            <LensSelectionImage imageUrl={selectedProduct.image} alt={selectedProduct.name}
+              className="mt-4 aspect-[4/3] max-h-64 w-full rounded-2xl"
+              fallback={<Eye className="h-8 w-8" />} />
             <h2 className="mt-4 text-xl font-semibold text-[var(--text-primary)]">{selectedProduct.name}</h2>
             <p className="mt-1 text-sm text-[var(--text-secondary)]">{selectedProduct.brand} · {selectedProduct.category}</p>
             {purchaseQuantity > 1 ? <p className="mt-1 text-xs text-[var(--text-secondary)]">Quantity {purchaseQuantity}</p> : null}
@@ -695,7 +697,8 @@ export default function PrescriptionPage() {
                     <button type="button" aria-expanded={expanded} aria-controls={`lens-types-${item.id}`} disabled={busy}
                       onClick={() => void toggleLensCategory(item)}
                       className="flex min-h-16 w-full items-center gap-3 p-4 text-left transition hover:bg-[var(--brand-green)]/5 disabled:opacity-60">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]">{item.imageUrl ? <img src={item.imageUrl} alt="" className="h-full w-full object-cover" /> : item.requiresPrescription ? <FileHeart className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />}</span>
+                      <LensSelectionImage imageUrl={item.imageUrl} alt={item.name} className="h-10 w-10 rounded-xl"
+                        fallback={item.requiresPrescription ? <FileHeart className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />} />
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-2 font-semibold text-[var(--text-primary)]">{item.name}{selected ? <span className="rounded-full bg-[var(--brand-green)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--brand-green-dark)]">Current</span> : null}</span>
                         <span className="mt-1 block text-xs leading-5 text-[var(--text-secondary)]">{item.description || (item.requiresPrescription ? 'Prescription details are required.' : 'No prescription details required.')}</span>
@@ -708,15 +711,15 @@ export default function PrescriptionPage() {
                         {types.length ? <span className="text-xs text-[var(--text-secondary)]">{types.length} available</span> : null}
                       </div>
                       {loadingCategoryId === item.id ? <p role="status" className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-sm text-[var(--text-secondary)]">Loading lens types…</p>
-                        : types.length ? <div className="grid gap-2 sm:grid-cols-2">
+                        : types.length ? <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                           {types.map((type) => {
                             const typeSelected = selected && selectedCodes.includes(type.code);
                             return <button key={type.code} type="button" aria-pressed={typeSelected} disabled={busy}
                               onClick={() => void chooseLensCategory(item, type.code, configuredOptions)}
-                              className={`rounded-xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-green)] disabled:opacity-60 ${typeSelected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[var(--brand-green)]/60'}`}>
+                              className={`min-w-0 rounded-xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-green)] disabled:opacity-60 ${typeSelected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-card)] hover:border-[var(--brand-green)]/60'}`}>
                               <span className="mb-3 flex h-16 items-center gap-3">
-                                {type.imageUrl ? <img src={type.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" loading="lazy" />
-                                  : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Eye className="h-5 w-5" /></span>}
+                                <LensSelectionImage imageUrl={type.imageUrl} alt={type.name} className="h-14 w-14"
+                                  fallback={<Eye className="h-5 w-5" />} />
                                 <span className="flex min-w-0 flex-1 items-start justify-between gap-2"><span className="font-semibold text-[var(--text-primary)]">{type.name}</span>{typeSelected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
                               </span>
                               {type.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{type.benefits}</span> : null}

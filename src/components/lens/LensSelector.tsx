@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronUp, Eye, Layers3 } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Eye, Layers3, PackageOpen, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import type { LensOption } from '../../services/prescriptionService';
 import { resolveCmsMediaUrl } from '../../config/api';
@@ -124,12 +124,14 @@ export default function LensSelector({ options, selectedCodes, onChange, onRevie
           {types.length ? <div className="grid gap-2 sm:grid-cols-2">
             {types.map((type) => {
               const selected = selectedType?.code === type.code;
+              const imageUrl = type.imageUrl ? resolveCmsMediaUrl(type.imageUrl) ?? type.imageUrl : '';
               return <button key={type.code} type="button" aria-pressed={selected}
                 onClick={() => chooseType(type.code)}
                 className={`rounded-xl border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-green)] ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
-                <span className="flex items-start justify-between gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Eye className="h-4 w-4" /></span>
-                  {selected ? <Check className="h-4 w-4 text-[var(--brand-green-dark)]" /> : null}
+                <span className="relative block h-24 overflow-hidden rounded-lg bg-[var(--brand-green)]/10">
+                  {imageUrl ? <img src={imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    : <span className="flex h-full w-full items-center justify-center text-[var(--brand-green-dark)]"><Eye className="h-7 w-7" /></span>}
+                  {selected ? <span className="absolute right-2 top-2 rounded-full bg-[var(--bg-card)] p-1.5"><Check className="h-4 w-4 text-[var(--brand-green-dark)]" /></span> : null}
                 </span>
                 <span className="mt-2 block text-sm font-semibold text-[var(--text-primary)]">{type.name}</span>
                 {type.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{type.benefits}</span> : null}
@@ -153,7 +155,7 @@ export default function LensSelector({ options, selectedCodes, onChange, onRevie
               return <button key={child.code} type="button" aria-pressed={selected}
                 onClick={() => chooseChildCategory(child.code)}
                 className={`flex min-h-16 items-center gap-3 rounded-xl border p-3 text-left transition ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
-                {imageUrl ? <img src={imageUrl} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" loading="lazy" /> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Layers3 className="h-5 w-5" /></span>}
+                {imageUrl ? <img src={imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" loading="lazy" /> : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Layers3 className="h-5 w-5" /></span>}
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold text-[var(--text-primary)]">{child.name}</span>{selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
                   {child.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{child.benefits}</span> : null}
@@ -176,7 +178,7 @@ export default function LensSelector({ options, selectedCodes, onChange, onRevie
               return <button key={option.code} type="button" aria-pressed={selected} disabled={!canSelect}
                 onClick={() => chooseOption(option)}
                 className={`rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
-                {imageUrl ? <img src={imageUrl} alt={option.name} className="mb-3 h-28 w-full rounded-lg object-cover" loading="lazy" /> : null}
+                {imageUrl ? <img src={imageUrl} alt={option.name} className="mb-3 h-28 w-full rounded-lg object-cover" loading="lazy" /> : <span className="mb-3 flex h-28 w-full items-center justify-center rounded-lg bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Sparkles className="h-7 w-7" /></span>}
                 <span className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-[var(--text-primary)]">{option.name}</span>{selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
                 {option.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{option.benefits}</span> : null}
                 <span className="mt-2 block text-xs font-semibold text-[var(--brand-green-dark)]">{option.additionalCost == null ? 'Price not configured' : option.additionalCost === 0 ? 'Included' : `+${formatINR(option.additionalCost)}`}</span>
@@ -197,7 +199,7 @@ export default function LensSelector({ options, selectedCodes, onChange, onRevie
               return <button key={option.code} type="button" aria-pressed={selected} disabled={!canSelect}
                 onClick={() => chooseOption(option)}
                 className={`rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
-                {imageUrl ? <img src={imageUrl} alt={option.name} className="mb-3 h-28 w-full rounded-lg object-cover" loading="lazy" /> : null}
+                {imageUrl ? <img src={imageUrl} alt={option.name} className="mb-3 h-28 w-full rounded-lg object-cover" loading="lazy" /> : <span className="mb-3 flex h-28 w-full items-center justify-center rounded-lg bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><PackageOpen className="h-7 w-7" /></span>}
                 <span className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-[var(--text-primary)]">{option.name}</span>{selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
                 {option.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{option.benefits}</span> : null}
                 <span className="mt-2 block text-xs font-semibold text-[var(--brand-green-dark)]">{option.additionalCost == null ? 'Price not configured' : option.additionalCost === 0 ? 'Included' : `+${formatINR(option.additionalCost)}`}</span>

@@ -174,13 +174,13 @@ export default function LensSelector({ options, selectedCodes, onChange, onRevie
               const selected = selectedChildCategory?.code === child.code;
               return <button key={child.code} type="button" aria-pressed={selected}
                 onClick={() => chooseChildCategory(child.code)}
-                className={`flex min-w-0 min-h-16 items-center gap-3 rounded-xl border p-3 text-left transition ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
-                <LensSelectionImage imageUrl={child.imageUrl} alt={child.name} className="h-14 w-14"
+                className={`flex min-w-0 flex-col rounded-xl border p-3 text-left transition ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
+                <LensSelectionImage imageUrl={child.imageUrl} alt={child.name} className="mb-3 aspect-[4/3] w-full"
                   fallback={<Layers3 className="h-5 w-5" />} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-semibold text-[var(--text-primary)]">{child.name}</span>{selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
-                  {child.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{child.benefits}</span> : null}
-                  <span className="mt-1 block text-xs font-semibold text-[var(--brand-green-dark)]">{child.additionalCost == null ? 'Price not configured' : child.additionalCost === 0 ? 'Included' : `+${formatINR(child.additionalCost)}`}{child.preparationDays ? ` · ${child.preparationDays} days` : ''}</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex items-start justify-between gap-2"><span className="break-words text-sm font-semibold text-[var(--text-primary)]">{child.name}</span>{selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
+                  {child.benefits ? <span className="mt-1 block break-words text-xs leading-4 text-[var(--text-secondary)]">{child.benefits}</span> : null}
+                  <span className="mt-auto pt-2 text-xs font-semibold text-[var(--brand-green-dark)]">{child.additionalCost == null ? 'Price not configured' : child.additionalCost === 0 ? 'Included' : `+${formatINR(child.additionalCost)}`}{child.preparationDays ? ` · ${child.preparationDays} days` : ''}</span>
                 </span>
               </button>;
             })}

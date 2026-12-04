@@ -2057,7 +2057,7 @@ img {
   }
 
   .home-category-carousel__viewport {
-    height: clamp(23rem, 76vw, 30rem);
+    height: clamp(18rem, 76vw, 24rem);
     border-radius: 20px;
   }
 

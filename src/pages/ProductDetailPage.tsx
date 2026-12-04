@@ -43,6 +43,7 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const cartTimerRef = useRef<number | null>(null);
   const touchStartX = useRef<number | null>(null);
+  const productImageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     return () => {
       if (cartTimerRef.current) window.clearTimeout(cartTimerRef.current);
@@ -198,6 +199,10 @@ export default function ProductDetailPage() {
       )));
       setSelectedVariantId(nextVariant.id);
       setQuantity(1);
+      if (key === 'color'
+        && normalizeColorCombination(currentVariant?.color) !== normalizeColorCombination(nextVariant.color)) {
+        productImageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
   };
   const unavailable = !selectedVariant
@@ -338,7 +343,7 @@ export default function ProductDetailPage() {
         <div className="grid grid-cols-1 items-start gap-y-3 lg:grid-cols-[minmax(0,1.08fr)_minmax(360px,0.92fr)] lg:gap-10">
           <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} aria-label="Product image gallery"
             className="contents lg:block">
-            <div className="relative order-1 flex aspect-[5/4] items-center justify-center overflow-hidden bg-white p-1 sm:p-3 lg:aspect-[5/4]"
+            <div ref={productImageRef} className="relative order-1 flex aspect-[5/4] scroll-mt-24 items-center justify-center overflow-hidden bg-white p-1 sm:p-3 lg:aspect-[5/4]"
               onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
               {selectedImage ? <img src={selectedImage.imageUrl} alt={selectedImage.altText || product.name} fetchPriority="high"
                 className="h-full w-full cursor-zoom-in object-contain transition-transform duration-500 hover:scale-[1.025]"

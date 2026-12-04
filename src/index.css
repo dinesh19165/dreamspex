@@ -1884,6 +1884,10 @@ img {
   text-decoration: none;
 }
 
+.home-category-carousel__backdrop {
+  display: none;
+}
+
 .home-category-carousel__slide img {
   display: block;
   width: 100%;
@@ -2052,8 +2056,19 @@ img {
   }
 
   .home-category-carousel__viewport {
-    height: clamp(12.5rem, 52vw, 14rem);
+    height: clamp(20rem, 80vw, 23rem);
     border-radius: 20px;
+  }
+
+  .home-category-carousel__backdrop {
+    position: absolute;
+    z-index: 0;
+    inset: -1rem;
+    display: block;
+    background-position: center;
+    background-size: cover;
+    filter: blur(16px) brightness(0.48);
+    transform: scale(1.05);
   }
 
   .home-category-carousel__shade {
@@ -2066,10 +2081,10 @@ img {
     position: absolute;
     top: 0;
     left: 0;
-    height: 62%;
+    z-index: 1;
+    height: 100%;
     object-fit: contain;
     object-position: center top;
-    background-color: #14283a;
     transform: none;
   }
 
@@ -2079,47 +2094,60 @@ img {
 
   .home-category-carousel__copy {
     right: 1rem;
-    bottom: 1rem;
+    bottom: 2rem;
     left: 1rem;
     max-width: 20rem;
+    z-index: 3;
   }
 
   .home-category-carousel__eyebrow {
-    font-size: 0.62rem;
+    font-size: 0.66rem;
   }
 
   .home-category-carousel__title {
-    margin-top: 0.3rem;
-    font-size: clamp(1.55rem, 7vw, 2.1rem);
+    margin-top: 0.4rem;
+    font-size: clamp(1.75rem, 8vw, 2.4rem);
   }
 
   .home-category-carousel__description {
     max-width: 17rem;
-    margin-top: 0.35rem;
-    font-size: 0.68rem;
+    margin-top: 0.45rem;
+    font-size: 0.75rem;
     line-height: 1.35;
   }
 
   .home-category-carousel__shop-link {
-    margin-top: 0.45rem;
-    padding-bottom: 0.2rem;
-    font-size: 0.65rem;
+    margin-top: 0.6rem;
+    padding-bottom: 0.25rem;
+    font-size: 0.7rem;
   }
 
   .home-category-carousel__pagination {
-    bottom: 0.5rem;
+    z-index: 4;
+    bottom: 0.8rem;
   }
 }
 
 @media (min-width: 431px) and (max-width: 767px) {
   .home-category-carousel__viewport {
-    height: clamp(16rem, 52vw, 20rem);
+    height: clamp(20rem, 55vw, 23rem);
   }
 }
 
 @media (min-width: 768px) and (max-width: 1024px) {
   .home-category-carousel__viewport {
-    height: clamp(18.5rem, 36vw, 23rem);
+    height: clamp(19rem, 32vw, 21rem);
+  }
+
+  .home-category-carousel__backdrop {
+    position: absolute;
+    z-index: 0;
+    inset: -1rem;
+    display: block;
+    background-position: center;
+    background-size: cover;
+    filter: blur(16px) brightness(0.48);
+    transform: scale(1.05);
   }
 
   .home-category-carousel__slide img,
@@ -2128,10 +2156,10 @@ img {
     position: absolute;
     top: 0;
     left: 0;
-    height: 62%;
+    z-index: 1;
+    height: 100%;
     object-fit: contain;
     object-position: center top;
-    background-color: #14283a;
     transform: none;
   }
 
@@ -2144,11 +2172,13 @@ img {
   }
 
   .home-category-carousel__copy {
-    bottom: 1rem;
+    bottom: 2rem;
+    z-index: 3;
   }
 
   .home-category-carousel__pagination {
-    bottom: 0.5rem;
+    z-index: 4;
+    bottom: 0.8rem;
   }
 }
 

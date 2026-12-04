@@ -1330,6 +1330,11 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                         aria-label={`${index + 1} of ${categoryCarousel.length}: ${category.title}`}
                         tabIndex={index === activeCarouselIndex ? 0 : -1}
                       >
+                        <span
+                          className="home-category-carousel__backdrop"
+                          aria-hidden="true"
+                          style={index === activeCarouselIndex ? { backgroundImage: `url(${JSON.stringify(category.image)})` } : undefined}
+                        />
                         <img src={category.image} alt={`${category.title} eyewear collection`} loading={index === activeCarouselIndex ? 'eager' : 'lazy'} />
                         <span className="home-category-carousel__shade" aria-hidden="true" />
                         <span className="home-category-carousel__copy">

@@ -6,6 +6,7 @@ import Button from '../components/ui/Button';
 import SectionTitle from '../components/ui/SectionTitle';
 import { useAuth } from '../context/useAuth';
 import AdminLensCategoryPanel from '../components/admin/AdminLensCategoryPanel';
+import AdminLensOptionImageUpload from '../components/admin/AdminLensOptionImageUpload';
 import { AdminApiError, adminService, type AdminCustomer, type AdminDashboard, type AdminLensCategoryRequest, type AdminLensOptionRequest, type AdminOrder, type AdminOrderItem, type LensPreparationDetails } from '../services/adminService';
 import { returnService, type AdminReturn } from '../services/returnService';
 import type { LensCategory as ProductLensCategory, LensOption } from '../services/prescriptionService';
@@ -1353,6 +1354,7 @@ export function AdminLensManagementPage() {
   const [modalOption, setModalOption] = useState<LensOption | null | undefined>(undefined);
   const [draft, setDraft] = useState<LensOptionDraft>(() => blankLensOption('TYPE'));
   const [formError, setFormError] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const request = useCallback(async <T,>(operation: (token: string) => Promise<T>) => {
     if (!user) throw new Error('Your admin session has expired. Please sign in again.');
@@ -1432,6 +1434,7 @@ export function AdminLensManagementPage() {
     setDraft({ ...blankLensOption(nextCategory), parentCode,
       lensCategoryId: nextCategory === 'MODEL' ? parentType?.lensCategoryId ?? '' : lensCategoryId });
     setFormError('');
+    setUploadingImage(false);
     setModalOption(null);
   };
 
@@ -1452,8 +1455,13 @@ export function AdminLensManagementPage() {
       applicableTo: option.applicableTo ?? [],
     });
     setFormError('');
+    setUploadingImage(false);
     setModalOption(option);
   };
+
+  const uploadLensOptionImage = useCallback(async (file: File) => (
+    await request((token) => adminService.uploadCmsImage(token, file))
+  ).url, [request]);
 
   const saveOption = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1497,7 +1505,8 @@ export function AdminLensManagementPage() {
       benefits: draft.benefits.trim(),
       additionalCost: price,
       preparationDays,
-      imageUrl: draft.category === 'MODEL' ? draft.imageUrl.trim() || null : null,
+      imageUrl: draft.category === 'MODEL' || draft.category === 'COATING' || draft.category === 'MATERIAL'
+        ? draft.imageUrl.trim() || null : null,
       available: draft.available,
       displayOrder,
       lensCategoryId: draft.category === 'TYPE' || draft.category === 'MODEL' ? draft.lensCategoryId : null,
@@ -1764,9 +1773,9 @@ export function AdminLensManagementPage() {
         </div> : null}
       </section>
     </div>
-    {modalOption !== undefined ? <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setModalOption(undefined); }}>
+    {modalOption !== undefined ? <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving && !uploadingImage) setModalOption(undefined); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="lens-option-modal-title" className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-2xl sm:p-8">
-        <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--brand-green-dark)]">Lens catalogue</p><h2 id="lens-option-modal-title" className="mt-2 text-2xl font-semibold">{modalOption ? draft.category === 'MODEL' ? 'Edit child category' : 'Edit lens option' : draft.category === 'TYPE' ? 'Create lens type' : draft.category === 'MODEL' ? 'Create child category' : draft.category === 'COATING' ? 'Create coating' : 'Create lens material'}</h2></div><button type="button" aria-label="Close dialog" disabled={saving} onClick={() => setModalOption(undefined)} className="rounded-full p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-primary)]"><X className="h-5 w-5" /></button></div>
+        <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--brand-green-dark)]">Lens catalogue</p><h2 id="lens-option-modal-title" className="mt-2 text-2xl font-semibold">{modalOption ? draft.category === 'MODEL' ? 'Edit child category' : 'Edit lens option' : draft.category === 'TYPE' ? 'Create lens type' : draft.category === 'MODEL' ? 'Create child category' : draft.category === 'COATING' ? 'Create coating' : 'Create lens material'}</h2></div><button type="button" aria-label="Close dialog" disabled={saving || uploadingImage} onClick={() => setModalOption(undefined)} className="rounded-full p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-primary)]"><X className="h-5 w-5" /></button></div>
         <form className="mt-6 space-y-4" noValidate onSubmit={(event) => void saveOption(event)}>
           <div className="grid gap-4 sm:grid-cols-2">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--brand-green-dark)] sm:col-span-2">Identity and hierarchy</p>
@@ -1786,6 +1795,13 @@ export function AdminLensManagementPage() {
             <label className="text-sm font-medium">Preparation time in days (optional)<input type="number" min="1" max="365" step="1" value={draft.preparationDays} onChange={(event) => setDraft((current) => ({ ...current, preparationDays: event.target.value }))} className={fieldClass} /></label>
             {draft.category === 'MODEL' ? <label className="text-sm font-medium">Image URL (optional)<input maxLength={1000} value={draft.imageUrl} onChange={(event) => setDraft((current) => ({ ...current, imageUrl: event.target.value }))} className={fieldClass} /></label> : null}
           </div>
+          {draft.category === 'COATING' || draft.category === 'MATERIAL' ? <AdminLensOptionImageUpload
+            imageUrl={draft.imageUrl}
+            disabled={saving}
+            onChange={(imageUrl) => setDraft((current) => ({ ...current, imageUrl }))}
+            onUpload={uploadLensOptionImage}
+            onUploadingChange={setUploadingImage}
+          /> : null}
           {draft.category === 'COATING' || draft.category === 'MATERIAL' ? <fieldset className="rounded-xl border border-[var(--border-subtle)] p-4">
             <legend className="px-2 text-sm font-semibold">Applicable categories and lens types</legend>
             <div className="space-y-4">
@@ -1813,7 +1829,7 @@ export function AdminLensManagementPage() {
           <label className="block text-sm font-medium">Description<textarea required maxLength={1000} rows={3} value={draft.benefits} onChange={(event) => setDraft((current) => ({ ...current, benefits: event.target.value }))} className={fieldClass} /></label>
           <label className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 text-sm font-medium"><input type="checkbox" checked={draft.available} onChange={(event) => setDraft((current) => ({ ...current, available: event.target.checked }))} className="h-4 w-4 accent-[#7CBF00]" />Active for customer selection</label>
           {formError ? <p role="alert" className="rounded-xl border border-red-300/30 bg-red-400/10 p-3 text-sm text-red-200">{formError}</p> : null}
-          <div className="flex flex-wrap justify-end gap-3 pt-2"><Button type="button" variant="ghost" disabled={saving} onClick={() => setModalOption(undefined)}>Cancel</Button><Button type="submit" disabled={saving}>{saving ? 'Saving...' : modalOption ? 'Save changes' : 'Create option'}</Button></div>
+          <div className="flex flex-wrap justify-end gap-3 pt-2"><Button type="button" variant="ghost" disabled={saving || uploadingImage} onClick={() => setModalOption(undefined)}>Cancel</Button><Button type="submit" disabled={saving || uploadingImage}>{saving ? 'Saving...' : uploadingImage ? 'Uploading image...' : modalOption ? 'Save changes' : 'Create option'}</Button></div>
         </form>
       </section>
     </div> : null}

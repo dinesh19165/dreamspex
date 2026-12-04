@@ -172,9 +172,11 @@ export default function LensSelector({ options, selectedCodes, onChange, onRevie
             {applicableCoatings.map((option) => {
               const selected = selectedCodes.includes(option.code);
               const canSelect = option.additionalCost != null;
+              const imageUrl = option.imageUrl ? resolveCmsMediaUrl(option.imageUrl) ?? option.imageUrl : '';
               return <button key={option.code} type="button" aria-pressed={selected} disabled={!canSelect}
                 onClick={() => chooseOption(option)}
                 className={`rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
+                {imageUrl ? <img src={imageUrl} alt={option.name} className="mb-3 h-28 w-full rounded-lg object-cover" loading="lazy" /> : null}
                 <span className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-[var(--text-primary)]">{option.name}</span>{selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
                 {option.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{option.benefits}</span> : null}
                 <span className="mt-2 block text-xs font-semibold text-[var(--brand-green-dark)]">{option.additionalCost == null ? 'Price not configured' : option.additionalCost === 0 ? 'Included' : `+${formatINR(option.additionalCost)}`}</span>
@@ -191,9 +193,11 @@ export default function LensSelector({ options, selectedCodes, onChange, onRevie
             {applicableMaterials.map((option) => {
               const selected = selectedCodes.includes(option.code);
               const canSelect = option.additionalCost != null;
+              const imageUrl = option.imageUrl ? resolveCmsMediaUrl(option.imageUrl) ?? option.imageUrl : '';
               return <button key={option.code} type="button" aria-pressed={selected} disabled={!canSelect}
                 onClick={() => chooseOption(option)}
                 className={`rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}>
+                {imageUrl ? <img src={imageUrl} alt={option.name} className="mb-3 h-28 w-full rounded-lg object-cover" loading="lazy" /> : null}
                 <span className="flex items-start justify-between gap-2"><span className="text-sm font-semibold text-[var(--text-primary)]">{option.name}</span>{selected ? <Check className="h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" /> : null}</span>
                 {option.benefits ? <span className="mt-1 block text-xs leading-4 text-[var(--text-secondary)]">{option.benefits}</span> : null}
                 <span className="mt-2 block text-xs font-semibold text-[var(--brand-green-dark)]">{option.additionalCost == null ? 'Price not configured' : option.additionalCost === 0 ? 'Included' : `+${formatINR(option.additionalCost)}`}</span>

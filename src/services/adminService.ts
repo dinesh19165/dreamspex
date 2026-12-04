@@ -486,12 +486,13 @@ export const adminService = {
       body: JSON.stringify({ status, note: note || null }),
     }),
   lensOptions: (accessToken: string) =>
-    request<LensOption[]>(accessToken, '/api/v1/admin/prescriptions/lens-options'),
+    request<LensOption[]>(accessToken, '/api/v1/admin/prescriptions/lens-options')
+      .then((options) => options.map((option) => ({ ...option, imageUrl: resolveCmsMediaUrl(option.imageUrl) }))),
   createLensOption: (accessToken: string, option: AdminLensOptionRequest) =>
     request<LensOption>(accessToken, '/api/v1/admin/prescriptions/lens-options', {
       method: 'POST',
       body: JSON.stringify(option),
-    }),
+    }).then((saved) => ({ ...saved, imageUrl: resolveCmsMediaUrl(saved.imageUrl) })),
   lensCategories: (accessToken: string) =>
     request<import('./prescriptionService').LensCategory[]>(accessToken, '/api/v1/admin/prescriptions/lens-categories'),
   createLensCategory: (accessToken: string, category: AdminLensCategoryRequest) =>
@@ -510,7 +511,7 @@ export const adminService = {
     request<LensOption>(accessToken, `/api/v1/admin/prescriptions/lens-options/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(option),
-    }),
+    }).then((saved) => ({ ...saved, imageUrl: resolveCmsMediaUrl(saved.imageUrl) })),
   deleteLensOption: (accessToken: string, id: string) =>
     request<void>(accessToken, `/api/v1/admin/prescriptions/lens-options/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   cmsHomepage: async (accessToken: string) => {

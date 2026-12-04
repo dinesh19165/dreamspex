@@ -1342,14 +1342,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     </motion.div> : <p className="home-category-carousel__empty" role={catalogError || cmsError ? 'alert' : 'status'}>
                       {catalogLoading ? 'Loading eyewear categories...' : catalogError || cmsError ? 'Homepage categories could not be loaded.' : 'No category images are available right now.'}
                     </p>}
-                    {categoryCarousel.length > 1 ? <div className="home-category-carousel__arrows">
-                      <button type="button" aria-label="Previous category" aria-controls="home-category-carousel-slides" onClick={() => moveCategorySlide(-1)}>
-                        <ArrowLeft aria-hidden="true" />
-                      </button>
-                      <button type="button" aria-label="Next category" aria-controls="home-category-carousel-slides" onClick={() => moveCategorySlide(1)}>
-                        <ArrowRight aria-hidden="true" />
-                      </button>
-                    </div> : null}
                     {categoryCarousel.length > 1 ? <div className="home-category-carousel__pagination" role="group" aria-label="Choose eyewear category">
                       {categoryCarousel.map((category, index) => <button
                         key={category.slug}

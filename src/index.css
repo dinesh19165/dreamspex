@@ -1918,16 +1918,23 @@ img {
 }
 
 .home-category-carousel__eyebrow {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
   color: #c1e3d8;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  text-transform: uppercase;
 }
 
 .home-category-carousel__title {
-  margin-top: 0.72rem;
+  max-width: 12ch;
+  margin-top: 0.8rem;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(2.6rem, 5.2vw, 4.8rem);
+  font-size: clamp(3rem, 6vw, 5.25rem);
   font-weight: 500;
-  letter-spacing: -0.055em;
-  line-height: 0.98;
+  letter-spacing: -0.045em;
+  line-height: 0.96;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.32);
   text-wrap: balance;
 }
 
@@ -1935,8 +1942,9 @@ img {
   max-width: 26rem;
   margin-top: 0.9rem;
   color: rgba(255, 255, 255, 0.88);
-  font-size: 0.92rem;
+  font-size: 0.96rem;
   line-height: 1.6;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.38);
 }
 
 .home-category-carousel__shop-link {
@@ -1961,43 +1969,6 @@ img {
 
 .home-category-carousel__slide:hover .home-category-carousel__shop-link svg {
   transform: translateX(3px);
-}
-
-.home-category-carousel__arrows {
-  position: absolute;
-  z-index: 3;
-  top: 50%;
-  right: 1rem;
-  left: 1rem;
-  display: flex;
-  justify-content: space-between;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.home-category-carousel__arrows button {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  color: #24352b;
-  box-shadow: 0 5px 18px rgba(9, 24, 16, 0.15);
-  cursor: pointer;
-  pointer-events: auto;
-  transition: background-color 180ms ease, transform 180ms ease;
-}
-
-.home-category-carousel__arrows button:hover {
-  background: #fff;
-  transform: scale(1.06);
-}
-
-.home-category-carousel__arrows svg {
-  width: 1.1rem;
-  height: 1.1rem;
 }
 
 .home-category-carousel__pagination {
@@ -2101,7 +2072,8 @@ img {
   }
 
   .home-category-carousel__title {
-    font-size: clamp(2.4rem, 11vw, 3.7rem);
+    max-width: 11ch;
+    font-size: clamp(2.5rem, 10.5vw, 3.75rem);
   }
 
   .home-category-carousel__description {
@@ -2109,22 +2081,12 @@ img {
     font-size: 0.82rem;
   }
 
-  .home-category-carousel__arrows {
-    right: 0.75rem;
-    left: 0.75rem;
-  }
-
-  .home-category-carousel__arrows button {
-    width: 2.35rem;
-    height: 2.35rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .home-filter-chip,
   .home-category-carousel__slide img,
   .home-category-carousel__shop-link svg,
-  .home-category-carousel__arrows button,
   .home-category-carousel__pagination button {
     transition-duration: 0.01ms;
   }

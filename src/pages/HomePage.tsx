@@ -1046,18 +1046,18 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
       return category && image ? [{ name: card.title || category.name, slug: category.slug, image, copy: card.subtitle ?? card.description ?? category.description ?? 'Explore the collection' }] : [];
     })
     : cmsCategorySection?.categories.length
-      ? cmsCategorySection.categories.filter((category) => category.imageUrl && category.name).map((category) => ({ name: category.name, slug: category.slug, image: category.imageUrl as string, copy: 'Explore the collection' }))
+      ? cmsCategorySection.categories.filter((category) => category.imageUrl && category.name).map((category) => ({ name: category.name, slug: category.slug, image: category.imageUrl as string, copy: category.description ?? 'Explore the collection' }))
       : (catalog?.categories ?? []).filter((category) => category.imageUrl).map((category) => ({ name: category.name, slug: category.slug, image: resolveCmsMediaUrl(category.imageUrl) ?? category.imageUrl as string, copy: category.description ?? 'Explore the collection' }));
   const categoryCarousel = [
-    { token: 'sunglass', title: 'Sunglasses' },
-    { token: 'eyeglass', title: 'Eyeglasses' },
-    { token: 'lens', title: 'Contact Lenses' },
-  ].flatMap(({ token, title }) => {
+    { token: 'lens' },
+    { token: 'eyeglass' },
+    { token: 'sunglass' },
+  ].flatMap(({ token }) => {
     const category = collectionCategories.find((item) => {
       const catalogCategory = catalog?.categories.find((entry) => entry.slug === item.slug);
       return normalizedCategory(`${item.name} ${catalogCategory?.name ?? ''} ${item.slug}`).includes(token);
     });
-    return category ? [{ ...category, title }] : [];
+    return category ? [category] : [];
   });
   const activeCarouselIndex = categoryCarousel.length ? activeCategorySlide % categoryCarousel.length : 0;
   const materialsSectionHidden = cmsHidden(homepageSectionSlugs.materials, sections);
@@ -1327,14 +1327,14 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                         className="home-category-carousel__slide"
                         aria-hidden={index !== activeCarouselIndex}
                         aria-roledescription="slide"
-                        aria-label={`${index + 1} of ${categoryCarousel.length}: ${category.title}`}
+                        aria-label={`${index + 1} of ${categoryCarousel.length}: ${category.name}`}
                         tabIndex={index === activeCarouselIndex ? 0 : -1}
                       >
-                        <img src={category.image} alt={`${category.title} eyewear collection`} loading={index === activeCarouselIndex ? 'eager' : 'lazy'} />
+                        <img src={category.image} alt={`${category.name} eyewear collection`} loading={index === activeCarouselIndex ? 'eager' : 'lazy'} />
                         <span className="home-category-carousel__shade" aria-hidden="true" />
                         <span className="home-category-carousel__copy">
                           <span className="home-category-carousel__eyebrow">Dream Spex collections</span>
-                          <span className="home-category-carousel__title">{category.title}</span>
+                          <span className="home-category-carousel__title">{category.name}</span>
                           <span className="home-category-carousel__description">{category.copy}</span>
                           <span className="home-category-carousel__shop-link">Shop Now <ArrowRight aria-hidden="true" /></span>
                         </span>
@@ -1346,32 +1346,13 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                       {categoryCarousel.map((category, index) => <button
                         key={category.slug}
                         type="button"
-                        aria-label={`Show ${category.title}`}
+                        aria-label={`Show ${category.name}`}
                         aria-current={index === activeCarouselIndex ? 'true' : undefined}
                         onClick={() => setActiveCategorySlide(index)}
                       />)}
                     </div> : null}
                   </div>
                 </section>
-                <div className="home-category-mobile-list" aria-label="Browse eyewear categories">
-                  {categoryCarousel.length ? categoryCarousel.map((category) => <Link
-                    key={category.slug}
-                    to={`/shop?category=${encodeURIComponent(category.slug)}`}
-                    className="home-category-mobile-card"
-                  >
-                    <span className="home-category-mobile-card__image">
-                      <img src={category.image} alt={`${category.title} eyewear`} loading="lazy" />
-                    </span>
-                    <span className="home-category-mobile-card__copy">
-                      <span className="home-category-mobile-card__eyebrow">Dream Spex collections</span>
-                      <span className="home-category-mobile-card__title">{category.title}</span>
-                      <span className="home-category-mobile-card__description">{category.copy}</span>
-                      <span className="home-category-mobile-card__action">Shop Now <ArrowRight aria-hidden="true" /></span>
-                    </span>
-                  </Link>) : <p className="home-category-mobile-list__empty" role={catalogError || cmsError ? 'alert' : 'status'}>
-                    {catalogLoading ? 'Loading eyewear categories...' : catalogError || cmsError ? 'Homepage categories could not be loaded.' : 'No category images are available right now.'}
-                  </p>}
-                </div>
               </div>
             </div>
           </section>

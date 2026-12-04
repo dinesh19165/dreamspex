@@ -287,7 +287,45 @@ public class OrderService {
      return order.getFulfillmentStore() != null && order.getFulfillmentStore().isFranchiseManaged();
  }
  private BigDecimal membershipDiscount(User user,BigDecimal subtotal){return memberships.findFirstByUserIdAndStatusOrderByExpiresAtDesc(user.getId(),"ACTIVE").filter(membership->!membership.getStartsAt().isAfter(Instant.now())&&membership.getExpiresAt().isAfter(Instant.now())).map(Membership::getPlan).map(plan->plan.getDiscountPercentage()==null?BigDecimal.ZERO:subtotal.multiply(plan.getDiscountPercentage()).divide(BigDecimal.valueOf(100),2,java.math.RoundingMode.DOWN)).orElse(BigDecimal.ZERO);}
- private void validatePrescriptionConfiguration(CartItem item){Prescription prescription=item.getPrescription();List<String> codes=item.getSelectedLensCodes()==null||item.getSelectedLensCodes().isBlank()?List.of():Arrays.stream(item.getSelectedLensCodes().split(",")).map(String::trim).map(String::toUpperCase).distinct().sorted().toList();if(prescription==null){if(!codes.isEmpty()||item.getLensAdditionalPrice().signum()!=0)throw new ApiException(HttpStatus.CONFLICT,"INVALID_CART_LENS_CONFIGURATION","Cart lens configuration is invalid.");return;}if(!prescription.isCustomerConfirmed()||prescription.getUser()==null||!prescription.getUser().getId().equals(item.getCart().getUser().getId())||prescription.getProduct()==null||!prescription.getProduct().getId().equals(item.getVariant().getProduct().getId()))throw new ApiException(HttpStatus.CONFLICT,"PRESCRIPTION_CONFIGURATION_INVALID","Prescription is no longer valid for this frame.");List<String> saved=prescription.getSelectedLensCodes()==null||prescription.getSelectedLensCodes().isBlank()?List.of():Arrays.stream(prescription.getSelectedLensCodes().split(",")).map(String::trim).map(String::toUpperCase).distinct().sorted().toList();if(codes.isEmpty()||!codes.equals(saved))throw new ApiException(HttpStatus.CONFLICT,"LENS_SELECTION_MISMATCH","Prescription lens selection changed. Please update your cart.");List<LensOption> options=codes.stream().map(code->lensOptions.findByCode(code).filter(option->option.isAvailable()&&option.getAdditionalCost()!=null&&option.getAdditionalCost().signum()>=0).orElseThrow(()->new ApiException(HttpStatus.CONFLICT,"LENS_UNAVAILABLE","A selected lens option is no longer available."))).toList();if(options.stream().filter(option->"TYPE".equals(option.getCategory())).count()!=1)throw new ApiException(HttpStatus.CONFLICT,"INVALID_LENS_SELECTION","Choose exactly one available lens type.");BigDecimal currentCost=options.stream().map(LensOption::getAdditionalCost).reduce(BigDecimal.ZERO,BigDecimal::add);if(currentCost.compareTo(item.getLensAdditionalPrice())!=0)throw new ApiException(HttpStatus.CONFLICT,"LENS_PRICE_CHANGED","Lens pricing changed. Please select lenses again.");}
+ private void validatePrescriptionConfiguration(CartItem item){
+  Prescription prescription=item.getPrescription();
+  List<String> codes=item.getSelectedLensCodes()==null||item.getSelectedLensCodes().isBlank()?List.of():
+          Arrays.stream(item.getSelectedLensCodes().split(",")).map(String::trim).map(String::toUpperCase).distinct().sorted().toList();
+  if(prescription==null){
+   if(codes.isEmpty()){
+    if(item.getLensAdditionalPrice().signum()!=0)throw new ApiException(HttpStatus.CONFLICT,"INVALID_CART_LENS_CONFIGURATION","Cart lens configuration is invalid.");
+    return;
+   }
+   List<LensOption> zeroPowerOptions=availableLensOptions(codes);
+   validateLensCategoryAndModel(zeroPowerOptions);
+   validateLensPrice(item,zeroPowerOptions);
+   return;
+  }
+  if(!prescription.isCustomerConfirmed()||prescription.getUser()==null||!prescription.getUser().getId().equals(item.getCart().getUser().getId())||prescription.getProduct()==null||!prescription.getProduct().getId().equals(item.getVariant().getProduct().getId()))throw new ApiException(HttpStatus.CONFLICT,"PRESCRIPTION_CONFIGURATION_INVALID","Prescription is no longer valid for this frame.");
+  List<String> saved=prescription.getSelectedLensCodes()==null||prescription.getSelectedLensCodes().isBlank()?List.of():Arrays.stream(prescription.getSelectedLensCodes().split(",")).map(String::trim).map(String::toUpperCase).distinct().sorted().toList();
+  if(codes.isEmpty()||!codes.equals(saved))throw new ApiException(HttpStatus.CONFLICT,"LENS_SELECTION_MISMATCH","Prescription lens selection changed. Please update your cart.");
+  List<LensOption> options=availableLensOptions(codes);
+  validateLensCategoryAndModel(options);
+  validateLensPrice(item,options);
+ }
+ private List<LensOption> availableLensOptions(List<String> codes){
+  return codes.stream().map(code->lensOptions.findByCode(code)
+          .filter(option->option.isAvailable()&&option.getAdditionalCost()!=null&&option.getAdditionalCost().signum()>=0)
+          .filter(option->!"MODEL".equals(option.getCategory())
+                  || option.getParent()!=null&&"TYPE".equals(option.getParent().getCategory())&&option.getParent().isAvailable())
+          .orElseThrow(()->new ApiException(HttpStatus.CONFLICT,"LENS_UNAVAILABLE","A selected lens option is no longer available."))).toList();
+ }
+ private void validateLensCategoryAndModel(List<LensOption> options){
+  List<LensOption> categories=options.stream().filter(option->"TYPE".equals(option.getCategory())).toList();
+  List<LensOption> models=options.stream().filter(option->"MODEL".equals(option.getCategory())).toList();
+  if(categories.size()!=1||models.size()!=1||models.getFirst().getParent()==null
+          ||!models.getFirst().getParent().getId().equals(categories.getFirst().getId()))
+   throw new ApiException(HttpStatus.CONFLICT,"INVALID_LENS_SELECTION","Select one lens category and one model from that category.");
+ }
+ private void validateLensPrice(CartItem item,List<LensOption> options){
+  BigDecimal currentCost=options.stream().map(LensOption::getAdditionalCost).reduce(BigDecimal.ZERO,BigDecimal::add);
+  if(currentCost.compareTo(item.getLensAdditionalPrice())!=0)throw new ApiException(HttpStatus.CONFLICT,"LENS_PRICE_CHANGED","Lens pricing changed. Please select lenses again.");
+ }
  private String snapshot(Address a){try{Map<String,Object> value=new LinkedHashMap<>();value.put("recipientName",a.getRecipientName());value.put("phone",a.getPhone());value.put("line1",a.getLine1());value.put("line2",a.getLine2()==null?"":a.getLine2());value.put("city",a.getCity());value.put("state",a.getState());value.put("postalCode",a.getPostalCode());value.put("countryCode",a.getCountryCode());if(a.getLatitude()!=null&&a.getLongitude()!=null){value.put("latitude",a.getLatitude());value.put("longitude",a.getLongitude());}return mapper.writeValueAsString(value);}catch(JsonProcessingException e){throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,"ADDRESS_SNAPSHOT_ERROR","Address could not be saved.");}}
  private void addHistory(Order o,String status,String note,User user){OrderStatusHistory h=new OrderStatusHistory();h.setOrder(o);h.setStatus(status);h.setNote(note);h.setChangedBy(user);o.getHistory().add(h);}
  private ApiException notFound(){return new ApiException(HttpStatus.NOT_FOUND,"ORDER_NOT_FOUND","Order was not found.");}

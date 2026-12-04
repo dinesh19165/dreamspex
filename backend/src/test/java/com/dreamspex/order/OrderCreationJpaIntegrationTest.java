@@ -293,6 +293,8 @@ class OrderCreationJpaIntegrationTest {
         ProductVariant prescriptionVariant = createVariant(prescriptionProduct, "PRESCRIPTION-" + suffix, "120.00");
         ProductVariant ordinaryVariant = createVariant(ordinaryProduct, "ORDINARY-" + suffix, "0.00");
         LensOption type = createLensOption("SINGLE_VISION", "TYPE", "0.00");
+        LensOption model = createLensOption("SINGLE_VISION_STANDARD", "MODEL", "0.00");
+        model.setParent(type);
         LensOption coating = createLensOption("BLUE_LIGHT", "COATING", "150.00");
         LensOption material = createLensOption("STANDARD", "MATERIAL", "0.00");
         type.setName("Single Vision");
@@ -301,7 +303,7 @@ class OrderCreationJpaIntegrationTest {
         coating.setPreparationDays(2);
         material.setName("Standard");
         material.setPreparationDays(3);
-        lensOptions.saveAll(List.of(type, coating, material));
+        lensOptions.saveAll(List.of(type, model, coating, material));
 
         Prescription prescription = new Prescription();
         prescription.setUser(user);
@@ -319,13 +321,13 @@ class OrderCreationJpaIntegrationTest {
         prescription.setRightPd(new BigDecimal("31.00"));
         prescription.setLeftPd(new BigDecimal("32.00"));
         prescription.setCustomerConfirmed(true);
-        prescription.setSelectedLensCodes("SINGLE_VISION,BLUE_LIGHT,STANDARD");
+        prescription.setSelectedLensCodes("SINGLE_VISION,SINGLE_VISION_STANDARD,BLUE_LIGHT,STANDARD");
         prescription = prescriptions.save(prescription);
 
         Cart cart = new Cart();
         cart.setUser(user);
         cart = carts.save(cart);
-        CartItem prescriptionItem = cartItem(cart, prescriptionVariant, prescription, "SINGLE_VISION,BLUE_LIGHT,STANDARD",
+        CartItem prescriptionItem = cartItem(cart, prescriptionVariant, prescription, "SINGLE_VISION,SINGLE_VISION_STANDARD,BLUE_LIGHT,STANDARD",
                 "150.00", "1070.00");
         CartItem ordinaryItem = cartItem(cart, ordinaryVariant, null, null, "0.00", "800.00");
         cart.getItems().addAll(cartItems.saveAll(List.of(prescriptionItem, ordinaryItem)));
@@ -353,7 +355,7 @@ class OrderCreationJpaIntegrationTest {
         OrderItem savedPrescriptionItem = savedItems.stream()
                 .filter(item -> item.getPrescription() != null).findFirst().orElseThrow();
         assertEquals(prescription.getId(), savedPrescriptionItem.getPrescription().getId());
-        assertEquals("SINGLE_VISION,BLUE_LIGHT,STANDARD", savedPrescriptionItem.getSelectedLensCodes());
+        assertEquals("SINGLE_VISION,SINGLE_VISION_STANDARD,BLUE_LIGHT,STANDARD", savedPrescriptionItem.getSelectedLensCodes());
         assertEquals(new BigDecimal("150.00"), savedPrescriptionItem.getLensAdditionalPrice());
         assertEquals(new BigDecimal("1070.00"), savedPrescriptionItem.getUnitPrice());
         assertEquals(1, savedItems.stream().filter(item -> item.getPrescription() == null).count());
@@ -388,7 +390,7 @@ class OrderCreationJpaIntegrationTest {
         assertEquals("MANUAL", detailsItem.prescription().source());
         assertEquals(new BigDecimal("-2.25"), detailsItem.prescription().rightSph());
         assertEquals(new BigDecimal("32.00"), detailsItem.prescription().leftPd());
-        assertEquals(3, detailsItem.prescription().selectedLenses().size());
+        assertEquals(4, detailsItem.prescription().selectedLenses().size());
         assertEquals(5, detailsItem.prescription().preparationDays());
         assertTrue(detailsItem.prescription().files().isEmpty());
 
@@ -621,9 +623,11 @@ class OrderCreationJpaIntegrationTest {
         Product product = createProduct("UPLOADED-" + suffix);
         ProductVariant variant = createVariant(product, "UPLOADED-" + suffix, "0.00");
         LensOption type = createLensOption("SINGLE_VISION", "TYPE", "0.00");
+        LensOption model = createLensOption("SINGLE_VISION_STANDARD", "MODEL", "0.00");
+        model.setParent(type);
         type.setName("Single Vision");
         type.setPreparationDays(4);
-        lensOptions.save(type);
+        lensOptions.saveAll(List.of(type, model));
 
         Prescription prescription = new Prescription();
         prescription.setUser(user);
@@ -636,7 +640,7 @@ class OrderCreationJpaIntegrationTest {
         prescription.setPd(new BigDecimal("62.00"));
         prescription.setSource("UPLOAD");
         prescription.setCustomerConfirmed(true);
-        prescription.setSelectedLensCodes("SINGLE_VISION");
+        prescription.setSelectedLensCodes("SINGLE_VISION,SINGLE_VISION_STANDARD");
         prescription = prescriptions.save(prescription);
 
         byte[] pdf = "%PDF-1.4\nDream Spex test prescription\n%%EOF".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
@@ -656,7 +660,8 @@ class OrderCreationJpaIntegrationTest {
         Cart cart = new Cart();
         cart.setUser(user);
         cart = carts.save(cart);
-        cart.getItems().add(cartItems.save(cartItem(cart, variant, prescription, "SINGLE_VISION", "0.00", "800.00")));
+        cart.getItems().add(cartItems.save(cartItem(cart, variant, prescription,
+                "SINGLE_VISION,SINGLE_VISION_STANDARD", "0.00", "800.00")));
         mockMvc.perform(post("/api/v1/orders")
                         .with(authentication(new UsernamePasswordAuthenticationToken(user.getId(), null,
                                 List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")))))

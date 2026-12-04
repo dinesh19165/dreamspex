@@ -29,16 +29,20 @@ class UserRepositoryPromotionalSmsEligibilityTest {
         roles.save(customerRole);
 
         saveCustomer(customerRole, "eligible@example.com", "+919876543210", "ACTIVE", true, true);
+        saveCustomer(customerRole, "formatted-phone@example.com", "+91 98765-43210", "ACTIVE", true, true);
+        saveCustomer(customerRole, "local-phone@example.com", "9876543214", "ACTIVE", true, true);
         saveCustomer(customerRole, "opted-out@example.com", "+919876543211", "ACTIVE", true, false);
         saveCustomer(customerRole, "unverified@example.com", "+919876543212", "ACTIVE", false, true);
         saveCustomer(customerRole, "suspended@example.com", "+919876543213", "SUSPENDED", true, true);
     }
 
     @Test
-    void selectsOnlyActiveCustomersWithVerifiedNumbersAndSmsConsent() {
-        List<User> eligible = users.findEligiblePromotionalSmsCustomers(null, null, null, PageRequest.of(0, 25));
+    void selectsActiveConsentedCandidatesBeforePhoneNormalization() {
+        List<User> eligible = users.findPromotionalSmsAudienceCandidates(null, null, null, PageRequest.of(0, 25));
 
-        assertEquals(List.of("eligible@example.com"), eligible.stream().map(User::getEmail).toList());
+        assertEquals(List.of("eligible@example.com", "formatted-phone@example.com", "local-phone@example.com",
+                        "unverified@example.com"),
+                eligible.stream().map(User::getEmail).sorted().toList());
     }
 
     private void saveCustomer(Role role, String email, String phone, String status,

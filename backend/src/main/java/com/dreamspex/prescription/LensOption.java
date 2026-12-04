@@ -3,11 +3,17 @@ package com.dreamspex.prescription;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.CascadeType;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -22,6 +28,15 @@ public class LensOption {
     @Column(name = "preparation_days") private Integer preparationDays;
     @Column(nullable = false) private boolean available;
     @Column(name = "display_order", nullable = false) private int displayOrder;
+    @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    private LensOption parent;
+    @Column(name = "image_url", length = 1000) private String imageUrl;
+    @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @JoinColumn(name = "lens_category_id")
+    private LensCategory lensCategory;
+    @OneToMany(mappedBy = "option", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<LensOptionApplicability> applicability = new ArrayList<>();
     @Column(name = "created_at", nullable = false) private Instant createdAt = Instant.now();
     @Column(name = "updated_at", nullable = false) private Instant updatedAt = Instant.now();
 
@@ -34,6 +49,10 @@ public class LensOption {
     public Integer getPreparationDays() { return preparationDays; } public void setPreparationDays(Integer value) { preparationDays = value; }
     public boolean isAvailable() { return available; } public void setAvailable(boolean value) { available = value; }
     public int getDisplayOrder() { return displayOrder; } public void setDisplayOrder(int value) { displayOrder = value; }
+    public LensOption getParent() { return parent; } public void setParent(LensOption value) { parent = value; }
+    public String getImageUrl() { return imageUrl; } public void setImageUrl(String value) { imageUrl = value; }
+    public LensCategory getLensCategory() { return lensCategory; } public void setLensCategory(LensCategory value) { lensCategory = value; }
+    public List<LensOptionApplicability> getApplicability() { return applicability; }
 
     @PreUpdate
     void updateTimestamp() { updatedAt = Instant.now(); }

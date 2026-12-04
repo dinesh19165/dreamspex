@@ -66,21 +66,25 @@ public class ShoppingService {
                 .filter(item -> "PUBLISHED".equals(item.getProduct().getStatus()))
                 .orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"VARIANT_NOT_FOUND","Variant was not found."));
         CartItem item=items.findByCartIdAndVariantId(cart.getId(),variant.getId()).orElse(null);
-        if (item != null) {
+        if (item != null && !request.replaceExisting()) {
             ensureConfigurationMatches(item, request);
         } else {
-            item = new CartItem();
-            item.setCart(cart);
-            item.setVariant(variant);
+            if (item == null) {
+                item = new CartItem();
+                item.setCart(cart);
+                item.setVariant(variant);
+            }
+            item.setPrescription(null);
+            item.setSelectedLensCodes(null);
             item.setLensAdditionalPrice(BigDecimal.ZERO);
             item.setUnitPriceSnapshot(variant.getProduct().getBasePrice().add(variant.getAdditionalPrice()));
         }
         if (request.prescriptionId()!=null) {
             configure(item,user,variant,request.prescriptionId(),request.selectedLensCodes());
         } else if (request.selectedLensCodes()!=null && !request.selectedLensCodes().isEmpty()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"PRESCRIPTION_REQUIRED","Prescription data is required for a lens selection.");
+            configureZeroPower(item,request.selectedLensCodes());
         }
-        int quantity=item.getQuantity()+request.quantity();
+        int quantity=request.replaceExisting()?request.quantity():item.getQuantity()+request.quantity();
         if (request.franchiseId() != null && !request.franchiseId().isBlank()) {
             if (franchiseService == null) throw new IllegalStateException("Franchise inventory is unavailable.");
             franchiseService.validateStorefrontCartItem(request.franchiseId(), variant.getId(), quantity);
@@ -153,22 +157,94 @@ public class ShoppingService {
                 .orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"PRESCRIPTION_NOT_FOUND","Confirmed prescription was not found."));
         if (prescription.getProduct()==null || !prescription.getProduct().getId().equals(variant.getProduct().getId()))
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"PRESCRIPTION_PRODUCT_MISMATCH","Prescription is not linked to this product.");
+        if (prescription.getLensCategory() == null || !prescription.getLensCategory().isActive()
+                || !prescription.getLensCategory().isRequiresPrescription()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"PRESCRIPTION_CATEGORY_INVALID",
+                    "The selected lens category does not require prescription details.");
+        }
         List<String> normalized=codes==null?List.of():codes.stream().map(code->code.toUpperCase(Locale.ROOT)).distinct().toList();
         List<String> savedCodes=prescription.getSelectedLensCodes()==null || prescription.getSelectedLensCodes().isBlank()
                 ? List.of() : Arrays.asList(prescription.getSelectedLensCodes().split(","));
         if (!savedCodes.containsAll(normalized) || normalized.size()!=savedCodes.size() || normalized.isEmpty())
             throw new ApiException(HttpStatus.CONFLICT,"LENS_SELECTION_MISMATCH","Select available lenses for this prescription before adding to cart.");
         List<LensOption> selected=normalized.stream().map(code->lensOptions.findByCode(code)
-                .filter(option->option.isAvailable() && option.getAdditionalCost()!=null
-                        && option.getAdditionalCost().signum()>=0)
+                .filter(this::isCustomerAvailable)
                 .orElseThrow(()->new ApiException(HttpStatus.CONFLICT,"LENS_UNAVAILABLE","One or more selected lens options are unavailable."))).toList();
-        if (selected.stream().filter(option->"TYPE".equals(option.getCategory())).count()!=1)
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_LENS_SELECTION","Select exactly one lens type.");
+        validateCategoryAndModel(selected);
+        LensOption type = selected.stream().filter(option -> "TYPE".equals(option.getCategory())).findFirst().orElseThrow();
+        if (type.getLensCategory() == null || !type.getLensCategory().getId().equals(prescription.getLensCategory().getId())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"LENS_CATEGORY_MISMATCH",
+                    "The selected lens type does not belong to this prescription category.");
+        }
+        validateApplicability(selected, type);
         BigDecimal additional=selected.stream().map(LensOption::getAdditionalCost).reduce(BigDecimal.ZERO,BigDecimal::add);
         item.setPrescription(prescription);
         item.setSelectedLensCodes(String.join(",",normalized));
         item.setLensAdditionalPrice(additional);
         item.setUnitPriceSnapshot(variant.getProduct().getBasePrice().add(variant.getAdditionalPrice()).add(additional));
+    }
+
+    private void configureZeroPower(CartItem item, List<String> codes) {
+        List<String> normalized=codes.stream().map(code->code.toUpperCase(Locale.ROOT)).distinct().toList();
+        if (normalized.size()!=codes.size()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_LENS_SELECTION","Lens options must not be repeated.");
+        }
+        List<LensOption> selected=normalized.stream().map(code->lensOptions.findByCode(code)
+                .filter(this::isCustomerAvailable)
+                .orElseThrow(()->new ApiException(HttpStatus.CONFLICT,"LENS_UNAVAILABLE","One or more selected lens options are unavailable."))).toList();
+        validateCategoryAndModel(selected);
+        LensOption type = selected.stream().filter(option -> "TYPE".equals(option.getCategory())).findFirst().orElseThrow();
+        if (type.getLensCategory() == null || !type.getLensCategory().isActive()
+                || type.getLensCategory().isRequiresPrescription()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"PRESCRIPTION_CATEGORY_REQUIRED",
+                    "Prescription categories require a confirmed prescription.");
+        }
+        validateApplicability(selected, type);
+        BigDecimal additional=selected.stream().map(LensOption::getAdditionalCost).reduce(BigDecimal.ZERO,BigDecimal::add);
+        item.setPrescription(null);
+        item.setSelectedLensCodes(String.join(",",normalized));
+        item.setLensAdditionalPrice(additional);
+        item.setUnitPriceSnapshot(item.getVariant().getProduct().getBasePrice()
+                .add(item.getVariant().getAdditionalPrice()).add(additional));
+    }
+
+    private boolean isCustomerAvailable(LensOption option) {
+        if (!option.isAvailable() || option.getAdditionalCost() == null || option.getAdditionalCost().signum() < 0) return false;
+        if (!"MODEL".equals(option.getCategory())) return true;
+        return option.getParent() != null && "TYPE".equals(option.getParent().getCategory())
+                && option.getParent().isAvailable();
+    }
+
+    private void validateCategoryAndModel(List<LensOption> selected) {
+        List<LensOption> categories=selected.stream().filter(option->"TYPE".equals(option.getCategory())).toList();
+        List<LensOption> models=selected.stream().filter(option->"MODEL".equals(option.getCategory())).toList();
+        if (categories.size()!=1 || models.size()>1 || !models.isEmpty()
+                && (models.getFirst().getParent()==null
+                || !models.getFirst().getParent().getId().equals(categories.getFirst().getId()))) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_LENS_SELECTION",
+                    "Select one lens type and no more than one child category belonging to that type.");
+        }
+        LensOption selectedType=categories.getFirst();
+        boolean hasActiveChildCategories=lensOptions.findAllByOrderByCategoryAscDisplayOrderAscNameAsc().stream()
+                .anyMatch(option->"MODEL".equals(option.getCategory())
+                        && selectedType.getId().equals(option.getParent()==null?null:option.getParent().getId())
+                        && isCustomerAvailable(option));
+        if (hasActiveChildCategories && models.isEmpty()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"LENS_CHILD_CATEGORY_REQUIRED",
+                    "Select a child category for the chosen lens type.");
+        }
+    }
+
+    private void validateApplicability(List<LensOption> selected, LensOption type) {
+        for (LensOption option : selected) {
+            if (!"COATING".equals(option.getCategory()) && !"MATERIAL".equals(option.getCategory())) continue;
+            boolean applies = option.getApplicability().stream().anyMatch(mapping ->
+                    type.getLensCategory() != null
+                            && type.getLensCategory().getId().equals(mapping.getLensCategory().getId())
+                            && (mapping.getLensType() == null || mapping.getLensType().getId().equals(type.getId())));
+            if (!applies) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"LENS_OPTION_NOT_APPLICABLE",
+                    "A selected coating or material is not configured for this lens category and type.");
+        }
     }
 
     private void ensureConfigurationMatches(CartItem item, CartItemRequest request) {
@@ -206,11 +282,23 @@ public class ShoppingService {
             int availableQuantity = franchiseId == null || franchiseId.isBlank() || franchiseService == null
                     ? item.getVariant().getAvailableQuantity()
                     : franchiseService.storefrontAvailableQuantity(franchiseId, item.getVariant().getId());
+            Prescription prescription=item.getPrescription();
+            CartPrescriptionDetails prescriptionDetails=prescription==null?null:new CartPrescriptionDetails(
+                    prescription.getPatientName(),prescription.getRightSph(),prescription.getRightCyl(),
+                    prescription.getRightAxis(),prescription.getRightAdd(),prescription.getLeftSph(),
+                    prescription.getLeftCyl(),prescription.getLeftAxis(),prescription.getLeftAdd(),
+                    prescription.getPd(),prescription.getRightPd(),prescription.getLeftPd());
+            List<CartLensOption> selectedLenses=codes.stream().map(code->lensOptions.findByCode(code)
+                    .map(option->new CartLensOption(option.getCode(),option.getName(),option.getCategory(),option.getAdditionalCost(),
+                            option.getLensCategory() == null ? null : option.getLensCategory().getName(),
+                            option.getPreparationDays()))
+                    .orElseGet(()->new CartLensOption(code,code.replace('_',' '),null,null,null,null))).toList();
             return new CartItemResponse(item.getId(),item.getVariant().getId(),item.getVariant().getProduct().getId(),
                     item.getVariant().getProduct().getName(),imageUrl,item.getVariant().getSku(),item.getQuantity(),
                     item.getUnitPriceSnapshot(),item.getUnitPriceSnapshot().multiply(BigDecimal.valueOf(item.getQuantity())),
                     availableQuantity,item.getPrescription()==null?null:item.getPrescription().getId(),
-                    codes,item.getLensAdditionalPrice());
+                    codes,item.getLensAdditionalPrice(),item.getVariant().getColor(),item.getVariant().getSize(),
+                    prescriptionDetails,selectedLenses);
         }).toList();
         return new CartResponse(cart.getId(),values,values.stream().map(CartItemResponse::lineTotal).reduce(BigDecimal.ZERO,BigDecimal::add));
     }

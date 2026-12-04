@@ -121,7 +121,7 @@ class CustomerSmsNotificationServiceTest {
 
     @Test
     void mockProviderNeverNeedsCredentialsOrTemplateId() {
-        String messageId = new MockSmsGateway().send("+919876543210", null, Map.of("VAR1", "DS-1"));
+        String messageId = new MockSmsGateway().send("+919876543210", null, Map.of("VAR1", "DS-1")).requestId();
 
         assertTrue(messageId.startsWith("mock-"));
     }

@@ -30,8 +30,11 @@ public class CustomerSmsDispatcher {
             return;
         }
         try {
-            String messageId = gateway.send(delivery.phoneNumber(), delivery.templateId(), delivery.variables());
-            notifications.markSent(id, messageId);
+            SmsSubmission submission = gateway.send(
+                    delivery.phoneNumber(), delivery.templateId(), delivery.variables());
+            String providerMessageId = submission.requestId() == null
+                    ? submission.messageId() : submission.requestId();
+            notifications.markSent(id, providerMessageId);
         } catch (SmsProviderException exception) {
             log.warn("SMS delivery failed for notification {} (attempt {}): {}",
                     id, delivery.attempts(), exception.getMessage());

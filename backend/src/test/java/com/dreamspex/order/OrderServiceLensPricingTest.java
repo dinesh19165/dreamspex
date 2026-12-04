@@ -71,6 +71,7 @@ class OrderServiceLensPricingTest {
     private ProductVariant variant;
     private CartItem item;
     private LensOption option;
+    private LensOption model;
     private OrderService service;
 
     @BeforeEach
@@ -85,14 +86,14 @@ class OrderServiceLensPricingTest {
         prescription.setUser(user);
         prescription.setProduct(product);
         prescription.setCustomerConfirmed(true);
-        prescription.setSelectedLensCodes("SINGLE_VISION");
+        prescription.setSelectedLensCodes("SINGLE_VISION,SINGLE_VISION_MODEL");
         cart = new Cart();
         cart.setUser(user);
         item = new CartItem();
         item.setCart(cart);
         item.setVariant(variant);
         item.setPrescription(prescription);
-        item.setSelectedLensCodes("SINGLE_VISION");
+        item.setSelectedLensCodes("SINGLE_VISION,SINGLE_VISION_MODEL");
         item.setLensAdditionalPrice(new BigDecimal("100.00"));
         item.setUnitPriceSnapshot(new BigDecimal("1100.00"));
         item.setQuantity(1);
@@ -101,7 +102,13 @@ class OrderServiceLensPricingTest {
         option.setCode("SINGLE_VISION");
         option.setCategory("TYPE");
         option.setAvailable(true);
-        option.setAdditionalCost(new BigDecimal("100.00"));
+        option.setAdditionalCost(BigDecimal.ZERO);
+        model = new LensOption();
+        model.setCode("SINGLE_VISION_MODEL");
+        model.setCategory("MODEL");
+        model.setParent(option);
+        model.setAvailable(true);
+        model.setAdditionalCost(new BigDecimal("100.00"));
 
         when(current.require(any())).thenReturn(user);
         Address address = new Address();
@@ -111,6 +118,7 @@ class OrderServiceLensPricingTest {
         when(carts.findByUserIdAndStatus(user.getId(), "ACTIVE")).thenReturn(Optional.of(cart));
         when(variants.findByIdAndStatus(variant.getId(), "ACTIVE")).thenReturn(Optional.of(variant));
         when(lensOptions.findByCode("SINGLE_VISION")).thenReturn(Optional.of(option));
+        when(lensOptions.findByCode("SINGLE_VISION_MODEL")).thenReturn(Optional.of(model));
         lenient().when(deliveryAvailability.evaluate(any(), any())).thenReturn(new DeliveryAvailabilityService.Evaluation(
                 false, "LOCATION_REQUIRED", null, null, null,
                 "Select a valid delivery location on the map to check availability."));
@@ -249,6 +257,18 @@ class OrderServiceLensPricingTest {
 
         var quote = service.quote(new UsernamePasswordAuthenticationToken("customer", null),
                 new CheckoutRequest("address", null));
+
+        assertEquals(new BigDecimal("1100.00"), quote.subtotal());
+        assertEquals(new BigDecimal("1199.00"), quote.total());
+    }
+
+    @Test
+    void checkoutAcceptsZeroPowerSingleVisionWithoutPrescriptionDetails() {
+        item.setPrescription(null);
+        item.setSelectedLensCodes("SINGLE_VISION,SINGLE_VISION_MODEL");
+        availableDelivery(store("Telangana"));
+
+        var quote = service.quote(auth(), new CheckoutRequest("address", null));
 
         assertEquals(new BigDecimal("1100.00"), quote.subtotal());
         assertEquals(new BigDecimal("1199.00"), quote.total());

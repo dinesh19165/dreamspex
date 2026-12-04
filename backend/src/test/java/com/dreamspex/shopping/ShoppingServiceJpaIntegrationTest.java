@@ -8,6 +8,9 @@ import com.dreamspex.catalog.repository.ProductVariantRepository;
 import com.dreamspex.shopping.entity.Cart;
 import com.dreamspex.prescription.LensOption;
 import com.dreamspex.prescription.LensOptionRepository;
+import com.dreamspex.prescription.LensCategory;
+import com.dreamspex.prescription.LensCategoryRepository;
+import com.dreamspex.prescription.LensOptionApplicability;
 import com.dreamspex.prescription.Prescription;
 import com.dreamspex.prescription.PrescriptionRepository;
 import org.junit.jupiter.api.Test;
@@ -43,6 +46,7 @@ class ShoppingServiceJpaIntegrationTest {
     @Autowired ProductVariantRepository variants;
     @Autowired PrescriptionRepository prescriptions;
     @Autowired LensOptionRepository lensOptions;
+    @Autowired LensCategoryRepository lensCategories;
 
     @Test
     void postCartItemsPersistsPrescriptionAndCurrentLensPrice() throws Exception {
@@ -73,17 +77,33 @@ class ShoppingServiceJpaIntegrationTest {
         variant.setStatus("ACTIVE");
         variant = variants.save(variant);
 
+        LensCategory lensCategory = new LensCategory();
+        lensCategory.setName("Cart prescription " + suffix);
+        lensCategory.setDescription("Integration test prescription category");
+        lensCategory.setActive(true);
+        lensCategory.setRequiresPrescription(true);
+        lensCategory = lensCategories.save(lensCategory);
+
         Prescription prescription = new Prescription();
         prescription.setUser(user);
         prescription.setProduct(product);
+        prescription.setLensCategory(lensCategory);
         prescription.setPatientName("Cart Test");
         prescription.setCustomerConfirmed(true);
-        prescription.setSelectedLensCodes("SINGLE_VISION,BLUE_LIGHT");
+        prescription.setSelectedLensCodes("SINGLE_VISION,SINGLE_VISION_STANDARD,BLUE_LIGHT");
         prescription = prescriptions.save(prescription);
 
         LensOption lensType = lensOption("SINGLE_VISION", "TYPE", BigDecimal.ZERO);
+        lensType.setLensCategory(lensCategory);
+        LensOption lensModel = lensOption("SINGLE_VISION_STANDARD", "MODEL", BigDecimal.ZERO);
+        lensModel.setParent(lensType);
         LensOption coating = lensOption("BLUE_LIGHT", "COATING", new BigDecimal("125.00"));
-        lensOptions.saveAll(List.of(lensType, coating));
+        LensOptionApplicability applicability = new LensOptionApplicability();
+        applicability.setOption(coating);
+        applicability.setLensCategory(lensCategory);
+        applicability.setLensType(lensType);
+        coating.getApplicability().add(applicability);
+        lensOptions.saveAll(List.of(lensType, lensModel, coating));
 
         mockMvc.perform(post("/api/v1/cart/items")
                         .with(authentication(new UsernamePasswordAuthenticationToken(user.getId(), null,
@@ -94,13 +114,13 @@ class ShoppingServiceJpaIntegrationTest {
                                   "variantId": "%s",
                                   "quantity": 1,
                                   "prescriptionId": "%s",
-                                  "selectedLensCodes": ["SINGLE_VISION", "BLUE_LIGHT"]
+                                  "selectedLensCodes": ["SINGLE_VISION", "SINGLE_VISION_STANDARD", "BLUE_LIGHT"]
                                 }
                                 """.formatted(variant.getId(), prescription.getId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(1)))
                 .andExpect(jsonPath("$.items[0].prescriptionId").value(prescription.getId()))
-                .andExpect(jsonPath("$.items[0].selectedLensCodes", contains("SINGLE_VISION", "BLUE_LIGHT")))
+                .andExpect(jsonPath("$.items[0].selectedLensCodes", contains("SINGLE_VISION", "SINGLE_VISION_STANDARD", "BLUE_LIGHT")))
                 .andExpect(jsonPath("$.items[0].lensAdditionalPrice").value(125.0))
                 .andExpect(jsonPath("$.items[0].unitPrice").value(1175.0));
     }

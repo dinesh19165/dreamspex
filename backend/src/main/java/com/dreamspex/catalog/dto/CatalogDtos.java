@@ -50,16 +50,27 @@ public final class CatalogDtos {
                                        List<String> badges) {}
     public record CartItemRequest(@NotBlank String variantId, @Min(1) @Max(99) int quantity,
                                   String prescriptionId, List<@NotBlank @Pattern(regexp="[A-Z0-9_]{2,64}") String> selectedLensCodes,
-                                  @Size(max=255) String franchiseId) {
+                                  @Size(max=255) String franchiseId, boolean replaceExisting) {
         public CartItemRequest(String variantId, int quantity, String prescriptionId,
                                List<String> selectedLensCodes) {
-            this(variantId, quantity, prescriptionId, selectedLensCodes, null);
+            this(variantId, quantity, prescriptionId, selectedLensCodes, null, false);
+        }
+        public CartItemRequest(String variantId, int quantity, String prescriptionId,
+                               List<String> selectedLensCodes, String franchiseId) {
+            this(variantId, quantity, prescriptionId, selectedLensCodes, franchiseId, false);
         }
     }
+    public record CartLensOption(String code, String name, String category, BigDecimal additionalCost,
+                                 String lensCategoryName, Integer preparationDays) {}
+    public record CartPrescriptionDetails(String patientName, BigDecimal rightSph, BigDecimal rightCyl,
+                                          Integer rightAxis, BigDecimal rightAdd, BigDecimal leftSph,
+                                          BigDecimal leftCyl, Integer leftAxis, BigDecimal leftAdd,
+                                          BigDecimal pd, BigDecimal rightPd, BigDecimal leftPd) {}
     public record CartItemResponse(String id, String variantId, String productId, String productName,
                                    String imageUrl, String sku, int quantity, BigDecimal unitPrice, BigDecimal lineTotal,
                                    int availableQuantity, String prescriptionId, List<String> selectedLensCodes,
-                                   BigDecimal lensAdditionalPrice) {}
+                                   BigDecimal lensAdditionalPrice, String variantColor, String variantSize,
+                                   CartPrescriptionDetails prescriptionDetails, List<CartLensOption> selectedLenses) {}
     public record CartResponse(String id, List<CartItemResponse> items, BigDecimal subtotal) {}
     public record WishlistRequest(@NotBlank String variantId) {}
     public record WishlistResponse(String id, String variantId, String productId, String productName,

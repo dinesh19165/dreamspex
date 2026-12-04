@@ -10,10 +10,14 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import java.time.Duration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Configuration
 @EnableScheduling
 public class SmsConfiguration {
+    private static final Logger log = LoggerFactory.getLogger(SmsConfiguration.class);
+
     @Bean(name = "smsTaskScheduler")
     ThreadPoolTaskScheduler smsTaskScheduler() {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
@@ -39,15 +43,25 @@ public class SmsConfiguration {
 
     @Bean
     SmsGateway smsGateway(RestClient.Builder builder, SmsProperties properties, Environment environment) {
-        boolean localProfile = java.util.Arrays.stream(environment.getActiveProfiles())
+        boolean mockAllowed = java.util.Arrays.stream(environment.getActiveProfiles())
                 .anyMatch(profile -> java.util.Set.of("local", "dev", "test")
                         .contains(profile.toLowerCase(java.util.Locale.ROOT)));
-        if (localProfile) return new MockSmsGateway();
-        return switch (properties.getProvider().toLowerCase(java.util.Locale.ROOT)) {
-            case "mock" -> new MockSmsGateway();
-            case "msg91" -> new Msg91SmsGateway(builder.requestFactory(msg91RequestFactory()), properties);
-            default -> throw new IllegalStateException("Unsupported SMS provider configured.");
-        };
+        String provider = properties.getProvider();
+        if ("msg91".equalsIgnoreCase(provider)) {
+            log.info("SMS gateway selected provider=MSG91");
+            return new Msg91SmsGateway(builder.requestFactory(msg91RequestFactory()), properties);
+        }
+        if ("mock".equalsIgnoreCase(provider) && mockAllowed) {
+            log.info("SMS gateway selected provider=MOCK activeProfiles={}",
+                    String.join(",", environment.getActiveProfiles()));
+            return new MockSmsGateway();
+        }
+        if ("mock".equalsIgnoreCase(provider)) {
+            throw new IllegalStateException(
+                    "DREAMSPEX_SMS_PROVIDER=mock is allowed only with local, dev, or test profiles.");
+        }
+        throw new IllegalStateException(
+                "Set DREAMSPEX_SMS_PROVIDER=msg91, or set it to mock only with local, dev, or test profiles.");
     }
 
     @Bean

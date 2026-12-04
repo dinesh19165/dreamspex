@@ -10,4 +10,7 @@ public interface LensOptionRepository extends JpaRepository<LensOption, String> 
     List<LensOption> findAllByOrderByCategoryAscDisplayOrderAscNameAsc();
     List<LensOption> findByAvailableTrueAndAdditionalCostGreaterThanEqualOrderByCategoryAscDisplayOrderAscNameAsc(BigDecimal minimumPrice);
     Optional<LensOption> findByCode(String code);
+    List<LensOption> findAllByLensCategory_IdAndNameIgnoreCase(String lensCategoryId, String name);
+    List<LensOption> findAllByParent_IdAndNameIgnoreCase(String parentId, String name);
+    boolean existsByLensCategoryId(String lensCategoryId);
 }

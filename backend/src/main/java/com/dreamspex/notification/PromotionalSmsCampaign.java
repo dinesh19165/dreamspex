@@ -26,6 +26,9 @@ public class PromotionalSmsCampaign {
     @Column(nullable = false, length = 4000)
     private String content;
 
+    @Column(name = "template_id", length = 120)
+    private String templateId;
+
     @Column(nullable = false, length = 24)
     private String channel = "PROMOTIONAL_SMS";
 
@@ -66,6 +69,8 @@ public class PromotionalSmsCampaign {
     public void setTitle(String title) { this.title = title; }
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
+    public String getTemplateId() { return templateId; }
+    public void setTemplateId(String templateId) { this.templateId = templateId; }
     public String getChannel() { return channel; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

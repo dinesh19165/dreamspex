@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, MessageSquareText, RefreshCw, RotateCcw, Send } from 'lucide-react';
 import Button from '../components/ui/Button';
@@ -29,7 +29,7 @@ function smsLength(message: string) {
 }
 
 function renderPreview(body: string, offerCode: string) {
-  return body.replaceAll('{{name}}', 'Customer').replaceAll('{{offerCode}}', offerCode || 'OFFER');
+  return body.replaceAll('{{name}}', 'Customer').replaceAll('{{offerCode}}', offerCode);
 }
 
 function dateTime(value: string) {
@@ -40,7 +40,8 @@ export default function AdminPromotionalSmsPage() {
   const location = useLocation();
   const selection = (location.state as RouteState | null)?.selection ?? {};
   const { user, refreshAccessToken } = useAuth();
-  const [template, setTemplate] = useState<PromotionalSmsTemplate | null>(null);
+  const [templates, setTemplates] = useState<PromotionalSmsTemplate[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [campaignName, setCampaignName] = useState('');
   const [offerCode, setOfferCode] = useState('');
   const [preview, setPreview] = useState<PromotionalSmsPreview | null>(null);
@@ -51,7 +52,11 @@ export default function AdminPromotionalSmsPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const submissionInFlight = useRef(false);
+  const idempotencyKey = useRef<string | null>(null);
   const campaignId = detail?.campaign.id ?? null;
+  const template = templates.find((item) => item.id === selectedTemplateId) ?? null;
+  const availableTemplates = templates.filter((item) => item.configured && item.id);
 
   const token = useCallback(async () => {
     const value = user?.accessToken ?? await refreshAccessToken();
@@ -85,7 +90,10 @@ export default function AdminPromotionalSmsPage() {
         promotionalSmsService.template(await token()),
         promotionalSmsService.history(await token()),
       ]);
-      setTemplate(templates[0] ?? null);
+      setTemplates(templates);
+      setSelectedTemplateId((current) => current && templates.some((item) => item.id === current && item.configured)
+        ? current
+        : templates.find((item) => item.configured && item.id)?.id ?? '');
       setHistory(campaigns);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to load promotional SMS settings.');
@@ -104,10 +112,12 @@ export default function AdminPromotionalSmsPage() {
     : selection.filter ? 'All eligible customers matching the selected filters' : 'No customers selected';
 
   const runPreview = async () => {
+    if (!template?.configured || !template.id) return;
     setError('');
     setNotice('');
+    setPreview(null);
     try {
-      const result = await promotionalSmsService.preview(await token(), selection, offerCode || undefined);
+      const result = await promotionalSmsService.preview(await token(), selection, template.id, offerCode.trim() || undefined);
       setPreview(result);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to preview this campaign.');
@@ -115,7 +125,8 @@ export default function AdminPromotionalSmsPage() {
   };
 
   const createCampaign = async () => {
-    if (!template?.configured || !template.id) return;
+    if (!template?.configured || !template.id || submissionInFlight.current) return;
+    submissionInFlight.current = true;
     setSending(true);
     setError('');
     setNotice('');
@@ -125,14 +136,16 @@ export default function AdminPromotionalSmsPage() {
         templateId: template.id,
         offerCode: offerCode.trim() || undefined,
         ...selection,
-        idempotencyKey: window.crypto.randomUUID(),
+        idempotencyKey: idempotencyKey.current ?? (idempotencyKey.current = window.crypto.randomUUID()),
       });
       setConfirming(false);
+      idempotencyKey.current = null;
       setNotice(`Campaign queued for ${campaign.recipientCount} eligible recipients.`);
       await Promise.all([loadHistory(), loadDetail(campaign.id)]);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to queue this campaign.');
     } finally {
+      submissionInFlight.current = false;
       setSending(false);
     }
   };
@@ -164,7 +177,7 @@ export default function AdminPromotionalSmsPage() {
 
   return <DashboardShell>
     <SectionTitle eyebrow="Customer communications" title="Promotional SMS"
-      description="Create compliant campaigns using the backend-configured, approved promotional DLT template. Only currently opted-in customers with active accounts and verified mobile numbers can receive messages." />
+      description="Create compliant campaigns using backend-configured, approved promotional DLT templates. Only currently opted-in customers with active accounts and valid Indian mobile numbers can receive messages." />
     <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
       <Link to="/admin/customers" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--brand-green-dark)]"><ArrowLeft className="h-4 w-4" />Choose recipients in Customer Management</Link>
       <Button type="button" variant="ghost" disabled={loading} onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button>
@@ -175,26 +188,35 @@ export default function AdminPromotionalSmsPage() {
     <div className="mt-6 grid gap-6 xl:grid-cols-[1.1fr_.9fr]">
       <section className="rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
         <h2 className="text-lg font-semibold">Compose campaign</h2>
-        {loading ? <p className="mt-5 text-sm text-[var(--text-secondary)]">Loading approved SMS templates...</p> : !template?.configured
+        {loading ? <p className="mt-5 text-sm text-[var(--text-secondary)]">Loading approved SMS templates...</p> : !availableTemplates.length
           ? <div className="mt-5 rounded-2xl border border-amber-300/40 bg-amber-50 p-4 text-sm text-amber-900">
-            No approved promotional template is configured. Sending is disabled until the backend has the MSG91 promotional DLT template ID and exact approved body. OTP templates are never used here.
+            No approved promotional templates are configured. Sending is disabled until the backend has the MSG91 promotional DLT template IDs and exact approved bodies. OTP templates are never used here.
           </div>
           : <>
             <label className="mt-5 block text-sm text-[var(--text-secondary)]">Campaign name
-              <input value={campaignName} maxLength={180} onChange={(event) => setCampaignName(event.target.value)}
+              <input value={campaignName} maxLength={180} onChange={(event) => { setCampaignName(event.target.value); idempotencyKey.current = null; }}
                 className="mt-2 h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 text-[var(--text-primary)]" placeholder="June eyewear offer" />
             </label>
             <label className="mt-4 block text-sm text-[var(--text-secondary)]">Approved MSG91 promotional template
-              <select value={template.id ?? ''} disabled className="mt-2 h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 text-[var(--text-primary)]">
-                <option value={template.id ?? ''}>{template.id}</option>
+              <select value={selectedTemplateId} onChange={(event) => {
+                setSelectedTemplateId(event.target.value);
+                setPreview(null);
+                idempotencyKey.current = null;
+              }} className="mt-2 h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 text-[var(--text-primary)]">
+                {availableTemplates.map((item) => <option key={item.id} value={item.id ?? ''}>{item.id}</option>)}
               </select>
             </label>
-            {template.variables.includes('offerCode') ? <label className="mt-4 block text-sm text-[var(--text-secondary)]">Offer code
-              <input value={offerCode} maxLength={64} onChange={(event) => setOfferCode(event.target.value)}
+            {template?.variables.includes('offerCode') ? <label className="mt-4 block text-sm text-[var(--text-secondary)]">Offer code
+              <input value={offerCode} maxLength={64} onChange={(event) => { setOfferCode(event.target.value); setPreview(null); idempotencyKey.current = null; }}
                 className="mt-2 h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 text-[var(--text-primary)]" />
             </label> : null}
-            <label className="mt-4 block text-sm text-[var(--text-secondary)]">Promotional message (approved template body)
-              <textarea value={renderedMessage} readOnly rows={5}
+            <p className="mt-4 text-sm text-[var(--text-secondary)]">Selected MSG91 template ID: <strong className="text-[var(--text-primary)]">{template?.id ?? '—'}</strong></p>
+            <label className="mt-3 block text-sm text-[var(--text-secondary)]">Exact approved template body
+              <textarea value={template?.body ?? ''} readOnly rows={4}
+                className="mt-2 w-full resize-y rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 text-sm text-[var(--text-primary)]" />
+            </label>
+            <label className="mt-4 block text-sm text-[var(--text-secondary)]">Rendered preview
+              <textarea value={renderedMessage} readOnly rows={4}
                 className="mt-2 w-full resize-y rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 text-sm text-[var(--text-primary)]" />
             </label>
             <p className="mt-2 text-xs text-[var(--text-secondary)]">
@@ -222,7 +244,8 @@ export default function AdminPromotionalSmsPage() {
             className={`w-full rounded-2xl border p-4 text-left ${campaignId === campaign.id ? 'border-[var(--brand-green)]' : 'border-[var(--border-subtle)]'}`}>
             <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{campaign.campaignName}</span><span className="rounded-full bg-[var(--bg-secondary)] px-3 py-1 text-xs">{campaign.status}</span></div>
             <p className="mt-2 text-xs text-[var(--text-secondary)]">{dateTime(campaign.createdAt)} · {campaign.recipientCount} recipients</p>
-            <p className="mt-2 text-xs text-[var(--text-secondary)]">Sent {campaign.sentCount} · Failed {campaign.failedCount} · Pending {campaign.pendingCount} · Skipped {campaign.skippedCount} · Unknown {campaign.unknownCount}</p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">MSG91 template: {campaign.templateId ?? '—'}</p>
+            <p className="mt-2 text-xs text-[var(--text-secondary)]">Submitted {campaign.submittedCount} · Delivered {campaign.deliveredCount} · Failed {campaign.failedCount} · Queued {campaign.pendingCount} · Awaiting report {campaign.awaitingDeliveryReportCount} · Unknown {campaign.unknownCount}</p>
           </button>)}
         </div> : <p className="mt-5 text-sm text-[var(--text-secondary)]">{loading ? 'Loading campaign history...' : 'No promotional SMS campaigns yet.'}</p>}
       </section>
@@ -230,23 +253,33 @@ export default function AdminPromotionalSmsPage() {
 
     {detail ? <section className="mt-6 rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div><p className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">Selected campaign</p><h2 className="mt-1 text-xl font-semibold">{detail.campaign.campaignName}</h2><p className="mt-1 text-xs text-[var(--text-secondary)]">Created by {detail.campaign.createdBy} · {dateTime(detail.campaign.createdAt)}</p></div>
+        <div><p className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">Selected campaign</p><h2 className="mt-1 text-xl font-semibold">{detail.campaign.campaignName}</h2><p className="mt-1 text-xs text-[var(--text-secondary)]">Created by {detail.campaign.createdBy} · {dateTime(detail.campaign.createdAt)}</p><p className="mt-1 text-xs text-[var(--text-secondary)]">MSG91 template: {detail.campaign.templateId ?? '—'}</p></div>
         {detail.campaign.retryableFailedCount > 0 ? <Button type="button" variant="secondary" onClick={() => void retryFailed()}><RotateCcw className="mr-2 h-4 w-4" />Retry failed ({detail.campaign.retryableFailedCount})</Button> : null}
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {[['Recipients', detail.campaign.recipientCount], ['Sent', detail.campaign.sentCount], ['Failed', detail.campaign.failedCount], ['Pending', detail.campaign.pendingCount], ['Skipped', detail.campaign.skippedCount], ['Delivery unknown', detail.campaign.unknownCount]].map(([label, count]) =>
+        {[['Recipients', detail.campaign.recipientCount], ['MSG91 submitted', detail.campaign.submittedCount], ['Sent', detail.campaign.sentCount], ['Delivered', detail.campaign.deliveredCount], ['Failed', detail.campaign.failedCount], ['Queued', detail.campaign.pendingCount], ['Skipped', detail.campaign.skippedCount], ['Awaiting delivery report', detail.campaign.awaitingDeliveryReportCount], ['Submission unknown', detail.campaign.unknownCount]].map(([label, count]) =>
           <div key={label} className="rounded-xl bg-[var(--bg-secondary)] p-4"><p className="text-xs text-[var(--text-secondary)]">{label}</p><p className="mt-1 text-xl font-semibold">{count}</p></div>)}
       </div>
-      <p className="mt-4 rounded-xl bg-[var(--bg-secondary)] p-4 text-sm">{detail.campaign.messageContent}</p>
+      <p className="mt-4 whitespace-pre-wrap rounded-xl bg-[var(--bg-secondary)] p-4 text-sm">{detail.campaign.messageContent}</p>
       <div className="mt-4 overflow-x-auto rounded-2xl border border-[var(--border-subtle)]">
         <table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-[var(--bg-secondary)] text-xs"><tr>
-          {['Customer ID', 'Mobile', 'Status', 'Provider message ID', 'Delivery time', 'Failure'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}
+          {['Customer ID', 'Mobile (masked)', 'API submission', 'Delivery status', 'MSG91 request ID', 'HTTP status', 'Failure reason', 'Submitted at', 'Delivered at'].map((label) => <th key={label} className="px-4 py-3">{label}</th>)}
         </tr></thead><tbody className="divide-y divide-[var(--border-subtle)]">
-          {detail.recipients.map((recipient) => <tr key={recipient.id}><td className="px-4 py-3">{recipient.customerId}</td><td className="px-4 py-3">{recipient.phoneNumber}</td><td className="px-4 py-3">{recipient.status}</td><td className="px-4 py-3">{recipient.providerMessageId ?? '—'}</td><td className="px-4 py-3">{recipient.sentAt ? dateTime(recipient.sentAt) : '—'}</td><td className="px-4 py-3">{recipient.failureReason ?? '—'}</td></tr>)}
+          {detail.recipients.map((recipient) => <tr key={recipient.id}>
+            <td className="px-4 py-3">{recipient.customerId}</td>
+            <td className="px-4 py-3">{recipient.phoneNumber}</td>
+            <td className="px-4 py-3">{recipient.submissionStatus}</td>
+            <td className="px-4 py-3">{recipient.deliveryStatus}</td>
+            <td className="px-4 py-3">{recipient.providerRequestId ?? recipient.providerMessageId ?? '—'}</td>
+            <td className="px-4 py-3">{recipient.providerHttpStatus ?? '—'}</td>
+            <td className="px-4 py-3">{recipient.failureReason ?? '—'}</td>
+            <td className="px-4 py-3">{recipient.submittedAt ? dateTime(recipient.submittedAt) : '—'}</td>
+            <td className="px-4 py-3">{recipient.deliveredAt ? dateTime(recipient.deliveredAt) : '—'}</td>
+          </tr>)}
         </tbody></table>
       </div>
       {detail.total > detail.recipients.length ? <p className="mt-3 text-xs text-[var(--text-secondary)]">Showing the first {detail.recipients.length} of {detail.total} recipient records.</p> : null}
-      <p className="mt-3 text-xs text-[var(--text-secondary)]">Provider message IDs are shown when MSG91 returns them. Delivery reports require a separately configured MSG91 callback.</p>
+      <p className="mt-3 text-xs text-[var(--text-secondary)]">A successful MSG91 response with a request ID marks a recipient ACCEPTED (submission status SUBMITTED), not SENT or DELIVERED. Delivery status remains UNKNOWN until a verified MSG91 delivery report is received.</p>
     </section> : null}
 
     {confirming && preview ? <div className="fixed inset-0 z-[160] flex items-center justify-center bg-black/60 p-4" role="presentation">
@@ -255,9 +288,10 @@ export default function AdminPromotionalSmsPage() {
         <dl className="mt-5 space-y-3 text-sm"><div><dt className="text-[var(--text-secondary)]">Campaign</dt><dd className="font-semibold">{campaignName}</dd></div>
           <div><dt className="text-[var(--text-secondary)]">Total recipients</dt><dd className="font-semibold">{preview.recipientCount}</dd></div>
           <div><dt className="text-[var(--text-secondary)]">Estimated SMS cost</dt><dd className="font-semibold">{preview.estimatedCost == null ? 'Not available from MSG91' : `₹${preview.estimatedCost}`}</dd></div>
+          <div><dt className="text-[var(--text-secondary)]">MSG91 template ID</dt><dd className="font-semibold">{template?.id}</dd></div>
           <div><dt className="text-[var(--text-secondary)]">Message preview</dt><dd className="mt-1 rounded-xl bg-[var(--bg-secondary)] p-4">{renderedMessage}</dd></div>
         </dl>
-        <p className="mt-4 text-xs text-[var(--text-secondary)]">Recipients are rechecked for active account status, verified mobile number, and promotional SMS consent before each delivery.</p>
+        <p className="mt-4 text-xs text-[var(--text-secondary)]">Recipients are rechecked for active account status, a valid mobile number, and promotional SMS consent before each delivery.</p>
         <div className="mt-6 flex justify-end gap-3"><Button type="button" variant="ghost" disabled={sending} onClick={() => setConfirming(false)}>Cancel</Button><Button type="button" disabled={sending} onClick={() => void createCampaign()}>{sending ? 'Queueing...' : 'Confirm and send'}</Button></div>
       </div>
     </div> : null}

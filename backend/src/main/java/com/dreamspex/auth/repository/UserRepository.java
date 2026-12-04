@@ -45,8 +45,7 @@ public interface UserRepository extends JpaRepository<User, String> {
     @Query("""
         select distinct u from User u join u.roles r join CustomerProfile p on p.user = u
         where u.deletedAt is null and r.code = 'CUSTOMER' and u.status = 'ACTIVE'
-          and u.phoneVerifiedAt is not null and u.phone is not null and length(u.phone) = 13
-          and u.phone like '+91%' and p.promotionalSmsOptIn = true
+          and p.promotionalSmsOptIn = true
           and (:query is null or :query = ''
             or lower(u.displayName) like lower(concat('%', :query, '%'))
             or lower(coalesce(u.email, '')) like lower(concat('%', :query, '%'))
@@ -54,17 +53,16 @@ public interface UserRepository extends JpaRepository<User, String> {
           and (:fromDate is null or u.createdAt >= :fromDate)
           and (:toDate is null or u.createdAt < :toDate)
         """)
-    List<User> findEligiblePromotionalSmsCustomers(@Param("query") String query,
-                                                    @Param("fromDate") Instant fromDate,
-                                                    @Param("toDate") Instant toDate,
-                                                    Pageable pageable);
+    List<User> findPromotionalSmsAudienceCandidates(@Param("query") String query,
+                                                     @Param("fromDate") Instant fromDate,
+                                                     @Param("toDate") Instant toDate,
+                                                     Pageable pageable);
     @Query("""
         select distinct u from User u join u.roles r join CustomerProfile p on p.user = u
         where u.id in :ids and u.deletedAt is null and r.code = 'CUSTOMER' and u.status = 'ACTIVE'
-          and u.phoneVerifiedAt is not null and u.phone is not null and length(u.phone) = 13
-          and u.phone like '+91%' and p.promotionalSmsOptIn = true
+          and p.promotionalSmsOptIn = true
         """)
-    List<User> findEligiblePromotionalSmsCustomersByIdIn(@Param("ids") Collection<String> ids);
+    List<User> findPromotionalSmsAudienceCandidatesByIdIn(@Param("ids") Collection<String> ids);
     long countByDeletedAtIsNullAndRoles_Code(String code);
     long countByDeletedAtIsNullAndRoles_CodeAndPhoneIsNotNull(String code);
     long countByStatusAndDeletedAtIsNullAndRoles_Code(String status, String code);

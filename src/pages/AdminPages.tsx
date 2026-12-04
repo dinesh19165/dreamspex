@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, CircleDollarSign, Copy, Download, Eye, MapPin, MessageCircle, PackageOpen, PackageCheck, Pencil, Plus, Printer, RefreshCw, RotateCcw, Save, ShoppingCart, Trash2, Users, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, CircleDollarSign, Copy, Download, Eye, LayoutGrid, MapPin, MessageCircle, PackageOpen, PackageCheck, Pencil, Plus, Printer, RefreshCw, RotateCcw, Save, Search, ShoppingCart, SlidersHorizontal, Sparkles, Trash2, Users, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import SectionTitle from '../components/ui/SectionTitle';
 import { useAuth } from '../context/useAuth';
-import { AdminApiError, adminService, type AdminCustomer, type AdminDashboard, type AdminLensOptionRequest, type AdminOrder, type AdminOrderItem, type LensPreparationDetails } from '../services/adminService';
+import AdminLensCategoryPanel from '../components/admin/AdminLensCategoryPanel';
+import { AdminApiError, adminService, type AdminCustomer, type AdminDashboard, type AdminLensCategoryRequest, type AdminLensOptionRequest, type AdminOrder, type AdminOrderItem, type LensPreparationDetails } from '../services/adminService';
 import { returnService, type AdminReturn } from '../services/returnService';
-import type { LensOption } from '../services/prescriptionService';
+import type { LensCategory as ProductLensCategory, LensOption } from '../services/prescriptionService';
 import { formatINR } from '../utils/currency';
 import { DashboardShell } from './FranchiseSystemPages';
 import { deliveryBatchService, type ActiveDeliveryBatchLink, type AdminDeliveryBatchDetails, type CreatedDeliveryBatch, type DeliveryBatchSummary, type DeliveryOtp, type EligibleDeliveryOrder } from '../services/deliveryBatchService';
@@ -965,7 +966,7 @@ function AdminOrderDetails({ order, onClose }: { order: AdminOrder; onClose: () 
             </div>
             <div className="mt-4">
               <h4 className="text-sm font-semibold">Selected lenses</h4>
-              <div className="mt-2 flex flex-wrap gap-2">{prescription.selectedLenses.map((lens) => <span key={lens.code} className="rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs">{lens.category ? `${lens.category === 'TYPE' ? 'Lens type' : lens.category === 'MATERIAL' ? 'Material' : 'Coating'}: ` : ''}{lens.name}</span>)}</div>
+              <div className="mt-2 flex flex-wrap gap-2">{prescription.selectedLenses.map((lens) => <span key={lens.code} className="rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs">{lens.category ? `${lens.category === 'TYPE' ? 'Lens category' : lens.category === 'MODEL' ? 'Lens model' : lens.category === 'MATERIAL' ? 'Material' : 'Coating'}: ` : ''}{lens.name}</span>)}</div>
               <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2"><p>Lens additional price: <strong>{formatINR(item.lensAdditionalPrice)}</strong></p><p>Preparation time: <strong>{prescription.preparationDays ? `${prescription.preparationDays} days` : 'Not specified'}</strong></p></div>
             </div>
             <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
@@ -1007,6 +1008,7 @@ export function AdminCustomersPage() {
   const [toDate, setToDate] = useState('');
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
+  const [eligibleTotal, setEligibleTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<AdminCustomer | null>(null);
@@ -1028,6 +1030,7 @@ export function AdminCustomersPage() {
       const result = await request((token) => promotionalSmsService.customers(token, filter, page, pageSize));
       setCustomers(result.items);
       setTotal(result.total);
+      if (typeof result.eligibleTotal === 'number') setEligibleTotal(result.eligibleTotal);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to load customers.');
     } finally {
@@ -1041,6 +1044,8 @@ export function AdminCustomersPage() {
     setQuery(nextQuery);
     setAppliedQuery(nextQuery);
     setPage(0);
+    setAllMatchingFilter(null);
+    setEligibleTotal(0);
   }, [searchParams]);
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -1079,6 +1084,8 @@ export function AdminCustomersPage() {
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
     setPage(0);
+    setAllMatchingFilter(null);
+    setEligibleTotal(0);
     setAppliedQuery(query);
     const next = new URLSearchParams(searchParams);
     if (query.trim()) next.set('q', query.trim());
@@ -1087,28 +1094,28 @@ export function AdminCustomersPage() {
   };
 
   return <DashboardShell>
-    <SectionTitle eyebrow="Customers" title="Customer Management" description="Review customer accounts and promotional SMS consent. Only opted-in customers with verified mobile numbers are eligible for campaigns." />
+    <SectionTitle eyebrow="Customers" title="Customer Management" description="Review customer accounts and promotional SMS consent. Only active customers with valid Indian mobile numbers who opted in are eligible for campaigns." />
     <form onSubmit={submitSearch} className="mt-6 flex flex-wrap gap-3 rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
       <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, email or phone" className="min-w-0 flex-1 basis-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-sm outline-none sm:basis-auto" />
-      <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-sm">
+      <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(0); setAllMatchingFilter(null); setEligibleTotal(0); }} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-sm">
         <option value="ALL">All account statuses</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="DISABLED">Disabled</option>
       </select>
-      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">Registered from<input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(0); }} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm text-[var(--text-primary)]" /></label>
-      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">to<input type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(0); }} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm text-[var(--text-primary)]" /></label>
+      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">Registered from<input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(0); setAllMatchingFilter(null); setEligibleTotal(0); }} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm text-[var(--text-primary)]" /></label>
+      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">to<input type="date" value={toDate} onChange={(event) => { setToDate(event.target.value); setPage(0); setAllMatchingFilter(null); setEligibleTotal(0); }} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm text-[var(--text-primary)]" /></label>
       <Button type="submit">Search</Button>
       <Button type="button" variant="ghost" onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button>
     </form>
     <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-sm">
       {allMatchingFilter
-        ? <p className="flex-1 text-[var(--text-secondary)]">All eligible customers matching the selected filters are selected.</p>
-        : <p className="flex-1 text-[var(--text-secondary)]">{selectedIds.size} eligible customer{selectedIds.size === 1 ? '' : 's'} selected.</p>}
+        ? <p className="flex-1 text-[var(--text-secondary)]">{eligibleTotal} eligible customer{eligibleTotal === 1 ? '' : 's'} selected across matching pages.</p>
+        : <p className="flex-1 text-[var(--text-secondary)]">{selectedIds.size} customer{selectedIds.size === 1 ? '' : 's'} selected. Eligibility is checked again before sending.</p>}
       {allMatchingFilter
         ? <Button type="button" variant="ghost" onClick={() => setAllMatchingFilter(null)}>Clear all-pages selection</Button>
         : <>
           <Button type="button" variant="ghost" disabled={!eligibleOnPage.length} onClick={() => toggleEligiblePage(!allEligibleOnPageSelected)}>
             {allEligibleOnPageSelected ? 'Clear eligible on this page' : 'Select eligible on this page'}
           </Button>
-          <Button type="button" variant="ghost" disabled={!total} onClick={() => { setSelectedIds(new Set()); setAllMatchingFilter(activeFilter); }}>
+          <Button type="button" variant="ghost" disabled={!eligibleTotal || loading} onClick={() => { setSelectedIds(new Set()); setAllMatchingFilter(activeFilter); }}>
             Select all eligible across pages
           </Button>
         </>}
@@ -1124,7 +1131,7 @@ export function AdminCustomersPage() {
           <table className="w-full min-w-[1180px] table-fixed text-left text-sm">
             <colgroup><col className="w-[4%]" /><col className="w-[8%]" /><col className="w-[15%]" /><col className="w-[16%]" /><col className="w-[13%]" /><col className="w-[11%]" /><col className="w-[10%]" /><col className="w-[9%]" /><col className="w-[9%]" /><col className="w-[5%]" /></colgroup>
             <thead className="bg-[var(--bg-primary)] text-[var(--text-secondary)]"><tr>
-              <th className="px-2 py-3"><input type="checkbox" aria-label="Select eligible customers on this page" checked={allEligibleOnPageSelected} disabled={!eligibleOnPage.length || Boolean(allMatchingFilter)} onChange={(event) => toggleEligiblePage(event.target.checked)} /></th>
+              <th className="px-2 py-3"><input type="checkbox" aria-label="Select eligible customers on this page" checked={Boolean(allMatchingFilter) || allEligibleOnPageSelected} disabled={!eligibleOnPage.length || Boolean(allMatchingFilter)} onChange={(event) => toggleEligiblePage(event.target.checked)} /></th>
               {['Customer ID', 'Name', 'Email', 'Mobile', 'Registered', 'Status', 'SMS consent', 'Last promo SMS', ''].map((header) => <th key={header} className="px-2 py-3 font-medium">{header}</th>)}
             </tr></thead>
             <tbody>{customers.map((customer) => <tr key={customer.id} className="border-t border-[var(--border-subtle)] hover:bg-[var(--bg-secondary)]">
@@ -1135,7 +1142,7 @@ export function AdminCustomersPage() {
               <td className="px-2 py-3 text-[var(--text-secondary)] [overflow-wrap:anywhere]">{customer.phone ?? 'No phone'}</td>
               <td className="px-2 py-3 text-[var(--text-secondary)] [overflow-wrap:anywhere]">{new Date(customer.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })}</td>
               <td className="px-2 py-3"><span className="rounded-full bg-[var(--brand-green)]/12 px-3 py-1 text-xs font-medium">{customer.status}</span></td>
-              <td className="px-2 py-3 text-xs">{customer.promotionalSmsOptIn ? 'Opted in' : 'Opted out'}</td>
+              <td className="px-2 py-3 text-xs">{customer.promotionalSmsOptIn ? 'Opted in' : customer.promotionalSmsConsentRecorded ? 'Not opted in' : 'No consent record'}<p className="mt-1 text-[var(--text-secondary)]">{customer.eligibleForPromotionalSms ? 'Eligible' : customer.promotionalSmsIneligibilityReasons.join(' ')}</p></td>
               <td className="px-2 py-3 text-xs text-[var(--text-secondary)]">{customer.lastPromotionalSmsAt ? new Date(customer.lastPromotionalSmsAt).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }) : 'Never'}</td>
               <td className="px-2 py-3"><button type="button" onClick={() => setSelectedCustomer(customer)} className="rounded-sm font-medium underline-offset-2 hover:underline">{customer.orderCount} orders</button></td>
             </tr>)}</tbody>
@@ -1153,10 +1160,11 @@ export function AdminCustomersPage() {
             <button type="button" onClick={() => setSelectedCustomer(customer)} className="block max-w-full text-left font-semibold [overflow-wrap:anywhere] underline-offset-2 hover:underline">{customer.displayName}</button>
             <p className="break-all text-[var(--text-secondary)]">{customer.email ?? 'No email'}</p>
             <p className="break-words text-[var(--text-secondary)]">{customer.phone ?? 'No phone'}</p>
+            {!customer.eligibleForPromotionalSms ? <p className="text-xs text-amber-700">{customer.promotionalSmsIneligibilityReasons.join(' ')}</p> : null}
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-[var(--text-secondary)]">Joined {new Date(customer.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })}</span>
               <span className="rounded-full bg-[var(--brand-green)]/12 px-3 py-1 font-medium">{customer.status}</span>
-              <span className="text-[var(--text-secondary)]">SMS {customer.promotionalSmsOptIn ? 'opted in' : 'opted out'}</span>
+              <span className="text-[var(--text-secondary)]">SMS {customer.promotionalSmsOptIn ? 'opted in' : customer.promotionalSmsConsentRecorded ? 'not opted in' : 'no consent record'}</span>
             </div>
             <p className="text-xs text-[var(--text-secondary)]">Last promotional SMS: {customer.lastPromotionalSmsAt ? new Date(customer.lastPromotionalSmsAt).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }) : 'Never'}</p>
             <button type="button" onClick={() => setSelectedCustomer(customer)} className="text-sm font-medium underline-offset-2 hover:underline">{customer.orderCount} orders · View customer</button>
@@ -1288,33 +1296,44 @@ function AdminCustomerHistory({ customer, onClose, onOrderOpen }: { customer: Ad
   </div>;
 }
 
-type LensCategory = LensOption['category'];
+type LensOptionCategory = LensOption['category'];
+type LensManagementSection = 'CATEGORIES' | 'TYPE' | 'COATING' | 'MATERIAL';
+type LensStatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
 type LensOptionDraft = {
   code: string;
   name: string;
-  category: LensCategory;
+  category: LensOptionCategory;
+  parentCode: string;
   benefits: string;
   additionalCost: string;
   preparationDays: string;
+  imageUrl: string;
   available: boolean;
   displayOrder: string;
+  lensCategoryId: string;
+  applicableTo: Array<{ lensCategoryId: string; lensTypeCode: string | null }>;
 };
 
-const lensCategories: Array<{ value: LensCategory; label: string }> = [
-  { value: 'TYPE', label: 'Lens Types' },
-  { value: 'COATING', label: 'Optional Coatings' },
-  { value: 'MATERIAL', label: 'Lens Materials' },
+const lensManagementSections: Array<{ value: LensManagementSection; label: string; Icon: LucideIcon }> = [
+  { value: 'CATEGORIES', label: 'Lens Categories', Icon: LayoutGrid },
+  { value: 'TYPE', label: 'Lens Types', Icon: Eye },
+  { value: 'COATING', label: 'Optional Coatings', Icon: Sparkles },
+  { value: 'MATERIAL', label: 'Lens Materials', Icon: PackageOpen },
 ];
 
-const blankLensOption = (category: LensCategory): LensOptionDraft => ({
+const blankLensOption = (category: LensOptionCategory): LensOptionDraft => ({
   code: '',
   name: '',
   category,
+  parentCode: '',
   benefits: '',
-  additionalCost: '',
+  additionalCost: category === 'TYPE' ? '0' : '',
   preparationDays: '',
+  imageUrl: '',
   available: true,
   displayOrder: '0',
+  lensCategoryId: '',
+  applicableTo: [],
 });
 
 const fieldClass = 'mt-2 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-green)]';
@@ -1322,7 +1341,10 @@ const fieldClass = 'mt-2 w-full rounded-xl border border-[var(--border-subtle)] 
 export function AdminLensManagementPage() {
   const { user, refreshAccessToken } = useAuth();
   const [options, setOptions] = useState<LensOption[]>([]);
-  const [category, setCategory] = useState<LensCategory>('TYPE');
+  const [lensCategories, setLensCategories] = useState<ProductLensCategory[]>([]);
+  const [category, setCategory] = useState<LensManagementSection>('CATEGORIES');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<LensStatusFilter>('ALL');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState('');
@@ -1353,7 +1375,12 @@ export function AdminLensManagementPage() {
     setLoading(true);
     setError('');
     try {
-      setOptions(await request(adminService.lensOptions));
+      const [nextOptions, nextCategories] = await Promise.all([
+        request(adminService.lensOptions),
+        request(adminService.lensCategories),
+      ]);
+      setOptions(nextOptions);
+      setLensCategories(nextCategories);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to load lens options.');
     } finally {
@@ -1364,12 +1391,46 @@ export function AdminLensManagementPage() {
   useEffect(() => { void load(); }, [load]);
 
   const visibleOptions = useMemo(() => options
-    .filter((option) => option.category === category)
+    .filter((option) => option.category === category || category === 'TYPE' && option.category === 'MODEL')
+    .filter((option) => {
+      const search = searchTerm.trim().toLowerCase();
+      const parent = option.category === 'MODEL'
+        ? options.find((candidate) => candidate.category === 'TYPE' && candidate.code === option.parentCode)
+        : undefined;
+      const mainCategory = lensCategories.find((item) => item.id === (option.lensCategoryId ?? parent?.lensCategoryId));
+      const matchesSearch = !search || [option.name, option.code, option.benefits, parent?.name ?? '', mainCategory?.name ?? '']
+        .some((value) => value.toLowerCase().includes(search));
+      const matchesStatus = statusFilter === 'ALL' || option.available === (statusFilter === 'ACTIVE');
+      return matchesSearch && matchesStatus;
+    })
     .slice()
-    .sort((first, second) => first.displayOrder - second.displayOrder || first.name.localeCompare(second.name)), [category, options]);
+    .sort((first, second) => {
+      if (category === 'TYPE') {
+        const firstParent = first.category === 'TYPE' ? first : options.find((option) =>
+          option.category === 'TYPE' && option.code === first.parentCode);
+        const secondParent = second.category === 'TYPE' ? second : options.find((option) =>
+          option.category === 'TYPE' && option.code === second.parentCode);
+        if (firstParent && secondParent) {
+          return (firstParent.lensCategoryId ?? '').localeCompare(secondParent.lensCategoryId ?? '')
+            || firstParent.displayOrder - secondParent.displayOrder
+            || firstParent.name.localeCompare(secondParent.name)
+            || (first.category === 'TYPE' ? 0 : 1) - (second.category === 'TYPE' ? 0 : 1)
+            || first.displayOrder - second.displayOrder
+            || first.name.localeCompare(second.name);
+        }
+      }
+      return first.displayOrder - second.displayOrder || first.name.localeCompare(second.name);
+    }), [category, lensCategories, options, searchTerm, statusFilter]);
+  const typesForDraft = options
+    .filter((option) => option.category === 'TYPE' && option.lensCategoryId === draft.lensCategoryId)
+    .slice()
+    .sort((first, second) => first.displayOrder - second.displayOrder || first.name.localeCompare(second.name));
 
-  const openCreate = () => {
-    setDraft(blankLensOption(category));
+  const openCreate = (nextCategory: LensOptionCategory = category === 'CATEGORIES' ? 'TYPE' : category,
+    parentCode = '', lensCategoryId = '') => {
+    const parentType = options.find((option) => option.code === parentCode);
+    setDraft({ ...blankLensOption(nextCategory), parentCode,
+      lensCategoryId: nextCategory === 'MODEL' ? parentType?.lensCategoryId ?? '' : lensCategoryId });
     setFormError('');
     setModalOption(null);
   };
@@ -1379,11 +1440,16 @@ export function AdminLensManagementPage() {
       code: option.code,
       name: option.name,
       category: option.category,
+      parentCode: option.parentCode ?? '',
       benefits: option.benefits,
       additionalCost: option.additionalCost == null ? '' : String(option.additionalCost),
       preparationDays: option.preparationDays == null ? '' : String(option.preparationDays),
+      imageUrl: option.imageUrl ?? '',
       available: option.available,
       displayOrder: String(option.displayOrder),
+      lensCategoryId: option.lensCategoryId ?? (option.category === 'MODEL'
+        ? options.find((parent) => parent.code === option.parentCode)?.lensCategoryId ?? '' : ''),
+      applicableTo: option.applicableTo ?? [],
     });
     setFormError('');
     setModalOption(option);
@@ -1404,6 +1470,13 @@ export function AdminLensManagementPage() {
       setFormError('Enter a name (up to 120 characters) and description (up to 1000 characters).');
       return;
     }
+    if (draft.category === 'TYPE' && !draft.lensCategoryId
+      || draft.category === 'MODEL' && (!draft.lensCategoryId || !draft.parentCode)) {
+      setFormError(draft.category === 'TYPE'
+        ? 'Select a main category for this lens type.'
+        : 'Select a main category and parent lens type for this child category.');
+      return;
+    }
     if (!Number.isFinite(price) || price < 0 || !/^\d+(\.\d{1,2})?$/.test(draft.additionalCost.trim())) {
       setFormError('Enter a non-negative price with no more than two decimal places.');
       return;
@@ -1420,11 +1493,15 @@ export function AdminLensManagementPage() {
       code,
       name: draft.name.trim(),
       category: draft.category,
+      parentCode: draft.category === 'MODEL' ? draft.parentCode : null,
       benefits: draft.benefits.trim(),
       additionalCost: price,
       preparationDays,
+      imageUrl: draft.category === 'MODEL' ? draft.imageUrl.trim() || null : null,
       available: draft.available,
       displayOrder,
+      lensCategoryId: draft.category === 'TYPE' || draft.category === 'MODEL' ? draft.lensCategoryId : null,
+      applicableTo: draft.category === 'COATING' || draft.category === 'MATERIAL' ? draft.applicableTo : [],
     };
     setSaving(true);
     setError('');
@@ -1436,7 +1513,7 @@ export function AdminLensManagementPage() {
       setOptions((current) => modalOption
         ? current.map((option) => option.id === saved.id ? saved : option)
         : [...current, saved]);
-      setCategory(saved.category);
+      setCategory(saved.category === 'MODEL' ? 'TYPE' : saved.category);
       setNotice(`${saved.name} ${modalOption ? 'updated' : 'created'}.`);
       setModalOption(undefined);
     } catch (reason) {
@@ -1447,13 +1524,16 @@ export function AdminLensManagementPage() {
   };
 
   const deleteOption = async (option: LensOption) => {
-    if (!window.confirm(`Delete "${option.name}"? Customers will no longer be able to select it.`)) return;
+    const childCount = option.category === 'TYPE'
+      ? options.filter((item) => item.category === 'MODEL' && item.parentCode === option.code).length : 0;
+    const impact = childCount ? ` This also deletes ${childCount} child categor${childCount === 1 ? 'y' : 'ies'}.` : '';
+    if (!window.confirm(`Delete "${option.name}"? Customers will no longer be able to select it.${impact}`)) return;
     setDeletingId(option.id);
     setError('');
     setNotice('');
     try {
       await request((token) => adminService.deleteLensOption(token, option.id));
-      setOptions((current) => current.filter((item) => item.id !== option.id));
+      setOptions((current) => current.filter((item) => item.id !== option.id && item.parentCode !== option.code));
       setNotice(`${option.name} deleted.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to delete this lens option.');
@@ -1462,49 +1542,276 @@ export function AdminLensManagementPage() {
     }
   };
 
-  return <DashboardShell>
-    <SectionTitle eyebrow="Catalogue" title="Lens management" description="Configure the live lens types, coatings and materials offered to customers." />
-    <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lens option categories">
-        {lensCategories.map((item) => <button key={item.value} type="button" role="tab" aria-selected={category === item.value} onClick={() => setCategory(item.value)} className={`rounded-full px-4 py-2.5 text-sm font-semibold transition ${category === item.value ? 'bg-[var(--brand-green)] text-[#101810]' : 'border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}>{item.label}</button>)}
+  const toggleAvailability = async (option: LensOption) => {
+    setSaving(true);
+    setError('');
+    setNotice('');
+    const payload: AdminLensOptionRequest = {
+      code: option.code,
+      name: option.name,
+      category: option.category,
+      parentCode: option.parentCode,
+      benefits: option.benefits,
+      additionalCost: option.additionalCost ?? 0,
+      preparationDays: option.preparationDays,
+      imageUrl: option.imageUrl,
+      available: !option.available,
+      displayOrder: option.displayOrder,
+      lensCategoryId: option.lensCategoryId,
+      applicableTo: option.applicableTo,
+    };
+    try {
+      const saved = await request((token) => adminService.updateLensOption(token, option.id, payload));
+      setOptions((current) => current.map((item) => item.id === saved.id ? saved : item));
+      setNotice(`${saved.name} ${saved.available ? 'activated' : 'deactivated'}.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to update lens availability.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveLensCategory = async (id: string | null, value: AdminLensCategoryRequest) => {
+    const saved = id
+      ? await request((token) => adminService.updateLensCategory(token, id, value))
+      : await request((token) => adminService.createLensCategory(token, value));
+    setLensCategories((current) => id
+      ? current.map((item) => item.id === saved.id ? saved : item)
+      : [...current, saved]);
+    setNotice(`${saved.name} ${id ? 'updated' : 'created'}.`);
+  };
+
+  const deleteLensCategory = async (id: string) => {
+    setError('');
+    setNotice('');
+    try {
+      await request((token) => adminService.deleteLensCategory(token, id));
+      setLensCategories((current) => current.filter((item) => item.id !== id));
+      setNotice('Lens category deleted.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to delete lens category.');
+    }
+  };
+
+  const sectionCounts: Record<LensManagementSection, number> = {
+    CATEGORIES: lensCategories.length,
+    TYPE: options.filter((option) => option.category === 'TYPE').length,
+    COATING: options.filter((option) => option.category === 'COATING').length,
+    MATERIAL: options.filter((option) => option.category === 'MATERIAL').length,
+  };
+  const activeOptionCount = options.filter((option) => option.available).length;
+  const lensCategoryGroups = lensCategories.slice()
+    .sort((first, second) => first.displayOrder - second.displayOrder || first.name.localeCompare(second.name));
+  const shouldShowLensCategory = (mainCategory: ProductLensCategory) => {
+    const search = searchTerm.trim().toLowerCase();
+    const categoryMatchesSearch = Boolean(search) && [mainCategory.name, mainCategory.description]
+      .some((value) => value.toLowerCase().includes(search));
+    const categoryHasVisibleOptions = visibleOptions.some((option) => {
+      if (option.category === 'TYPE') return option.lensCategoryId === mainCategory.id;
+      if (option.category !== 'MODEL') return false;
+      const parent = options.find((candidate) => candidate.category === 'TYPE' && candidate.code === option.parentCode);
+      return parent?.lensCategoryId === mainCategory.id;
+    });
+    return categoryHasVisibleOptions || categoryMatchesSearch || !search && statusFilter === 'ALL';
+  };
+
+  const renderOptionCard = (option: LensOption) => {
+    const isType = option.category === 'TYPE';
+    const parentType = option.category === 'MODEL'
+      ? options.find((candidate) => candidate.category === 'TYPE' && candidate.code === option.parentCode)
+      : undefined;
+    const mainCategory = lensCategories.find((item) => item.id === (option.lensCategoryId ?? parentType?.lensCategoryId));
+    const kind = option.category === 'TYPE' ? 'Lens type'
+      : option.category === 'MODEL' ? 'Child type'
+        : option.category === 'COATING' ? 'Optional coating' : 'Lens material';
+    return <article key={option.id} className="flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm transition hover:border-[var(--brand-green)]/40 hover:shadow-md">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-[var(--brand-green)]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--brand-green-dark)]">{kind}</span>
+            <span className="text-[11px] font-semibold tracking-wide text-[var(--text-secondary)]">{option.code}</span>
+          </div>
+          <h3 className="mt-3 text-lg font-semibold text-[var(--text-primary)]">{option.name}</h3>
+        </div>
+        <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${option.available ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-200' : 'bg-slate-500/10 text-[var(--text-secondary)]'}`}>{option.available ? 'Active' : 'Inactive'}</span>
       </div>
-      <Button type="button" onClick={openCreate}><Plus className="mr-2 h-4 w-4" />Add option</Button>
+      {option.category === 'TYPE' ? <p className="mt-2 text-xs font-medium text-[var(--text-secondary)]">Main category · {mainCategory?.name ?? 'Not set'}</p> : null}
+      {option.category === 'MODEL' ? <p className="mt-2 text-xs font-medium text-[var(--text-secondary)]">{mainCategory?.name ?? 'Main category'} / {parentType?.name ?? option.parentCode ?? 'No parent type'}</p> : null}
+      <p className="mt-3 min-h-12 text-sm leading-6 text-[var(--text-secondary)]">{option.benefits}</p>
+      <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-[var(--bg-primary)] p-3 text-sm">
+        <div><p className="text-xs text-[var(--text-secondary)]">Additional price</p><p className="mt-1 font-semibold text-[var(--text-primary)]">{option.additionalCost == null ? 'Not priced' : formatINR(option.additionalCost)}</p></div>
+        <div><p className="text-xs text-[var(--text-secondary)]">Display order</p><p className="mt-1 font-semibold text-[var(--text-primary)]">{option.displayOrder}</p></div>
+        <div><p className="text-xs text-[var(--text-secondary)]">Preparation</p><p className="mt-1 font-semibold text-[var(--text-primary)]">{option.preparationDays ? `${option.preparationDays} days` : 'Not set'}</p></div>
+        {!isType && option.applicableTo.length ? <div><p className="text-xs text-[var(--text-secondary)]">Applicability</p><p className="mt-1 font-semibold text-[var(--text-primary)]">{option.applicableTo.length} {option.applicableTo.length === 1 ? 'rule' : 'rules'}</p></div> : null}
+      </div>
+      <div className="mt-auto grid grid-cols-2 gap-2 pt-4 sm:flex sm:flex-wrap">
+        <Button type="button" variant="secondary" className="min-h-10 flex-1 px-3 py-2 text-xs" onClick={() => openEdit(option)}><Pencil className="mr-1.5 h-3.5 w-3.5" />Edit</Button>
+        {isType ? <Button type="button" variant="ghost" className="min-h-10 flex-1 px-3 py-2 text-xs" onClick={() => openCreate('MODEL', option.code)}><Plus className="mr-1.5 h-3.5 w-3.5" />Add child type</Button> : null}
+        <Button type="button" variant="ghost" className="min-h-10 px-3 py-2 text-xs" title={option.available ? 'Deactivate option' : 'Activate option'} disabled={saving} onClick={() => void toggleAvailability(option)}>{option.available ? 'Deactivate' : 'Activate'}</Button>
+        <Button type="button" variant="ghost" className="min-h-10 px-3 py-2 text-red-600 dark:text-red-300" title={`Delete ${option.name}`} aria-label={`Delete ${option.name}`} disabled={deletingId === option.id} onClick={() => void deleteOption(option)}><Trash2 className="h-4 w-4" /></Button>
+      </div>
+    </article>;
+  };
+
+  return <DashboardShell>
+    <div className="space-y-7">
+      <section className="overflow-hidden rounded-[28px] border border-[var(--border-subtle)] bg-[linear-gradient(120deg,var(--bg-card),var(--bg-primary))] p-6 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-6">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--brand-green-dark)]">Catalogue configuration</p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl">Lens Management</h1>
+            <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)] sm:text-base">Manage lens categories, lens types, coatings, and lens materials. Customer options are loaded from these records.</p>
+          </div>
+          <div className="grid min-w-[180px] grid-cols-2 gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-xs">
+            <span className="text-[var(--text-secondary)]">Configuration</span><span className="text-right font-semibold text-emerald-700 dark:text-emerald-200">Database-backed</span>
+            <span className="text-[var(--text-secondary)]">Active options</span><span className="text-right font-semibold text-[var(--text-primary)]">{activeOptionCount}</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Lens catalogue summary">
+        {[
+          { label: 'Main categories', value: lensCategories.length, detail: `${lensCategories.filter((item) => item.active).length} active`, Icon: LayoutGrid },
+          { label: 'Lens types', value: sectionCounts.TYPE, detail: 'Across all main categories', Icon: Eye },
+          { label: 'Child types', value: options.filter((option) => option.category === 'MODEL').length, detail: 'Linked to a parent lens type', Icon: PackageCheck },
+          { label: 'Coatings & materials', value: sectionCounts.COATING + sectionCounts.MATERIAL, detail: 'Optional customer selections', Icon: Sparkles },
+        ].map((stat) => <article key={stat.label} className="flex items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-green)]/12 text-[var(--brand-green-dark)]"><stat.Icon className="h-5 w-5" /></span>
+          <div className="min-w-0"><p className="text-xs font-medium text-[var(--text-secondary)]">{stat.label}</p><p className="mt-0.5 text-2xl font-semibold text-[var(--text-primary)]">{stat.value}</p><p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">{stat.detail}</p></div>
+        </article>)}
+      </section>
+
+      <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 shadow-sm sm:p-4">
+        <div className="grid grid-cols-2 gap-2 xl:grid-cols-4" role="tablist" aria-label="Lens management sections">
+          {lensManagementSections.map((item) => <button key={item.value} id={`lens-tab-${item.value}`} type="button" role="tab" aria-selected={category === item.value} aria-controls={`lens-panel-${item.value}`} onClick={() => setCategory(item.value)} className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition ${category === item.value ? 'bg-[var(--brand-green)] text-[#101810] shadow-sm' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-primary)] hover:text-[var(--text-primary)]'}`}>
+            <span className="flex min-w-0 items-center gap-2.5"><item.Icon className="h-4 w-4 shrink-0" /><span className="truncate">{item.label}</span></span>
+            <span className={`rounded-full px-2 py-0.5 text-xs ${category === item.value ? 'bg-black/10' : 'bg-[var(--bg-primary)]'}`}>{sectionCounts[item.value]}</span>
+          </button>)}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm md:flex-row md:items-center md:justify-between">
+        <label className="relative block w-full md:max-w-md">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
+          <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder={category === 'CATEGORIES' ? 'Search categories...' : 'Search by name, code, or description...'} className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] py-3 pl-10 pr-4 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--brand-green)]" />
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]"><SlidersHorizontal className="h-4 w-4" /><span>Status</span>
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as LensStatusFilter)} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-green)]">
+              <option value="ALL">All</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option>
+            </select>
+          </label>
+          {category !== 'CATEGORIES' ? <Button type="button" onClick={() => openCreate()}><Plus className="mr-2 h-4 w-4" />{category === 'TYPE' ? 'Add Lens Type' : category === 'COATING' ? 'Add Coating' : 'Add Material'}</Button> : null}
+        </div>
+      </section>
+
+      {notice ? <p role="status" className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-sm font-medium text-emerald-800 dark:text-emerald-200">{notice}</p> : null}
+      {error ? <div><AdminError message={error} onRetry={() => void load()} /></div> : null}
+
+      <section id={`lens-panel-${category}`} role="tabpanel" aria-labelledby={`lens-tab-${category}`} className="min-h-64">
+        {loading ? <div className="rounded-3xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-10 text-center text-sm text-[var(--text-secondary)]" role="status">Loading lens configuration...</div> : null}
+        {!loading && category === 'CATEGORIES' ? <AdminLensCategoryPanel categories={lensCategories} options={options} searchTerm={searchTerm} statusFilter={statusFilter} onSave={saveLensCategory} onDelete={deleteLensCategory} /> : null}
+        {!loading && category === 'TYPE' ? <div className="mt-5 space-y-4">
+          {lensCategoryGroups.map((mainCategory) => {
+            const allTypes = options.filter((option) => option.category === 'TYPE' && option.lensCategoryId === mainCategory.id)
+              .sort((first, second) => first.displayOrder - second.displayOrder || first.name.localeCompare(second.name));
+            const shownTypes = allTypes.filter((type) => visibleOptions.some((option) => option.code === type.code)
+              || visibleOptions.some((option) => option.category === 'MODEL' && option.parentCode === type.code));
+            if (!shouldShowLensCategory(mainCategory)) return null;
+            return <details key={mainCategory.id} open className="group overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-sm">
+              <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-5 transition hover:bg-[var(--bg-primary)] [&::-webkit-details-marker]:hidden sm:p-6">
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-green)]/12 text-[var(--brand-green-dark)]"><LayoutGrid className="h-5 w-5" /></span>
+                  <span><span className="block font-semibold text-[var(--text-primary)]">{mainCategory.name}</span><span className="mt-0.5 block text-xs text-[var(--text-secondary)]">{shownTypes.length === allTypes.length ? allTypes.length : `${shownTypes.length} of ${allTypes.length}`} lens types</span></span>
+                </span>
+                <span className="flex items-center gap-3">
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${mainCategory.active ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-200' : 'bg-slate-500/10 text-[var(--text-secondary)]'}`}>{mainCategory.active ? 'Active' : 'Inactive'}</span>
+                  <ChevronDown className="h-5 w-5 text-[var(--text-secondary)] transition group-open:rotate-180" />
+                </span>
+              </summary>
+              <div className="space-y-5 border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]/50 p-4 sm:p-6">
+                {shownTypes.map((type) => {
+                  const childTypes = visibleOptions.filter((option) => option.category === 'MODEL' && option.parentCode === type.code);
+                  const allChildTypes = options.filter((option) => option.category === 'MODEL' && option.parentCode === type.code);
+                  return <div key={type.id} className="space-y-3">
+                    {renderOptionCard(type)}
+                    <div className="ml-3 border-l-2 border-[var(--brand-green)]/30 py-1 pl-4 sm:ml-6 sm:pl-6">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div><h4 className="text-sm font-semibold text-[var(--text-primary)]">Child types <span className="ml-1 text-xs font-normal text-[var(--text-secondary)]">({allChildTypes.length})</span></h4><p className="mt-0.5 text-xs text-[var(--text-secondary)]">Options nested under {type.name}</p></div>
+                      </div>
+                      {childTypes.length ? <div className="grid gap-3 lg:grid-cols-2">{childTypes.map(renderOptionCard)}</div> : <p className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-sm text-[var(--text-secondary)]">{allChildTypes.length ? 'No child types match these filters.' : 'No child types configured yet. Use Add child type on the parent lens type.'}</p>}
+                    </div>
+                  </div>;
+                })}
+                {!shownTypes.length ? <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-center">
+                  <p className="text-sm text-[var(--text-secondary)]">{allTypes.length ? 'No lens types match these filters.' : 'No lens types are configured under this category yet.'}</p>
+                  {!allTypes.length ? <Button type="button" className="mt-4" onClick={() => openCreate('TYPE', '', mainCategory.id)}><Plus className="mr-2 h-4 w-4" />Add Lens Type</Button> : null}
+                </div> : null}
+              </div>
+            </details>;
+          })}
+          {!lensCategoryGroups.length ? <div className="rounded-3xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-10 text-center"><p className="font-semibold text-[var(--text-primary)]">Create a main category first</p><p className="mt-2 text-sm text-[var(--text-secondary)]">Lens types must belong to a main category.</p></div> : null}
+          {lensCategoryGroups.length && !lensCategoryGroups.some(shouldShowLensCategory) ? <div className="rounded-3xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--text-secondary)]">No lens types match these filters.</div> : null}
+        </div> : null}
+        {!loading && (category === 'COATING' || category === 'MATERIAL') ? <div className="mt-5">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-green-dark)]">Independent options</p><h2 className="mt-1 text-xl font-semibold text-[var(--text-primary)]">{category === 'COATING' ? 'Optional coatings' : 'Lens materials'}</h2><p className="mt-1 text-sm text-[var(--text-secondary)]">{category === 'COATING' ? 'Manage add-on treatments and their applicability.' : 'Manage lens material choices and their applicability.'}</p></div>
+            <span className="text-xs text-[var(--text-secondary)]">{visibleOptions.length} shown · {sectionCounts[category]} total</span>
+          </div>
+          {visibleOptions.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{visibleOptions.map(renderOptionCard)}</div> : <div className="rounded-3xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-10 text-center">
+            <Sparkles className="mx-auto h-8 w-8 text-[var(--brand-green-dark)]" /><p className="mt-3 font-semibold text-[var(--text-primary)]">{sectionCounts[category] ? 'No options match these filters' : `No ${category === 'COATING' ? 'coatings' : 'materials'} configured`}</p><p className="mt-2 text-sm text-[var(--text-secondary)]">Use the button above to create a database-backed option.</p>
+          </div>}
+        </div> : null}
+      </section>
     </div>
-    {notice ? <p role="status" className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-sm text-emerald-200">{notice}</p> : null}
-    {error ? <div className="mt-4"><AdminError message={error} onRetry={() => void load()} /></div> : null}
-    {loading ? <p className="mt-8 text-sm text-[var(--text-secondary)]">Loading lens options...</p> : <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {visibleOptions.map((option) => <article key={option.id} className="flex flex-col rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div><p className="text-xs font-semibold tracking-wide text-[var(--brand-green-dark)]">{option.code}</p><h2 className="mt-2 text-lg font-semibold">{option.name}</h2></div>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${option.available ? 'bg-emerald-400/10 text-emerald-200' : 'bg-slate-400/10 text-[var(--text-secondary)]'}`}>{option.available ? 'Available' : 'Unavailable'}</span>
-        </div>
-        <p className="mt-3 flex-1 text-sm leading-6 text-[var(--text-secondary)]">{option.benefits}</p>
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--border-subtle)] pt-4 text-sm">
-          <div><p className="text-xs text-[var(--text-secondary)]">Additional price</p><p className="mt-1 font-semibold">{option.additionalCost == null ? 'Not priced' : formatINR(option.additionalCost)}</p></div>
-          <div><p className="text-xs text-[var(--text-secondary)]">Display order</p><p className="mt-1 font-semibold">{option.displayOrder}</p></div>
-        </div>
-        {option.preparationDays ? <p className="mt-3 text-xs text-[var(--text-secondary)]">Preparation: {option.preparationDays} days</p> : null}
-        <div className="mt-5 flex gap-2">
-          <Button type="button" variant="secondary" className="flex-1" onClick={() => openEdit(option)}><Pencil className="mr-2 h-4 w-4" />Edit</Button>
-          <Button type="button" variant="ghost" className="text-red-300" disabled={deletingId === option.id} aria-label={`Delete ${option.name}`} onClick={() => void deleteOption(option)}><Trash2 className="h-4 w-4" /></Button>
-        </div>
-      </article>)}
-      {!visibleOptions.length ? <div className="rounded-[24px] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-10 text-center md:col-span-2 xl:col-span-3"><p className="font-semibold">No options in this section</p><p className="mt-2 text-sm text-[var(--text-secondary)]">Create a lens option to make it available in the customer prescription flow.</p></div> : null}
-    </div>}
     {modalOption !== undefined ? <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setModalOption(undefined); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="lens-option-modal-title" className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-2xl sm:p-8">
-        <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--brand-green-dark)]">Lens catalogue</p><h2 id="lens-option-modal-title" className="mt-2 text-2xl font-semibold">{modalOption ? 'Edit lens option' : 'Create lens option'}</h2></div><button type="button" aria-label="Close dialog" disabled={saving} onClick={() => setModalOption(undefined)} className="rounded-full p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-primary)]"><X className="h-5 w-5" /></button></div>
+        <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--brand-green-dark)]">Lens catalogue</p><h2 id="lens-option-modal-title" className="mt-2 text-2xl font-semibold">{modalOption ? draft.category === 'MODEL' ? 'Edit child category' : 'Edit lens option' : draft.category === 'TYPE' ? 'Create lens type' : draft.category === 'MODEL' ? 'Create child category' : draft.category === 'COATING' ? 'Create coating' : 'Create lens material'}</h2></div><button type="button" aria-label="Close dialog" disabled={saving} onClick={() => setModalOption(undefined)} className="rounded-full p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-primary)]"><X className="h-5 w-5" /></button></div>
         <form className="mt-6 space-y-4" noValidate onSubmit={(event) => void saveOption(event)}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium">Name<input required maxLength={120} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} className={fieldClass} /></label>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--brand-green-dark)] sm:col-span-2">Identity and hierarchy</p>
+            <label className="text-sm font-medium">{draft.category === 'TYPE' ? 'Lens type name' : draft.category === 'MODEL' ? 'Child type name' : draft.category === 'COATING' ? 'Coating name' : 'Material name'}<input required maxLength={120} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} className={fieldClass} /></label>
             <label className="text-sm font-medium">Unique code<input required maxLength={64} pattern="[A-Z0-9_]{2,64}" value={draft.code} onChange={(event) => setDraft((current) => ({ ...current, code: event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_') }))} className={fieldClass} /></label>
-            <label className="text-sm font-medium">Category<select value={draft.category} onChange={(event) => setDraft((current) => ({ ...current, category: event.target.value as LensCategory }))} className={fieldClass}>{lensCategories.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-            <label className="text-sm font-medium">Price (INR)<input required type="number" min="0" step="0.01" value={draft.additionalCost} onChange={(event) => setDraft((current) => ({ ...current, additionalCost: event.target.value }))} className={fieldClass} /></label>
+            {!modalOption ? <label className="text-sm font-medium">Configuration type<select value={draft.category} onChange={(event) => setDraft((current) => ({ ...current, category: event.target.value as LensOptionCategory, parentCode: '', lensCategoryId: '', applicableTo: [] }))} className={fieldClass}><option value="TYPE">Lens type</option><option value="COATING">Optional coating</option><option value="MATERIAL">Lens material</option></select></label> : null}
+            {draft.category === 'TYPE' ? <label className="text-sm font-medium">Main category<select required value={draft.lensCategoryId} onChange={(event) => setDraft((current) => ({ ...current, lensCategoryId: event.target.value }))} className={fieldClass}><option value="">Select a category</option>{lensCategories.map((item) => <option key={item.id} value={item.id}>{item.name}{item.active ? '' : ' (inactive)'}</option>)}</select></label> : null}
+            {draft.category === 'MODEL' ? <label className="text-sm font-medium">Main category<select required value={draft.lensCategoryId} onChange={(event) => setDraft((current) => ({ ...current, lensCategoryId: event.target.value, parentCode: '' }))} className={fieldClass}><option value="">Select a main category</option>{lensCategories.map((item) => <option key={item.id} value={item.id}>{item.name}{item.active ? '' : ' (inactive)'}</option>)}</select></label> : null}
+            {draft.category === 'TYPE' && draft.lensCategoryId && !modalOption ? <label className="text-sm font-medium">Configured types in this category<select value="" onChange={(event) => {
+              const existing = typesForDraft.find((option) => option.code === event.target.value);
+              if (existing) openEdit(existing);
+            }} className={fieldClass}><option value="">Select a type to edit</option>{typesForDraft.map((option) => <option key={option.code} value={option.code}>{option.name}{option.available ? '' : ' (inactive)'}</option>)}</select><span className="mt-1 block text-xs font-normal text-[var(--text-secondary)]">These options are loaded from the database. Choose one to edit it, or create a different type below.</span></label> : null}
+            {draft.category === 'MODEL' ? <label className="text-sm font-medium">Parent lens type<select required value={draft.parentCode} onChange={(event) => setDraft((current) => ({ ...current, parentCode: event.target.value }))} className={fieldClass}><option value="">Select a lens type</option>{typesForDraft.map((option) => <option key={option.code} value={option.code}>{option.name}{option.available ? '' : ' (inactive)'}</option>)}</select></label> : null}
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--brand-green-dark)] sm:col-span-2">Pricing and preparation</p>
+            <label className="text-sm font-medium">Additional price (INR)<input required type="number" min="0" step="0.01" value={draft.additionalCost} onChange={(event) => setDraft((current) => ({ ...current, additionalCost: event.target.value }))} className={fieldClass} /></label>
             <label className="text-sm font-medium">Display order<input required type="number" min="0" max="10000" step="1" value={draft.displayOrder} onChange={(event) => setDraft((current) => ({ ...current, displayOrder: event.target.value }))} className={fieldClass} /></label>
-            <label className="text-sm font-medium">Preparation time (days, optional)<input type="number" min="1" max="365" step="1" value={draft.preparationDays} onChange={(event) => setDraft((current) => ({ ...current, preparationDays: event.target.value }))} className={fieldClass} /></label>
+            <label className="text-sm font-medium">Preparation time in days (optional)<input type="number" min="1" max="365" step="1" value={draft.preparationDays} onChange={(event) => setDraft((current) => ({ ...current, preparationDays: event.target.value }))} className={fieldClass} /></label>
+            {draft.category === 'MODEL' ? <label className="text-sm font-medium">Image URL (optional)<input maxLength={1000} value={draft.imageUrl} onChange={(event) => setDraft((current) => ({ ...current, imageUrl: event.target.value }))} className={fieldClass} /></label> : null}
           </div>
-          <label className="block text-sm font-medium">Description and benefits<textarea required maxLength={1000} rows={4} value={draft.benefits} onChange={(event) => setDraft((current) => ({ ...current, benefits: event.target.value }))} className={fieldClass} /></label>
-          <label className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 text-sm"><input type="checkbox" checked={draft.available} onChange={(event) => setDraft((current) => ({ ...current, available: event.target.checked }))} className="h-4 w-4 accent-[#7CBF00]" />Available for customer selection</label>
+          {draft.category === 'COATING' || draft.category === 'MATERIAL' ? <fieldset className="rounded-xl border border-[var(--border-subtle)] p-4">
+            <legend className="px-2 text-sm font-semibold">Applicable categories and lens types</legend>
+            <div className="space-y-4">
+              {lensCategories.map((lensCategory) => {
+                const types = options.filter((option) => option.category === 'TYPE' && option.lensCategoryId === lensCategory.id);
+                const allTypes = draft.applicableTo.some((item) => item.lensCategoryId === lensCategory.id && item.lensTypeCode === null);
+                return <div key={lensCategory.id} className="rounded-lg bg-[var(--bg-primary)] p-3">
+                  <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={allTypes} onChange={(event) => setDraft((current) => ({
+                    ...current,
+                    applicableTo: [
+                      ...current.applicableTo.filter((item) => item.lensCategoryId !== lensCategory.id),
+                      ...(event.target.checked ? [{ lensCategoryId: lensCategory.id, lensTypeCode: null }] : []),
+                    ],
+                  }))} />{lensCategory.name} · all types</label>
+                  {!allTypes ? <div className="mt-2 grid gap-2 pl-6 sm:grid-cols-2">{types.map((type) => <label key={type.code} className="flex items-center gap-2 text-xs text-[var(--text-secondary)]"><input type="checkbox" checked={draft.applicableTo.some((item) => item.lensCategoryId === lensCategory.id && item.lensTypeCode === type.code)} onChange={(event) => setDraft((current) => ({
+                    ...current,
+                    applicableTo: event.target.checked
+                      ? [...current.applicableTo, { lensCategoryId: lensCategory.id, lensTypeCode: type.code }]
+                      : current.applicableTo.filter((item) => !(item.lensCategoryId === lensCategory.id && item.lensTypeCode === type.code)),
+                  }))} />{type.name}</label>)}</div> : null}
+                </div>;
+              })}
+            </div>
+          </fieldset> : null}
+          <label className="block text-sm font-medium">Description<textarea required maxLength={1000} rows={3} value={draft.benefits} onChange={(event) => setDraft((current) => ({ ...current, benefits: event.target.value }))} className={fieldClass} /></label>
+          <label className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 text-sm font-medium"><input type="checkbox" checked={draft.available} onChange={(event) => setDraft((current) => ({ ...current, available: event.target.checked }))} className="h-4 w-4 accent-[#7CBF00]" />Active for customer selection</label>
           {formError ? <p role="alert" className="rounded-xl border border-red-300/30 bg-red-400/10 p-3 text-sm text-red-200">{formError}</p> : null}
           <div className="flex flex-wrap justify-end gap-3 pt-2"><Button type="button" variant="ghost" disabled={saving} onClick={() => setModalOption(undefined)}>Cancel</Button><Button type="submit" disabled={saving}>{saving ? 'Saving...' : modalOption ? 'Save changes' : 'Create option'}</Button></div>
         </form>

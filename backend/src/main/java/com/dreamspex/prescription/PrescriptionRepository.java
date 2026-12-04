@@ -5,4 +5,5 @@ public interface PrescriptionRepository extends JpaRepository<Prescription,Strin
     List<Prescription> findByUserIdOrderByCreatedAtDesc(String userId);
     Optional<Prescription> findByIdAndUserId(String id,String userId);
     List<Prescription> findByStatusOrderByCreatedAtAsc(String status);
+    boolean existsByLensCategoryId(String lensCategoryId);
 }

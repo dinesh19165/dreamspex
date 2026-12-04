@@ -15,6 +15,34 @@ export type CartItemResponse = {
   prescriptionId: string | null;
   selectedLensCodes: string[];
   lensAdditionalPrice: number;
+  variantColor?: string | null;
+  variantSize?: string | null;
+  prescriptionDetails?: CartPrescriptionDetails | null;
+  selectedLenses?: CartLensOption[];
+};
+
+export type CartPrescriptionDetails = {
+  patientName: string;
+  rightSph: number | null;
+  rightCyl: number | null;
+  rightAxis: number | null;
+  rightAdd: number | null;
+  leftSph: number | null;
+  leftCyl: number | null;
+  leftAxis: number | null;
+  leftAdd: number | null;
+  pd: number | null;
+  rightPd: number | null;
+  leftPd: number | null;
+};
+
+export type CartLensOption = {
+  code: string;
+  name: string;
+  category: 'TYPE' | 'MODEL' | 'COATING' | 'MATERIAL' | null;
+  additionalCost: number | null;
+  lensCategoryName: string | null;
+  preparationDays: number | null;
 };
 
 export type CartResponse = {
@@ -59,10 +87,10 @@ export const cartService = {
   get: (accessToken: string, franchiseId?: string) =>
     request<CartResponse>(accessToken, franchiseId ? `?franchiseId=${encodeURIComponent(franchiseId)}` : ''),
   add: (accessToken: string, variantId: string, quantity: number, prescriptionId?: string,
-    selectedLensCodes?: string[], franchiseId?: string) =>
+    selectedLensCodes?: string[], franchiseId?: string, replaceExisting = false) =>
     request<CartResponse>(accessToken, '/items', {
       method: 'POST',
-      body: JSON.stringify({ variantId, quantity, prescriptionId, selectedLensCodes, franchiseId }),
+      body: JSON.stringify({ variantId, quantity, prescriptionId, selectedLensCodes, franchiseId, replaceExisting }),
     }),
   update: (accessToken: string, itemId: string, quantity: number, franchiseId?: string) =>
     request<CartResponse>(accessToken, `/items/${encodeURIComponent(itemId)}?quantity=${quantity}${franchiseId ? `&franchiseId=${encodeURIComponent(franchiseId)}` : ''}`, { method: 'PATCH' }),

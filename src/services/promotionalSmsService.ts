@@ -16,9 +16,11 @@ export type PromotionalSmsCustomer = {
   createdAt: string;
   status: string;
   promotionalSmsOptIn: boolean;
+  promotionalSmsConsentRecorded: boolean;
   lastPromotionalSmsAt: string | null;
   orderCount: number;
   eligibleForPromotionalSms: boolean;
+  promotionalSmsIneligibilityReasons: string[];
 };
 
 export type PromotionalSmsTemplate = {
@@ -47,14 +49,17 @@ export type PromotionalSmsCampaign = {
   createdBy: string;
   createdAt: string;
   recipientCount: number;
+  submittedCount: number;
   sentCount: number;
+  deliveredCount: number;
   failedCount: number;
   pendingCount: number;
   skippedCount: number;
   retryableFailedCount: number;
   unknownCount: number;
+  awaitingDeliveryReportCount: number;
   status: string;
-  templateId: string;
+  templateId: string | null;
   offerCode: string | null;
   estimatedCost: number | null;
 };
@@ -64,10 +69,15 @@ export type PromotionalSmsRecipient = {
   customerId: string;
   phoneNumber: string;
   status: string;
+  submissionStatus: string;
+  deliveryStatus: string;
+  providerRequestId: string | null;
   providerMessageId: string | null;
+  providerHttpStatus: number | null;
   failureReason: string | null;
   attempts: number;
-  sentAt: string | null;
+  submittedAt: string | null;
+  deliveredAt: string | null;
 };
 
 export type PromotionalSmsCampaignDetail = {
@@ -105,16 +115,16 @@ function filterQuery(filter: PromotionalSmsFilter) {
 
 export const promotionalSmsService = {
   customers: (accessToken: string, filter: PromotionalSmsFilter, page: number, size: number) =>
-    request<{ items: PromotionalSmsCustomer[]; page: number; pageSize: number; total: number }>(
+    request<{ items: PromotionalSmsCustomer[]; page: number; pageSize: number; total: number; eligibleTotal: number | null }>(
       accessToken,
       `/api/v1/admin/customer-management/customers?${filterQuery(filter)}&page=${page}&size=${size}`,
     ),
   template: (accessToken: string) =>
     request<PromotionalSmsTemplate[]>(accessToken, '/api/v1/admin/promotional-sms/templates'),
-  preview: (accessToken: string, selection: PromotionalSmsSelection, offerCode?: string) =>
+  preview: (accessToken: string, selection: PromotionalSmsSelection, templateId: string, offerCode?: string) =>
     request<PromotionalSmsPreview>(accessToken, '/api/v1/admin/promotional-sms/preview', {
       method: 'POST',
-      body: JSON.stringify({ ...selection, offerCode }),
+      body: JSON.stringify({ ...selection, templateId, offerCode }),
     }),
   create: (accessToken: string, payload: {
     campaignName: string;

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, ArrowLeft, Grid2X2, Home, LogOut, MapPin, Menu, Package, Search, ShoppingCart, Heart, Star, UserRound, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
+import { ChevronDown, ArrowLeft, Gift, Grid2X2, Home, LogOut, MapPin, Menu, Package, Search, Settings, ShoppingCart, Heart, Star, UserRound, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import { useAuth } from '../../context/useAuth';
@@ -153,6 +153,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [megaMenuOpen, setMegaMenuOpen] = useState<string | null>(null);
@@ -169,6 +170,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
   const megaMenuRef = useRef<HTMLDivElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
   const closeMegaMenuTimer = useRef<number | null>(null);
 
   const cancelMegaMenuClose = () => {
@@ -357,6 +359,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
         cancelMegaMenuClose();
         setMegaMenuOpen(null);
       }
+      if (!profileMenuRef.current?.contains(event.target as Node)) setProfileMenuOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -368,6 +371,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
       }
       if (event.key === 'Escape') {
         setMegaMenuOpen(null);
+        setProfileMenuOpen(false);
         setMobileMenuOpen(null);
         setOpen(false);
         setSearchOpen(false);
@@ -384,6 +388,10 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
   }, []);
 
   useEffect(() => {
+    setProfileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
     if (location.pathname !== '/' && !utilityNavItems.some((item) => item.label === megaMenuOpen)) {
       cancelMegaMenuClose();
       setMegaMenuOpen(null);
@@ -393,6 +401,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
   const logout = () => {
     clearAuthenticated();
     setOpen(false);
+    setProfileMenuOpen(false);
     setMobileMenuOpen(null);
     setMegaMenuOpen(null);
     navigate('/login', { replace: true });
@@ -509,6 +518,65 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
               <Heart className="h-4 w-4" />
               <span className="absolute -right-1 -top-1 rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-semibold text-slate-950">{wishlist.length}</span>
             </Link>
+            {isAuthenticated ? (
+              <div ref={profileMenuRef} className="navbar-header-actions__profile relative hidden md:block">
+                <button
+                  type="button"
+                  aria-label="Profile menu"
+                  aria-expanded={profileMenuOpen}
+                  aria-controls="navbar-profile-menu"
+                  title="Profile"
+                  onClick={() => setProfileMenuOpen((current) => !current)}
+                  className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] transition hover:border-cyan-400/50"
+                >
+                  <UserRound className="h-4 w-4" aria-hidden="true" />
+                  <ChevronDown className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-[var(--bg-card)] transition-transform ${profileMenuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </button>
+                {profileMenuOpen ? (
+                  <div id="navbar-profile-menu" className="absolute right-0 top-full z-[130] mt-3 w-64 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 text-[var(--text-primary)] shadow-2xl backdrop-blur-xl">
+                    <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">Account shortcuts</p>
+                    <nav aria-label="Account shortcuts" className="grid gap-1">
+                      {[
+                        { label: 'Orders', path: '/orders', Icon: Package },
+                        { label: 'Account settings', path: '/account', Icon: Settings },
+                        { label: 'Wishlist', path: '/wishlist', Icon: Heart },
+                        { label: 'Cart', path: '/cart', Icon: ShoppingCart },
+                        { label: 'Referral', path: '/referral', Icon: Gift },
+                        { label: 'Loyalty & rewards', path: '/loyalty', Icon: Star },
+                      ].map(({ label, path, Icon }) => (
+                        <Link
+                          key={path}
+                          to={path}
+                          onClick={() => setProfileMenuOpen(false)}
+                          aria-current={location.pathname === path ? 'page' : undefined}
+                          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
+                        >
+                          <Icon className="h-4 w-4 text-[var(--brand-green)]" aria-hidden="true" />
+                          {label}
+                        </Link>
+                      ))}
+                    </nav>
+                    <button
+                      type="button"
+                      onClick={logout}
+                      className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-rose-500 transition hover:bg-rose-500/10"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      Logout
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                aria-label="Sign in"
+                title="Sign in"
+                className="navbar-header-actions__profile hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] transition hover:border-cyan-400/50 md:flex"
+              >
+                <UserRound className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )}
             <button className="hidden rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2.5 text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] md:flex lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
               <Menu className="h-4 w-4" />
             </button>

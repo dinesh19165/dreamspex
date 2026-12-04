@@ -86,7 +86,9 @@ export interface Prescription {
 }
 
 export interface LensSelection {
+  category?: string;
   type: string;
+  model?: string;
   material: string;
   coatings: string[];
   additionalPrice: number;

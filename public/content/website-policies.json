@@ -1,0 +1,432 @@
+{
+  "title": "DreamSpex Website Policies",
+  "subtitle": "For dreamspex.in | Customer-facing policy drafts",
+  "sections": [
+    {
+      "title": "Before uploading — complete these details",
+      "blocks": [
+        {
+          "type": "list",
+          "style": "bullet",
+          "items": [
+            "Exact registered legal entity name (confirm whether Rabbit Soft Solutions Pvt. Ltd. or another entity)",
+            "Registered/principal business address",
+            "Customer support email and phone",
+            "Grievance Officer name, designation, email and phone",
+            "Delivery time and shipping fees",
+            "Return window and change-of-mind rule",
+            "Refund timeline",
+            "Product-specific warranty periods",
+            "Privacy retention criteria and analytics/cookie tools"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Do not publish until every [PLACEHOLDER] is replaced and the business choices are confirmed."
+        },
+        {
+          "type": "paragraph",
+          "text": "This is a practical drafting pack, not legal advice."
+        }
+      ]
+    },
+    {
+      "title": "1. Terms & Conditions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Effective date: [DATE] | Website: https://www.dreamspex.in"
+        },
+        {
+          "type": "paragraph",
+          "text": "These Terms govern use of DreamSpex and purchases made through the website. By using the website or placing an order, you agree to these Terms."
+        },
+        {
+          "type": "heading",
+          "text": "Business and contact",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "DreamSpex is operated by [FULL LEGAL ENTITY NAME], at [FULL POSTAL ADDRESS] (“DreamSpex”, “we”, “us”). Customer support: [EMAIL] | [PHONE]."
+        },
+        {
+          "type": "heading",
+          "text": "Accounts and Google Sign-In",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "You must be legally capable of making a purchase. Keep your account details secure and provide accurate information. You may register using Google Sign-In or other available methods. Google may provide your name, email and profile image, but does not necessarily provide or verify your mobile number. You can add or update your phone number in your profile."
+        },
+        {
+          "type": "heading",
+          "text": "Products, prices and orders",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "We make reasonable efforts to show accurate product descriptions, images, measurements, lens options, availability and prices. Screen settings and lighting may affect colours. Prices are in INR unless stated and applicable taxes/shipping charges are shown before payment. Offers are subject to stated eligibility, validity and stock."
+        },
+        {
+          "type": "paragraph",
+          "text": "An order is accepted when we send an order confirmation. We may contact you to verify details. We may cancel an order for unavailability, clear listing/price error, failed payment, suspected fraud or inability to fulfil. If payment was collected for an order we cancel, we will initiate a refund."
+        },
+        {
+          "type": "heading",
+          "text": "Prescription products",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "You are responsible for entering accurate prescription and measurement information. We may ask you to confirm unclear details before production. DreamSpex is not an eye-care clinic and does not replace advice from a qualified optometrist or ophthalmologist."
+        },
+        {
+          "type": "heading",
+          "text": "Delivery, cancellation, returns and warranty",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "The separate Shipping, Cancellation, Returns & Refunds and Warranty policies form part of these Terms. Nothing here limits consumer rights that cannot lawfully be excluded."
+        },
+        {
+          "type": "heading",
+          "text": "Use, content and intellectual property",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Do not misuse the website, attempt unauthorized access, interfere with service, or submit unlawful or infringing content. Website branding, text, images and software are owned by or licensed to DreamSpex and may not be reused without permission, except as allowed by law."
+        },
+        {
+          "type": "heading",
+          "text": "Complaints, law and updates",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Contact the Grievance Officer listed in the Contact page. Consumer complaints will be acknowledged within 48 hours and addressed within one month, subject to applicable requirements. Indian law applies; courts with jurisdiction at [CITY, STATE] may hear disputes, subject to consumer law. We may update these Terms and display the effective date."
+        }
+      ]
+    },
+    {
+      "title": "2. Privacy Policy",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Effective date: [DATE]. This policy explains how [FULL LEGAL ENTITY NAME] operating DreamSpex at dreamspex.in handles personal data."
+        },
+        {
+          "type": "heading",
+          "text": "Data we collect",
+          "level": 3
+        },
+        {
+          "type": "list",
+          "style": "bullet",
+          "items": [
+            "Account: name, email, mobile, profile and sign-in method.",
+            "Orders: products, lens/frame selections, prescription details voluntarily supplied, address, invoices, delivery, returns.",
+            "Payments: transaction reference and payment status from payment providers; we do not intend to store full card credentials.",
+            "Support: messages, complaints and feedback.",
+            "Technical: device/browser, IP/logs, cookies and analytics data where used."
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Google Sign-In",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "When you choose Google Sign-In, Google shares information permitted by your authorization, typically name, email and profile image. We use it to authenticate/create your DreamSpex account. Google does not automatically provide or verify your phone number; you may add it to your profile."
+        },
+        {
+          "type": "heading",
+          "text": "Purpose and sharing",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "We use data to manage accounts, fulfil orders, payments, delivery, returns and warranty, provide support, prevent fraud, secure the site, meet legal duties and send marketing where permitted. We may share necessary data with payment, courier, hosting, authentication, support and professional service providers under appropriate safeguards. We do not sell personal data for money."
+        },
+        {
+          "type": "heading",
+          "text": "Prescription information",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Prescription details may reveal information about eyesight. We use them only as needed for eyewear order fulfilment and related support, and limit access to people/service providers who need them. Do not upload unrelated medical records."
+        },
+        {
+          "type": "heading",
+          "text": "Marketing, cookies and choices",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Promotional SMS/email will be sent only where permitted and with required consent. You can opt out using message instructions or by contacting [EMAIL]. Essential cookies may support login, cart and checkout. Analytics/advertising tools used: [LIST]. Obtain consent for non-essential cookies where required."
+        },
+        {
+          "type": "heading",
+          "text": "Security, retention and requests",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "We use reasonable security safeguards; no internet system is guaranteed completely secure. Retain data only as needed for the stated purposes, legal/accounting duties and disputes. Retention criteria: [INSERT]. Subject to applicable law, you may request access, correction or deletion, withdraw consent where applicable, or raise a privacy complaint at [PRIVACY EMAIL]. We may verify identity and retain records where legally required."
+        },
+        {
+          "type": "paragraph",
+          "text": "DreamSpex is intended for users legally able to make purchases. A parent/guardian should manage purchases for a child and provide required consent. Contact: [LEGAL ENTITY, ADDRESS, EMAIL, PHONE]."
+        }
+      ]
+    },
+    {
+      "title": "3. Shipping & Delivery Policy",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Effective date: [DATE]"
+        },
+        {
+          "type": "heading",
+          "text": "Service area and processing",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "We deliver to serviceable pin codes in India, as shown at checkout. Orders are normally processed within [1–2] business days after payment and verification."
+        },
+        {
+          "type": "heading",
+          "text": "Estimated delivery",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Ready-to-ship products: [X–Y] business days. Prescription/custom eyewear: [X–Y] business days. These are estimates unless a guaranteed date is expressly stated. Public holidays, courier disruption, weather or other events may cause delay."
+        },
+        {
+          "type": "heading",
+          "text": "Charges, tracking and delivery",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Shipping charges and free-shipping eligibility are displayed before payment. Tracking will be provided where available. Customers must provide a complete address and reachable phone number. Failed delivery due to incorrect address, unavailable recipient or refusal may require re-delivery; any charge will be disclosed."
+        },
+        {
+          "type": "heading",
+          "text": "Damaged, missing or delayed orders",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Report visible parcel damage, missing items or delivery problems to [EMAIL/PHONE] within [48 hours] with order number and photographs where possible. This reporting request does not remove rights available under law."
+        },
+        {
+          "type": "paragraph",
+          "text": "Shipping support: [EMAIL] | [PHONE]."
+        }
+      ]
+    },
+    {
+      "title": "4. Returns, Refunds & Exchanges",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Effective date: [DATE]. Confirm the return window and change-of-mind rule before publishing."
+        },
+        {
+          "type": "heading",
+          "text": "Request window and eligibility",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Contact [EMAIL/PHONE] within [7 days] of delivery with order number, reason and photographs if relevant. Returns/replacements/refunds may be available for damaged, defective, incorrect, incomplete or materially misdescribed items, and other cases required by law. Change-of-mind returns for non-customized products: [STATE ACCEPTED/NOT ACCEPTED AND CONDITIONS]."
+        },
+        {
+          "type": "heading",
+          "text": "Product condition and custom lenses",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "For eligible change-of-mind returns, items must be unused, undamaged, in original packaging with accessories and proof of purchase. Prescription/custom-made lenses may be excluded from change-of-mind returns if clearly disclosed before purchase, but this does not exclude remedies for defects, damage, wrong fulfilment or statutory rights."
+        },
+        {
+          "type": "heading",
+          "text": "Return shipping and inspection",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "For defective, damaged, incorrect or misdescribed products, DreamSpex will arrange/reimburse reasonable return shipping as applicable. For eligible change-of-mind returns, shipping responsibility is [STATE POLICY]. We will inspect the item and provide an eligible remedy such as replacement, exchange, repair or refund."
+        },
+        {
+          "type": "heading",
+          "text": "Refunds",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Approved refunds will be initiated within [5–7] business days or the period required by law. Banks/payment providers may take additional time to credit funds. Refunds are normally returned to the original payment method; we will contact you if that is unavailable."
+        },
+        {
+          "type": "paragraph",
+          "text": "Return support: [EMAIL] | [PHONE]."
+        }
+      ]
+    },
+    {
+      "title": "5. Order Cancellation Policy",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Effective date: [DATE]"
+        },
+        {
+          "type": "paragraph",
+          "text": "You may request cancellation before dispatch through your account, if available, or by contacting [EMAIL/PHONE]. Prescription/customized products may have cancellation limits after production begins; disclose the exact cutoff before checkout."
+        },
+        {
+          "type": "paragraph",
+          "text": "After dispatch, normal cancellation may not be available; request a return after delivery under the Returns Policy, subject to eligibility and law. DreamSpex may cancel for unavailability, clear listing/price error, failed payment, suspected fraud or inability to fulfil, and will notify you and initiate a refund for amounts paid."
+        },
+        {
+          "type": "paragraph",
+          "text": "Any cancellation charge must be disclosed and comply with applicable law. Approved refunds are initiated within [5–7] business days, plus payment-provider processing time. Contact [EMAIL/PHONE] with your order number."
+        }
+      ]
+    },
+    {
+      "title": "6. Product Warranty Policy",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Effective date: [DATE]"
+        },
+        {
+          "type": "paragraph",
+          "text": "Warranty depends on the product and manufacturer. The product page, invoice or warranty card must state the actual warranty period, covered parts and conditions. Do not publish a blanket warranty unless it is genuinely offered."
+        },
+        {
+          "type": "paragraph",
+          "text": "Where specified, warranty may cover manufacturing defects in frames, hinges or listed components. Lens/coating/prescription coverage applies only as stated for that product. Normal wear, scratches, accidental damage, misuse, unauthorized repairs, improper cleaning, loss or theft may be excluded where lawful. These exclusions do not remove rights for defective or misdescribed goods."
+        },
+        {
+          "type": "paragraph",
+          "text": "To claim, contact [WARRANTY EMAIL/PHONE] with order number, proof of purchase, photographs and issue description. We may inspect the product. Remedy may be repair, replacement or another lawful resolution. Manufacturer warranty details will be supplied/linked where applicable."
+        }
+      ]
+    },
+    {
+      "title": "7. Prescription Eyewear & Product Disclaimer",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Effective date: [DATE]"
+        },
+        {
+          "type": "paragraph",
+          "text": "Customers must provide accurate, current prescription details and measurements, including PD and other requested values. We may contact you to confirm unclear or inconsistent details before production."
+        },
+        {
+          "type": "paragraph",
+          "text": "DreamSpex does not diagnose, treat or prevent eye conditions. Online product information is not a substitute for an examination or advice from a qualified optometrist/ophthalmologist. Seek professional advice if a prescription is outdated or if you experience discomfort, blurred vision or headaches."
+        },
+        {
+          "type": "paragraph",
+          "text": "New eyewear may require adjustment/adaptation. Stop using eyewear that causes significant discomfort and consult an eye-care professional. UV protection, polarization, impact resistance or safety claims apply only where specified and supported for the exact product. Do not use ordinary eyewear as industrial, sports or medical protection unless certified and labelled for that use."
+        },
+        {
+          "type": "paragraph",
+          "text": "Colours may vary by screen. Product measurements may have reasonable manufacturing tolerances. Material differences from the advertised product remain subject to consumer rights."
+        }
+      ]
+    },
+    {
+      "title": "8. Contact Us & Grievance Redressal",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "DreamSpex | https://www.dreamspex.in"
+        },
+        {
+          "type": "paragraph",
+          "text": "Legal entity: [FULL LEGAL ENTITY NAME]"
+        },
+        {
+          "type": "paragraph",
+          "text": "Registered/principal address: [FULL POSTAL ADDRESS]"
+        },
+        {
+          "type": "paragraph",
+          "text": "Customer care email: [EMAIL] | Phone: [PHONE]"
+        },
+        {
+          "type": "heading",
+          "text": "Grievance Officer",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Name: [FULL NAME] | Designation: [DESIGNATION]"
+        },
+        {
+          "type": "paragraph",
+          "text": "Email: [GRIEVANCE EMAIL] | Phone: [PHONE]"
+        },
+        {
+          "type": "paragraph",
+          "text": "Postal address: [ADDRESS]"
+        },
+        {
+          "type": "heading",
+          "text": "Complaint process",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "Send your name, order number (if any), registered email/mobile, issue and requested resolution. We will acknowledge receipt within 48 hours and endeavour to resolve within one month, subject to applicable law. Provide a complaint reference where supported. If unresolved, you may approach the appropriate consumer forum or National Consumer Helpline. Verify current helpline details before publication."
+        }
+      ]
+    },
+    {
+      "title": "Final publication checklist",
+      "blocks": [
+        {
+          "type": "list",
+          "style": "bullet",
+          "items": [
+            "Replace all bracketed placeholders.",
+            "Confirm legal entity against invoices/GST/CIN and use it consistently.",
+            "Display customer care and grievance officer details prominently.",
+            "Set real delivery estimates, shipping charges, return window, cancellation cutoff and refund timeline.",
+            "Define warranty by product and manufacturer.",
+            "List seller/importer and country of origin where required.",
+            "List actual analytics/cookie tools and retention criteria.",
+            "Obtain Indian legal review before publication."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Internal legal reference notes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The Consumer Protection (E-Commerce) Rules require clear entity/contact disclosures and a grievance mechanism. The 2020 Rules state complaint acknowledgement within 48 hours and redressal within one month; later amendments may add/modify obligations. DPDP Act 2023 and DPDP Rules 2025 have staged commencement, so confirm provisions effective on publication date."
+        },
+        {
+          "type": "paragraph",
+          "text": "This pack is a general drafting template, not legal advice. Official references for review: Department of Consumer Affairs E-Commerce Rules and MeitY/PIB DPDP Rules notifications."
+        }
+      ]
+    }
+  ]
+}

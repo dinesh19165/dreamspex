@@ -93,6 +93,10 @@ function getCartFingerprint(cart: CartItem[]) {
   })).sort((first, second) => first.variantId.localeCompare(second.variantId)));
 }
 
+function formatPrescriptionValue(value: number | null, digits = 2) {
+  return value == null ? '—' : value.toFixed(digits);
+}
+
 function emptyAddressDraft(): CustomerAddressRequest {
   return {
     label: '', recipientName: '', phone: '', line1: '', line2: '', city: '', state: '',
@@ -845,7 +849,27 @@ export default function CheckoutPage() {
                       <p className="break-words font-semibold leading-5 text-[var(--text-primary)]">{item.name}</p>
                       <p className="text-sm text-[var(--text-secondary)]">{item.quantity} × {formatINR(item.price + (item.lensSelection?.additionalPrice ?? 0))}</p>
                       <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.category}</p>
-                      {item.lensSelection ? <p className="mt-1 text-xs text-cyan-200">{item.lensSelection.type} · Prescription attached</p> : null}
+                      {item.frameColor || item.frameSize ? <p className="mt-1 text-xs text-[var(--text-secondary)]">{[item.frameColor && `Colour: ${item.frameColor}`, item.frameSize && `Size: ${item.frameSize}`].filter(Boolean).join(' · ')}</p> : null}
+                      {item.prescriptionType ? <p className="mt-1 text-xs text-cyan-200">{item.prescriptionType === 'PRESCRIPTION' ? 'Prescription glasses' : 'Zero power glasses (no prescription)'}</p> : null}
+                      {item.prescriptionDetails ? <div className="mt-1 space-y-0.5 text-xs text-[var(--text-secondary)]">
+                        <p>Patient: {item.prescriptionDetails.patientName || 'Not specified'}</p>
+                        <p>OD: SPH {formatPrescriptionValue(item.prescriptionDetails.rightSph)}, CYL {formatPrescriptionValue(item.prescriptionDetails.rightCyl)}, AXIS {formatPrescriptionValue(item.prescriptionDetails.rightAxis, 0)}°, ADD {formatPrescriptionValue(item.prescriptionDetails.rightAdd)}</p>
+                        <p>OS: SPH {formatPrescriptionValue(item.prescriptionDetails.leftSph)}, CYL {formatPrescriptionValue(item.prescriptionDetails.leftCyl)}, AXIS {formatPrescriptionValue(item.prescriptionDetails.leftAxis, 0)}°, ADD {formatPrescriptionValue(item.prescriptionDetails.leftAdd)}</p>
+                        <p>PD: {formatPrescriptionValue(item.prescriptionDetails.pd)} mm
+                          {item.prescriptionDetails.rightPd != null || item.prescriptionDetails.leftPd != null
+                            ? ` · Right ${formatPrescriptionValue(item.prescriptionDetails.rightPd)} mm · Left ${formatPrescriptionValue(item.prescriptionDetails.leftPd)} mm`
+                            : ''}
+                        </p>
+                      </div> : null}
+                      {item.lensSelection ? <div className="mt-1 space-y-0.5 text-xs text-cyan-200">
+                        <p>Lens category: {item.lensSelection.category ?? (item.prescriptionType === 'PRESCRIPTION' ? 'Prescription Glasses' : 'Zero Power Glasses')}</p>
+                        <p>Lens type: {item.lensSelection.type}</p>
+                        {item.lensSelection.model ? <p>Child category: {item.lensSelection.model}</p> : null}
+                        {item.lensSelection.material ? <p>Material: {item.lensSelection.material}</p> : null}
+                        <p>Coatings: {item.lensSelection.coatings.length ? item.lensSelection.coatings.join(', ') : 'None selected'}</p>
+                        {item.lensOptions?.map((option) => <p key={option.code}>{option.name}: {option.additionalCost == null || option.additionalCost === 0 ? 'Included' : `+${formatINR(option.additionalCost)}`}</p>)}
+                        {item.lensOptions?.some((option) => option.preparationDays) ? <p>Preparation: {Math.max(...item.lensOptions.map((option) => option.preparationDays ?? 0))} days</p> : null}
+                      </div> : null}
                     </div>
                     <span className="justify-self-end text-right text-sm font-semibold text-[var(--text-primary)]">{formatINR((item.price + (item.lensSelection?.additionalPrice ?? 0)) * item.quantity)}</span>
                   </div>

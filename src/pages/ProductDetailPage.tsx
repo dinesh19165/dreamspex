@@ -128,6 +128,11 @@ export default function ProductDetailPage() {
       return;
     }
 
+    if (pendingAction.action === 'BUY_NOW' && toProduct(catalogProduct).category !== 'Contact Lenses') {
+      navigate(`/prescription/${encodeURIComponent(catalogProduct.id)}?variantId=${encodeURIComponent(variant.id)}&quantity=${pendingAction.quantity}&buyNow=1`, { replace: true });
+      return;
+    }
+
     setCartLoading(true);
     setCartError('');
     const productWithVariant = { ...toProduct(catalogProduct), variantId: variant.id };
@@ -263,6 +268,10 @@ export default function ProductDetailPage() {
   const handleBuyNow = async () => {
     if (unavailable) return;
     if (requireCustomer('BUY_NOW')) return;
+    if (supportsPrescription && selectedVariant) {
+      navigate(`/prescription/${encodeURIComponent(catalogProduct.id)}?variantId=${encodeURIComponent(selectedVariant.id)}&quantity=${quantity}&buyNow=1`);
+      return;
+    }
     if (!cart.some((item) => item.backendVariantId === selectedVariant?.id)) {
       setCartLoading(true);
       setCartError('');
@@ -309,7 +318,7 @@ export default function ProductDetailPage() {
     { label: 'Shape', value: product.frameShape },
     { label: 'Frame type', value: product.frameType },
   ].filter((detail) => Boolean(detail.value));
-  const actionButtonBase = 'h-auto rounded-full px-3 py-2.5 text-xs font-semibold leading-tight transition-all duration-200 sm:px-4 sm:text-sm';
+  const actionButtonBase = 'h-auto min-h-12 rounded-full px-3 py-3 text-sm font-semibold leading-tight transition-all duration-200 sm:px-4';
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
@@ -321,14 +330,15 @@ export default function ProductDetailPage() {
         structuredData={productSchema}
       />
       <Navbar />
-      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
+      <main className="mx-auto max-w-7xl px-4 pt-5 pb-32 sm:px-6 sm:pt-7 sm:pb-36 lg:px-8 lg:py-8">
         <Link to="/shop" className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] transition hover:text-[var(--brand-green-dark)]">
           <ChevronLeft className="h-4 w-4" /> Back to eyewear
         </Link>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(360px,0.92fr)] lg:gap-10">
-          <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} aria-label="Product image gallery">
-            <div className="relative flex aspect-[5/4] items-center justify-center overflow-hidden bg-white p-1 sm:p-3 lg:aspect-[5/4]"
+        <div className="grid grid-cols-1 items-start gap-y-3 lg:grid-cols-[minmax(0,1.08fr)_minmax(360px,0.92fr)] lg:gap-10">
+          <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} aria-label="Product image gallery"
+            className="contents lg:block">
+            <div className="relative order-1 flex aspect-[5/4] items-center justify-center overflow-hidden bg-white p-1 sm:p-3 lg:aspect-[5/4]"
               onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
               {selectedImage ? <img src={selectedImage.imageUrl} alt={selectedImage.altText || product.name} fetchPriority="high"
                 className="h-full w-full cursor-zoom-in object-contain transition-transform duration-500 hover:scale-[1.025]"
@@ -348,7 +358,7 @@ export default function ProductDetailPage() {
                 <ZoomIn className="h-4 w-4" /> View larger
               </button> : null}
             </div>
-            {galleryImages.length > 1 ? <div className="mt-4 flex justify-center gap-3 overflow-x-auto pb-1" aria-label="Product images">
+            {galleryImages.length > 1 ? <div className="order-2 mt-2 flex justify-center gap-3 overflow-x-auto pb-1 lg:mt-4" aria-label="Product images">
               {galleryImages.map((image, index) => <button key={image.id} type="button"
                 aria-label={`View product image ${index + 1}`} aria-pressed={index === selectedImageIndex}
                 onClick={() => changeImage(index)}
@@ -356,11 +366,11 @@ export default function ProductDetailPage() {
                 <img src={image.imageUrl} alt="" loading="lazy" className="h-full w-full object-contain" />
               </button>)}
             </div> : null}
-            <p className="mt-3 text-center text-xs text-[var(--text-secondary)]">Swipe or use the arrows to view product images</p>
-            <div className="mt-5 grid items-start gap-x-6 gap-y-4 border-t border-[var(--border-subtle)] pt-5 sm:grid-cols-2">
+            <p className="order-3 mt-1 text-center text-xs text-[var(--text-secondary)] lg:mt-3">Swipe or use the arrows to view product images</p>
+            <div className="order-9 mt-0 grid items-start gap-x-6 gap-y-4 border-t border-[var(--border-subtle)] pt-5 sm:grid-cols-2 lg:mt-5">
               <article aria-labelledby="product-specifications">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--brand-green-dark)]">At a glance</p>
-                <h2 id="product-specifications" className="mt-2 text-xl font-semibold text-[var(--text-primary)]">Specifications</h2>
+                <h2 id="product-specifications" className="mt-2 text-xl font-semibold text-[var(--text-primary)]">Product specifications</h2>
                 <dl className="mt-3 grid grid-cols-2 gap-x-4">
                   {productDetails.map((detail) => <div key={detail.label} className="border-t border-[var(--border-subtle)] py-2">
                     <dt className="text-xs text-[var(--text-secondary)]">{detail.label}</dt>
@@ -383,8 +393,8 @@ export default function ProductDetailPage() {
           </motion.section>
 
           <motion.aside initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-            className="min-w-0 lg:sticky lg:top-28">
-            <section>
+            className="contents min-w-0 lg:sticky lg:top-28 lg:block">
+            <section className="order-4">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--brand-green-dark)]">{product.brand}</p>
                 <span className="text-[var(--border-subtle)]" aria-hidden="true">/</span>
@@ -400,7 +410,7 @@ export default function ProductDetailPage() {
               </a>
             </section>
 
-            <section className="mt-5 border-t border-[var(--border-subtle)] pt-5" aria-label="Pricing">
+            <section className="order-5 mt-0 border-t border-[var(--border-subtle)] pt-4 lg:mt-5 lg:pt-5" aria-label="Pricing">
               <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
                 <p className="text-3xl font-semibold tracking-tight text-[var(--text-primary)]">{formatINR(selectedVariantPrice)}</p>
                 {selectedVariantOldPrice != null ? <p className="pb-1 text-base text-[var(--text-secondary)] line-through">{formatINR(selectedVariantOldPrice)}</p> : null}
@@ -413,9 +423,9 @@ export default function ProductDetailPage() {
               </div>
             </section>
 
-            <section className="mt-4 border-t border-[var(--border-subtle)] pt-4">
-              <h2 className="text-base font-semibold text-[var(--text-primary)]">Choose your frame</h2>
-              {colorOptions.length ? <div className="mt-3">
+            <section className="contents lg:block">
+              <h2 className="order-6 mt-0 border-t border-[var(--border-subtle)] pt-4 text-base font-semibold text-[var(--text-primary)] lg:mt-4">Choose Your Frame</h2>
+              {colorOptions.length ? <div className="order-7 mt-0">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-[var(--text-primary)]">Frame colour</p>
                   {selectedVariant?.color ? <p className="text-xs text-[var(--text-secondary)]">{formatColorLabel(selectedVariant.color)}</p> : null}
@@ -429,14 +439,14 @@ export default function ProductDetailPage() {
                     return <button key={normalizedColor} type="button" aria-label={`${label}${optionAvailable ? '' : ', unavailable'}`}
                       aria-pressed={selected} disabled={!optionAvailable} title={label}
                       onClick={() => selectVariantOption('color', color)}
-                      className={`group inline-flex max-w-full items-center gap-2 rounded-full border px-2.5 py-1.5 text-xs transition ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/8 text-[var(--text-primary)]' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'} ${optionAvailable ? 'hover:border-[var(--brand-green)]' : 'cursor-not-allowed opacity-50'}`}>
-                      <ColorSwatch color={color} className="h-4 w-4 border border-black/15 shadow-inner" />
+                      className={`group inline-flex min-h-10 max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/8 text-[var(--text-primary)] ring-2 ring-[var(--brand-green)]/20' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'} ${optionAvailable ? 'hover:border-[var(--brand-green)]' : 'cursor-not-allowed opacity-50'}`}>
+                      <ColorSwatch color={color} className="h-6 w-6 border border-black/15 shadow-inner" />
                       <span className="break-words">{label}</span>
                     </button>;
                   })}
                 </div>
               </div> : null}
-              {sizeOptions.length ? <div className="mt-3">
+              {sizeOptions.length ? <div className="order-8 mt-0">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-[var(--text-primary)]">Frame size</p>
                   {selectedVariant?.size ? <p className="text-xs text-[var(--text-secondary)]">{selectedVariant.size}</p> : null}
@@ -447,14 +457,17 @@ export default function ProductDetailPage() {
                     const selected = selectedVariant?.size === size;
                     return <button key={size} type="button" aria-pressed={selected} disabled={!optionAvailable}
                       onClick={() => selectVariantOption('size', size)}
-                      className={`min-w-20 rounded-xl border px-3 py-2 text-sm transition ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/8 font-semibold text-[var(--text-primary)]' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'} ${optionAvailable ? 'hover:border-[var(--brand-green)]' : 'cursor-not-allowed opacity-50'}`}>
+                      className={`min-h-11 min-w-20 rounded-xl border px-4 py-2 text-sm transition ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/8 font-semibold text-[var(--brand-green-dark)] ring-2 ring-[var(--brand-green)]/20' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'} ${optionAvailable ? 'hover:border-[var(--brand-green)]' : 'cursor-not-allowed opacity-50'}`}>
                       {size}
                     </button>;
                   })}
                 </div>
               </div> : null}
-              {lensTypeOptions.length ? <div className="mt-3 border-t border-[var(--border-subtle)] pt-3">
-                <p className="text-sm font-medium text-[var(--text-primary)]">Lens type</p>
+              {lensTypeOptions.length ? <div className="order-10 mt-0 border-t border-[var(--border-subtle)] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold text-[var(--text-primary)]">Lens type</h2>
+                  {selectedVariant?.lensType ? <span className="rounded-full bg-[var(--brand-green)]/10 px-3 py-1 text-xs font-semibold text-[var(--brand-green-dark)]">Selected: {selectedVariant.lensType}</span> : null}
+                </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {lensTypeOptions.map((lensType) => {
                     const optionAvailable = catalogProduct.variants.some((variant) => variant.lensType === lensType && isAvailableVariant(variant));
@@ -467,10 +480,9 @@ export default function ProductDetailPage() {
                   })}
                 </div>
               </div> : null}
-              <p className="mt-4 text-xs text-[var(--text-secondary)]">SKU: {selectedVariant?.sku || catalogProduct.sku}</p>
             </section>
 
-            <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
+            <div className="order-11 mt-0 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4 lg:mt-4">
               <p className="text-sm font-medium text-[var(--text-primary)]">Quantity</p>
               <div className="flex h-10 items-center rounded-full border border-[var(--border-subtle)] bg-white">
                 <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1}
@@ -487,7 +499,7 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
+            <div className="relative z-[130] order-12 mt-0 grid grid-cols-2 gap-2 sm:gap-3 lg:mt-4">
               <Button type="button" className={`${actionButtonBase} w-full min-w-0 rounded-full bg-[var(--brand-green)] text-[var(--text-primary)] hover:bg-[var(--brand-green-light)]`}
                 onClick={handleAddToCart} disabled={unavailable || cartLoading || sharedCartLoading}>
                 {unavailable ? 'Out of stock' : cartLoading ? 'Adding...' : addedToCart ? 'Added to Cart' : 'Add to Cart'}
@@ -502,22 +514,18 @@ export default function ProductDetailPage() {
               </Button>
             </div>
 
-            {supportsPrescription ? <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {supportsPrescription ? <div className="order-13 mt-2 grid grid-cols-1 gap-2.5 lg:mt-0">
               <Button variant="secondary" className={`${actionButtonBase} w-full`}
                 onClick={() => navigate(`/virtual-try-on?productId=${encodeURIComponent(product.backendId ?? String(product.id))}`)}>
                 <Glasses className="mr-2 h-4 w-4" /> Virtual Try-On
               </Button>
-              <Button variant="secondary" className={`${actionButtonBase} w-full`}
-                onClick={() => navigate(`/prescription/${catalogProduct.id}?variantId=${encodeURIComponent(selectedVariantId)}`)}>
-                Add Prescription &amp; Choose Lenses
-              </Button>
             </div> : null}
 
-            {unavailable ? <p role="status" className="text-sm font-medium text-[var(--text-secondary)]">{selectedVariant ? 'This variant is currently unavailable. Choose another option.' : 'No active variant is currently available for this product.'}</p> : null}
-            {addedToCart ? <p role="status" className="text-sm font-medium text-[var(--brand-green-dark)]">{product.name} was added to your cart.</p> : null}
-            {cartError ? <p role="alert" className="text-sm font-medium text-red-600">{cartError}</p> : null}
+            {unavailable ? <p role="status" className="order-14 text-sm font-medium text-[var(--text-secondary)]">{selectedVariant ? 'This variant is currently unavailable. Choose another option.' : 'No active variant is currently available for this product.'}</p> : null}
+            {addedToCart ? <p role="status" className="order-14 text-sm font-medium text-[var(--brand-green-dark)]">{product.name} was added to your cart.</p> : null}
+            {cartError ? <p role="alert" className="order-14 text-sm font-medium text-red-600">{cartError}</p> : null}
 
-            <div className="mt-4 grid gap-3 border-t border-[var(--border-subtle)] pt-4 min-[480px]:grid-cols-2">
+            <div className="order-15 mt-3 grid gap-3 border-t border-[var(--border-subtle)] pt-4 min-[480px]:grid-cols-2 lg:mt-4">
               <div>
                 <div className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]"><ShieldCheck className="h-4 w-4 text-[var(--brand-green-dark)]" /> Product availability</div>
                 <p className="mt-1 text-xs text-[var(--text-secondary)]">{unavailable ? 'Unavailable' : `${selectedVariant?.availableQuantity ?? 0} available`}</p>
@@ -527,31 +535,17 @@ export default function ProductDetailPage() {
                 <p className="mt-1 text-xs text-[var(--text-secondary)]">Options are confirmed during checkout.</p>
               </div>
             </div>
-            <p className="mt-3 border-t border-[var(--border-subtle)] pt-3 text-xs leading-5 text-[var(--text-secondary)]">
+            <p className="order-16 mt-3 border-t border-[var(--border-subtle)] pt-3 text-xs leading-5 text-[var(--text-secondary)]">
               Delivery availability is calculated at checkout from your saved map location and the nearest configured store. PIN codes are not used to estimate delivery distance.
             </p>
           </motion.aside>
         </div>
 
-        <section className="mt-4 grid items-start gap-6 border-t border-[var(--border-subtle)] pt-5 md:grid-cols-[minmax(0,1.25fr)_minmax(260px,.75fr)]" aria-label="Product information">
-          <article id="product-details" className="h-auto md:border-r md:border-[var(--border-subtle)] md:pr-8">
+        <section className="mt-4 grid items-start gap-6 border-t border-[var(--border-subtle)] pt-5" aria-label="Product information">
+          <article id="product-details" className="h-auto">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--brand-green-dark)]">About this frame</p>
             <h2 className="mt-2 text-xl font-semibold text-[var(--text-primary)]">Product details</h2>
             {product.description ? <p className="mt-3 whitespace-pre-line text-sm leading-7 text-[var(--text-secondary)]">{product.description}</p> : null}
-          </article>
-          <article className="h-auto">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--brand-green-dark)]">Personalise your vision</p>
-            <h2 className="mt-2 text-xl font-semibold text-[var(--text-primary)]">Lens information</h2>
-            {lensTypeOptions.length ? <>
-              <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">Lens types available for this product:</p>
-              <div className="mt-3 flex flex-wrap gap-2">{lensTypeOptions.map((lensType) =>
-                <span key={lensType} className="rounded-full bg-[var(--bg-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]">{lensType}</span>)}</div>
-            </> : <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">Lens choices are available in the guided prescription flow.</p>}
-            <p className="mt-3 text-xs leading-5 text-[var(--text-secondary)]">Available coatings and lens materials are shown in the existing prescription flow for your selection.</p>
-            {supportsPrescription ? <Link to={`/prescription/${catalogProduct.id}?variantId=${encodeURIComponent(selectedVariantId)}`}
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--brand-green)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--brand-green-light)]">
-              Choose lenses <ArrowRight className="h-4 w-4" />
-            </Link> : null}
           </article>
         </section>
 

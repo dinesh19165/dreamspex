@@ -110,7 +110,12 @@ export default function CartPage() {
                       <p className="text-sm font-semibold uppercase tracking-[0.3em] text-cyan-400">{item.category}</p>
                       <h3 className="mt-2 text-xl font-semibold text-[var(--text-primary)]">{item.name}</h3>
                       <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{item.description}</p>
-                      {item.lensSelection ? <p className="mt-3 text-sm text-cyan-200">{item.lensSelection.type} · {item.lensSelection.coatings.length ? item.lensSelection.coatings.join(', ') : 'No coating selected'}</p> : null}
+                      {item.lensSelection ? <div className="mt-3 space-y-1 text-sm text-cyan-200">
+                        <p>{item.lensSelection.category ?? (item.prescriptionType === 'PRESCRIPTION' ? 'Prescription Glasses' : 'Zero Power Glasses')} · {item.lensSelection.type}{item.lensSelection.model ? ` · ${item.lensSelection.model}` : ''}</p>
+                        <p>{item.lensSelection.material ? `Material: ${item.lensSelection.material}` : 'No material selected'} · {item.lensSelection.coatings.length ? item.lensSelection.coatings.join(', ') : 'No coating selected'}</p>
+                        {item.lensOptions?.map((option) => <p key={option.code} className="text-xs text-[var(--text-secondary)]">{option.name}: {option.additionalCost == null || option.additionalCost === 0 ? 'Included' : `+${formatINR(option.additionalCost)}`}</p>)}
+                        {item.lensOptions?.some((option) => option.preparationDays) ? <p className="text-xs text-[var(--text-secondary)]">Preparation: {Math.max(...item.lensOptions.map((option) => option.preparationDays ?? 0))} days</p> : null}
+                      </div> : null}
                     </div>
                     <button onClick={() => {
                       void removeFromCart(getCartItemKey(item)).then(

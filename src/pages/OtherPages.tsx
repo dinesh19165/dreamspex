@@ -6,6 +6,7 @@ import { useShop } from '../context/ShopContext';
 import { getCartItemKey } from '../utils/cart';
 import BrandLogo from '../components/ui/BrandLogo';
 import { formatINR } from '../utils/currency';
+import FaqPage from './FaqPage';
 
 const policyPages = [
   { title: 'FAQ', description: 'Find answers to common questions about fit, delivery, and services.' },
@@ -30,6 +31,8 @@ export default function OtherPages() {
   const location = useLocation();
   const { wishlist, cart, removeFromWishlist, removeFromCart, updateQuantity, clearCart } = useShop();
   const pathname = location.pathname;
+
+  if (pathname === '/faq') return <FaqPage />;
 
   if (pathname === '/wishlist') {
     return (

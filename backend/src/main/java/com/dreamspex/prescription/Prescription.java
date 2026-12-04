@@ -33,6 +33,9 @@ public class Prescription {
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "product_id") private Product product;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "order_id") private Order order;
     @Column(name = "selected_lens_codes", columnDefinition = "TEXT") private String selectedLensCodes;
+    @ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @JoinColumn(name = "lens_category_id")
+    private LensCategory lensCategory;
     @Column(nullable = false) private String status = "DRAFT";
     @Column(name = "review_note") private String reviewNote;
     @Column(name = "reviewed_by") private String reviewedBy;
@@ -62,6 +65,7 @@ public class Prescription {
     public Product getProduct(){return product;} public void setProduct(Product v){product=v;}
     public Order getOrder(){return order;} public void setOrder(Order v){order=v;}
     public String getSelectedLensCodes(){return selectedLensCodes;} public void setSelectedLensCodes(String v){selectedLensCodes=v;}
+    public LensCategory getLensCategory(){return lensCategory;} public void setLensCategory(LensCategory v){lensCategory=v;}
     public String getStatus(){return status;} public void setStatus(String v){status=v;}
     public String getReviewNote(){return reviewNote;} public void setReviewNote(String v){reviewNote=v;}
     public String getReviewedBy(){return reviewedBy;} public void setReviewedBy(String v){reviewedBy=v;}

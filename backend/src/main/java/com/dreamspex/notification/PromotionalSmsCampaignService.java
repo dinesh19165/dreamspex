@@ -13,9 +13,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -26,15 +28,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import static com.dreamspex.notification.PromotionalSmsDtos.*;
 
 @Service
 public class PromotionalSmsCampaignService {
+    private static final Logger log = LoggerFactory.getLogger(PromotionalSmsCampaignService.class);
     private static final int MAX_RECIPIENTS = 10_000;
     private static final int MAX_RECENT_CAMPAIGNS_PER_MINUTE = 5;
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Kolkata");
-    private static final Pattern VARIABLE_PATTERN = Pattern.compile("\\{\\{([A-Za-z][A-Za-z0-9_]*)}}");
+    private static final Pattern VARIABLE_PATTERN = Pattern.compile("\\{\\{([^{}]+)}}");
     private static final Set<String> SUPPORTED_VARIABLES = Set.of("name", "offerCode");
 
     private final PromotionalSmsCampaignRepository campaigns;
@@ -60,18 +65,26 @@ public class PromotionalSmsCampaignService {
     }
 
     @Transactional(readOnly = true)
-    public Template template() {
-        String id = trimmed(properties.getPromotionalTemplateId());
-        String body = trimmed(properties.getPromotionalTemplateBody());
-        if (id == null || body == null || body.length() > 4000) {
-            return new Template(id, body, List.of(), false);
-        }
-        return new Template(id, body, templateVariables(body), true);
+    public List<Template> templates() {
+        List<SmsProperties.PromotionalTemplateConfig> configured = properties.configuredPromotionalTemplates();
+        Map<String, Long> idCounts = new HashMap<>();
+        configured.stream().map(value -> value == null ? null : value.getId())
+                .map(this::trimmed).filter(Objects::nonNull)
+                .forEach(id -> idCounts.merge(id, 1L, Long::sum));
+        return configured.stream().map(value -> {
+            String id = trimmed(value == null ? null : value.getId());
+            String body = value == null ? null : value.getBody();
+            List<String> variables = body == null ? List.of() : templateVariables(body);
+            boolean valid = id != null && body != null && !body.isBlank() && body.length() <= 4000
+                    && idCounts.getOrDefault(id, 0L) == 1
+                    && variables.stream().allMatch(SUPPORTED_VARIABLES::contains);
+            return new Template(id, body, variables, valid);
+        }).toList();
     }
 
     @Transactional(readOnly = true)
     public Preview preview(PreviewRequest request) {
-        Template template = requireTemplate();
+        Template template = requireTemplate(request.templateId());
         String offerCode = trimmed(request.offerCode());
         if (template.variables().contains("offerCode") && offerCode == null) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MISSING_TEMPLATE_VARIABLE",
@@ -95,25 +108,25 @@ public class PromotionalSmsCampaignService {
                     "Too many promotional SMS campaigns were created. Please wait before trying again.");
         }
 
-        Template template = requireTemplate();
-        if (!template.id().equals(payload.templateId())) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SMS_TEMPLATE",
-                    "The selected promotional SMS template is not configured.");
-        }
+        Template template = requireTemplate(payload.templateId());
         String offerCode = trimmed(payload.offerCode());
         if (template.variables().contains("offerCode") && offerCode == null) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MISSING_TEMPLATE_VARIABLE",
                     "An offer code is required by the selected template.");
         }
         List<User> eligible = eligibleCustomers(payload.customerIds(), payload.filter());
+        log.info("Promotional SMS recipients selected requestedCount={} eligibleCount={} selectionMode={}",
+                payload.customerIds() == null ? 0 : payload.customerIds().size(), eligible.size(),
+                payload.customerIds() == null ? "FILTER" : "CUSTOMER_IDS");
         if (eligible.isEmpty()) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "NO_ELIGIBLE_RECIPIENTS",
-                    "No active customers with promotional SMS consent and a verified mobile number matched this selection.");
+                    "No active customers with promotional SMS consent and a valid Indian mobile number matched this selection.");
         }
 
         PromotionalSmsCampaign campaign = new PromotionalSmsCampaign();
         campaign.setTitle(payload.campaignName().trim());
         campaign.setContent(template.body());
+        campaign.setTemplateId(template.id());
         campaign.setOfferCode(offerCode);
         campaign.setAudienceSize(eligible.size());
         campaign.setCreatedBy(actor);
@@ -126,10 +139,14 @@ public class PromotionalSmsCampaignService {
             recipient.setCampaignId(campaign.getId());
             recipient.setUserId(user.getId());
             recipient.setPhoneNumber(PhoneNumberNormalizer.normalize(user.getPhone()));
+            recipient.setStatus("QUEUED");
+            recipient.setSubmissionStatus("QUEUED");
             recipient.setNextAttemptAt(now);
             return recipient;
         }).toList();
         recipients.saveAll(queue);
+        log.info("Promotional SMS campaign created campaignId={} templateId={} recipientCount={}",
+                campaign.getId(), template.id(), eligible.size());
         activityLogs.recordRequest(AdminActivityLogService.actor(actor), "PROMOTIONAL_SMS_CAMPAIGN_CREATED",
                 "Promotional SMS", "Queued campaign " + campaign.getId() + " for "
                         + eligible.size() + " consented customers.", "SUCCESS", request);
@@ -151,8 +168,10 @@ public class PromotionalSmsCampaignService {
         Page<PromotionalSmsRecipient> result = recipients.findByCampaignIdOrderByCreatedAtAsc(
                 campaignId, PageRequest.of(page, size));
         List<Recipient> entries = result.getContent().stream().map(item -> new Recipient(
-                item.getId(), item.getUserId(), item.getPhoneNumber(), item.getStatus(),
-                item.getProviderMessageId(), item.getFailureReason(), item.getAttempts(), item.getSentAt())).toList();
+                item.getId(), item.getUserId(), maskPhone(item.getPhoneNumber()), item.getStatus(),
+                item.getSubmissionStatus(), item.getDeliveryStatus(), item.getProviderRequestId(),
+                item.getProviderMessageId(), item.getProviderHttpStatus(), item.getFailureReason(),
+                item.getAttempts(), item.getSubmittedAt(), item.getDeliveredAt())).toList();
         return new CampaignDetail(summary(campaign), entries, result.getNumber(), result.getSize(),
                 result.getTotalElements());
     }
@@ -177,7 +196,7 @@ public class PromotionalSmsCampaignService {
     public List<String> claimReadyBatch() {
         Instant now = Instant.now();
         List<PromotionalSmsRecipient> ready =
-                recipients.findTop25ByStatusAndNextAttemptAtLessThanEqualOrderByCreatedAtAsc("PENDING", now);
+                recipients.findTop25ByStatusAndNextAttemptAtLessThanEqualOrderByCreatedAtAsc("QUEUED", now);
         List<String> claimed = new ArrayList<>();
         for (PromotionalSmsRecipient item : ready) {
             if (recipients.claim(item.getId(), now.plusSeconds(600)) == 1) claimed.add(item.getId());
@@ -195,14 +214,42 @@ public class PromotionalSmsCampaignService {
         });
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Optional<Delivery> loadClaimed(String recipientId) {
-        return recipients.findById(recipientId)
-                .filter(recipient -> "PROCESSING".equals(recipient.getStatus()))
-                .flatMap(recipient -> campaigns.findByIdAndChannel(recipient.getCampaignId(), "PROMOTIONAL_SMS")
-                        .map(campaign -> new Delivery(recipient.getId(), campaign.getId(),
-                                recipient.getPhoneNumber(), properties.getPromotionalTemplateId(),
-                                campaign.getOfferCode())));
+        PromotionalSmsRecipient recipient = recipients.findById(recipientId).orElse(null);
+        if (recipient == null || !"PROCESSING".equals(recipient.getStatus())) return Optional.empty();
+        PromotionalSmsCampaign campaign = campaigns.findByIdAndChannel(recipient.getCampaignId(), "PROMOTIONAL_SMS")
+                .orElse(null);
+        if (campaign == null) {
+            recipient.setStatus("FAILED");
+            recipient.setSubmissionStatus("FAILED");
+            recipient.setFailureReason("The promotional campaign was not found.");
+            return Optional.empty();
+        }
+
+        String templateId = campaign.getTemplateId();
+        List<Template> matchingTemplates = templates().stream()
+                .filter(Template::configured)
+                .filter(value -> templateId == null || Objects.equals(value.id(), templateId))
+                .filter(value -> Objects.equals(value.body(), campaign.getContent()))
+                .toList();
+        if (matchingTemplates.size() != 1) {
+            recipient.setStatus("FAILED");
+            recipient.setSubmissionStatus("FAILED");
+            recipient.setFailureReason("The configured MSG91 template no longer matches this campaign.");
+            refreshCampaignStatus(campaign.getId());
+            return Optional.empty();
+        }
+        Template configured = matchingTemplates.get(0);
+        if (!validVariableMapping(configured.variables())) {
+            recipient.setStatus("FAILED");
+            recipient.setSubmissionStatus("FAILED");
+            recipient.setFailureReason("The configured MSG91 template variable mapping is invalid.");
+            refreshCampaignStatus(campaign.getId());
+            return Optional.empty();
+        }
+        return Optional.of(new Delivery(recipient.getId(), campaign.getId(), recipient.getPhoneNumber(),
+                configured.id(), campaign.getContent(), campaign.getOfferCode()));
     }
 
     @Transactional(readOnly = true)
@@ -211,37 +258,51 @@ public class PromotionalSmsCampaignService {
         if (recipient == null) return false;
         User user = users.findById(recipient.getUserId()).orElse(null);
         if (user == null || !"ACTIVE".equals(user.getStatus()) || user.getDeletedAt() != null
-                || user.getPhoneVerifiedAt() == null
                 || !delivery.phoneNumber().equals(PhoneNumberNormalizer.normalize(user.getPhone()))) return false;
         CustomerProfile profile = profiles.findByUserId(user.getId()).orElse(null);
         return profile != null && profile.isPromotionalSmsOptIn();
     }
 
     @Transactional
-    public void markSent(String recipientId, String providerMessageId) {
+    public void markSubmitted(String recipientId, SmsSubmission submission) {
         recipients.findById(recipientId).ifPresent(recipient -> {
-            recipient.setStatus("SENT");
-            recipient.setProviderMessageId(providerMessageId);
+            Instant submittedAt = submission.submittedAt() == null ? Instant.now() : submission.submittedAt();
+            recipient.setStatus("ACCEPTED");
+            recipient.setSubmissionStatus("SUBMITTED");
+            recipient.setDeliveryStatus("UNKNOWN");
+            recipient.setProviderRequestId(submission.requestId());
+            recipient.setProviderMessageId(submission.messageId());
+            recipient.setProviderHttpStatus(submission.httpStatus());
+            recipient.setProviderResponse(submission.responseBody());
             recipient.setFailureReason(null);
-            recipient.setSentAt(Instant.now());
+            recipient.setSubmittedAt(submittedAt);
+            recipient.setNextAttemptAt(submittedAt);
             refreshCampaignStatus(recipient.getCampaignId());
         });
     }
 
     @Transactional
-    public void markFailed(String recipientId, String reason) {
+    public void markFailed(String recipientId, String reason, Integer httpStatus, String providerResponse) {
         recipients.findById(recipientId).ifPresent(recipient -> {
             recipient.setStatus("FAILED");
-            recipient.setFailureReason(reason.substring(0, Math.min(reason.length(), 500)));
+            recipient.setSubmissionStatus("FAILED");
+            recipient.setDeliveryStatus("UNKNOWN");
+            recipient.setProviderHttpStatus(httpStatus);
+            recipient.setProviderResponse(providerResponse);
+            recipient.setFailureReason(limit(reason, 500));
             refreshCampaignStatus(recipient.getCampaignId());
         });
     }
 
     @Transactional
-    public void markUnknown(String recipientId, String reason) {
+    public void markUnknown(String recipientId, String reason, Integer httpStatus, String providerResponse) {
         recipients.findById(recipientId).ifPresent(recipient -> {
-            recipient.setStatus("DELIVERY_UNKNOWN");
-            recipient.setFailureReason(reason.substring(0, Math.min(reason.length(), 500)));
+            recipient.setStatus("UNKNOWN");
+            recipient.setSubmissionStatus("UNKNOWN");
+            recipient.setDeliveryStatus("UNKNOWN");
+            recipient.setProviderHttpStatus(httpStatus);
+            recipient.setProviderResponse(providerResponse);
+            recipient.setFailureReason(limit(reason, 500));
             refreshCampaignStatus(recipient.getCampaignId());
         });
     }
@@ -250,7 +311,8 @@ public class PromotionalSmsCampaignService {
     public void markSkipped(String recipientId) {
         recipients.findById(recipientId).ifPresent(recipient -> {
             recipient.setStatus("SKIPPED");
-            recipient.setFailureReason("Customer consent, account, or verified mobile status changed before delivery.");
+            recipient.setSubmissionStatus("SKIPPED");
+            recipient.setFailureReason("Customer consent, account, or valid mobile status changed before delivery.");
             refreshCampaignStatus(recipient.getCampaignId());
         });
     }
@@ -262,7 +324,7 @@ public class PromotionalSmsCampaignService {
         User user = users.findById(recipient.getUserId())
                 .orElseThrow(() -> new IllegalStateException("Campaign customer was not found."));
         LinkedHashMap<String, String> variables = new LinkedHashMap<>();
-        List<String> usedVariables = templateVariables(properties.getPromotionalTemplateBody());
+        List<String> usedVariables = templateVariables(delivery.templateBody());
         if (usedVariables.contains("name")) {
             String name = user.getDisplayName() == null || user.getDisplayName().isBlank()
                     ? "there" : user.getDisplayName().replaceAll("[\\p{Cntrl}]", " ").trim();
@@ -276,12 +338,16 @@ public class PromotionalSmsCampaignService {
     }
 
     private List<User> eligibleCustomers(List<String> customerIds, CustomerFilter filter) {
+        if (customerIds != null && filter != null) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "AMBIGUOUS_CUSTOMER_SELECTION",
+                    "Provide either selected customers or an audience filter, not both.");
+        }
         if (customerIds != null) {
             if (customerIds.isEmpty() || customerIds.size() > MAX_RECIPIENTS) {
                 throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_CUSTOMER_SELECTION",
                         "Select between 1 and " + MAX_RECIPIENTS + " customers.");
             }
-            return users.findEligiblePromotionalSmsCustomersByIdIn(customerIds.stream().distinct().toList())
+            return users.findPromotionalSmsAudienceCandidatesByIdIn(customerIds.stream().distinct().toList())
                     .stream().filter(this::hasValidIndianNumber).toList();
         }
         if (filter == null) {
@@ -290,13 +356,21 @@ public class PromotionalSmsCampaignService {
         }
         validateFilter(filter);
         if (filter.status() != null && !"ACTIVE".equals(filter.status())) return List.of();
-        List<User> selected = users.findEligiblePromotionalSmsCustomers(trimmed(filter.query()),
-                fromInstant(filter.fromDate()), toExclusive(filter.toDate()), PageRequest.of(0, MAX_RECIPIENTS + 1));
-        if (selected.size() > MAX_RECIPIENTS) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CAMPAIGN_AUDIENCE_TOO_LARGE",
-                    "This campaign exceeds the 10,000-recipient batch limit. Narrow the customer filters.");
-        }
-        return selected.stream().filter(this::hasValidIndianNumber).toList();
+        List<User> selected = new ArrayList<>();
+        int page = 0;
+        int batchSize = 500;
+        List<User> candidates;
+        do {
+            candidates = users.findPromotionalSmsAudienceCandidates(trimmed(filter.query()),
+                    fromInstant(filter.fromDate()), toExclusive(filter.toDate()),
+                    PageRequest.of(page++, batchSize, org.springframework.data.domain.Sort.by("id").ascending()));
+            candidates.stream().filter(this::hasValidIndianNumber).forEach(selected::add);
+            if (selected.size() > MAX_RECIPIENTS) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CAMPAIGN_AUDIENCE_TOO_LARGE",
+                        "This campaign exceeds the 10,000-recipient batch limit. Narrow the customer filters.");
+            }
+        } while (candidates.size() == batchSize);
+        return selected;
     }
 
     private boolean hasValidIndianNumber(User user) {
@@ -304,20 +378,30 @@ public class PromotionalSmsCampaignService {
         return phone != null && phone.startsWith("+91");
     }
 
-    private Template requireTemplate() {
-        Template result = template();
-        if (!result.configured() || result.variables().stream().anyMatch(variable -> !SUPPORTED_VARIABLES.contains(variable))) {
+    private Template requireTemplate(String templateId) {
+        String requestedId = trimmed(templateId);
+        Template result = templates().stream()
+                .filter(value -> Objects.equals(value.id(), requestedId))
+                .findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_SMS_TEMPLATE",
+                        "The selected promotional SMS template is not configured."));
+        if (!result.configured()
+                || result.variables().stream().anyMatch(variable -> !SUPPORTED_VARIABLES.contains(variable))) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PROMOTIONAL_TEMPLATE_NOT_CONFIGURED",
-                    "An approved promotional DLT template and its body must be configured on the backend.");
+                    "An approved promotional DLT template and its exact body must be configured on the backend.");
         }
-        if (!validProviderVariable(properties.getPromotionalNameVariable())
-                || !validProviderVariable(properties.getPromotionalOfferCodeVariable())
-                || result.variables().contains("name") && result.variables().contains("offerCode")
-                && properties.getPromotionalNameVariable().equals(properties.getPromotionalOfferCodeVariable())) {
+        if (!validVariableMapping(result.variables())) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PROMOTIONAL_TEMPLATE_VARIABLES_INVALID",
                     "Promotional MSG91 template variable mappings are invalid.");
         }
         return result;
+    }
+
+    private boolean validVariableMapping(List<String> variables) {
+        return validProviderVariable(properties.getPromotionalNameVariable())
+                && validProviderVariable(properties.getPromotionalOfferCodeVariable())
+                && (!variables.contains("name") || !variables.contains("offerCode")
+                || !properties.getPromotionalNameVariable().equals(properties.getPromotionalOfferCodeVariable()));
     }
 
     private boolean validProviderVariable(String value) {
@@ -372,29 +456,39 @@ public class PromotionalSmsCampaignService {
 
     private CampaignSummary summary(PromotionalSmsCampaign campaign) {
         Map<String, Long> counts = statusCounts(campaign.getId());
-        long sent = counts.getOrDefault("SENT", 0L);
+        long submitted = recipients.countByCampaignIdAndSubmissionStatus(campaign.getId(), "SUBMITTED");
+        long sent = recipients.countByCampaignIdAndDeliveryStatus(campaign.getId(), "SENT");
+        long delivered = recipients.countByCampaignIdAndDeliveryStatus(campaign.getId(), "DELIVERED");
         long failed = counts.getOrDefault("FAILED", 0L);
-        long pending = counts.getOrDefault("PENDING", 0L) + counts.getOrDefault("PROCESSING", 0L);
+        long pending = counts.getOrDefault("QUEUED", 0L) + counts.getOrDefault("PROCESSING", 0L);
         long skipped = counts.getOrDefault("SKIPPED", 0L);
         long retryableFailed = recipients.countByCampaignIdAndStatusAndAttemptsLessThan(
                 campaign.getId(), "FAILED", 3);
-        long unknown = counts.getOrDefault("DELIVERY_UNKNOWN", 0L);
+        long unknown = counts.getOrDefault("UNKNOWN", 0L);
+        long awaitingDeliveryReport = recipients.countByCampaignIdAndSubmissionStatusAndDeliveryStatus(
+                campaign.getId(), "SUBMITTED", "UNKNOWN");
         return new CampaignSummary(campaign.getId(), campaign.getTitle(),
-                render(campaign.getContent(), "Customer", campaign.getOfferCode()),
+                campaign.getContent(),
                 campaign.getCreatedBy().getDisplayName(), campaign.getCreatedAt(), campaign.getAudienceSize(),
-                sent, failed, pending, skipped, retryableFailed, unknown, campaign.getStatus(),
-                properties.getPromotionalTemplateId(),
+                submitted, sent, delivered, failed, pending, skipped, retryableFailed, unknown,
+                awaitingDeliveryReport, campaign.getStatus(),
+                campaign.getTemplateId() == null ? properties.getPromotionalTemplateId() : campaign.getTemplateId(),
                 campaign.getOfferCode(), null);
     }
 
     private void refreshCampaignStatus(String campaignId) {
         campaigns.findById(campaignId).ifPresent(campaign -> {
             Map<String, Long> counts = statusCounts(campaignId);
-            long pending = counts.getOrDefault("PENDING", 0L) + counts.getOrDefault("PROCESSING", 0L);
+            long pending = counts.getOrDefault("QUEUED", 0L) + counts.getOrDefault("PROCESSING", 0L);
             long failed = counts.getOrDefault("FAILED", 0L);
-            long unknown = counts.getOrDefault("DELIVERY_UNKNOWN", 0L);
+            long unknown = counts.getOrDefault("UNKNOWN", 0L);
+            long awaitingDeliveryReport = recipients.countByCampaignIdAndSubmissionStatusAndDeliveryStatus(
+                    campaignId, "SUBMITTED", "UNKNOWN");
             campaign.setStatus(pending > 0 ? "PROCESSING"
-                    : failed > 0 || unknown > 0 ? "COMPLETED_WITH_ERRORS" : "COMPLETED");
+                    : unknown > 0 ? "SUBMISSION_UNKNOWN"
+                    : awaitingDeliveryReport > 0 && failed > 0 ? "SUBMITTED_WITH_ERRORS"
+                    : awaitingDeliveryReport > 0 ? "SUBMITTED"
+                    : failed > 0 ? "COMPLETED_WITH_ERRORS" : "COMPLETED");
         });
     }
 
@@ -415,6 +509,17 @@ public class PromotionalSmsCampaignService {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
+    private String limit(String value, int maxLength) {
+        String message = value == null || value.isBlank() ? "Provider submission failed." : value;
+        return message.substring(0, Math.min(message.length(), maxLength));
+    }
+
+    private String maskPhone(String phoneNumber) {
+        if (phoneNumber == null) return "Unavailable";
+        String digits = phoneNumber.replaceAll("\\D", "");
+        return digits.length() <= 4 ? "Unavailable" : "******" + digits.substring(digits.length() - 4);
+    }
+
     public record Delivery(String recipientId, String campaignId, String phoneNumber,
-                           String templateId, String offerCode) {}
+                           String templateId, String templateBody, String offerCode) {}
 }

@@ -30,7 +30,7 @@ public class AdminPromotionalSmsController {
     public AdminPromotionalSmsController(PromotionalSmsCampaignService service) { this.service = service; }
 
     @GetMapping("/templates")
-    public List<Template> templates() { return List.of(service.template()); }
+    public List<Template> templates() { return service.templates(); }
 
     @PostMapping("/preview")
     public Preview preview(@Valid @RequestBody PreviewRequest request) { return service.preview(request); }

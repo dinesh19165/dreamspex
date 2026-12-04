@@ -12,7 +12,9 @@ import com.dreamspex.notification.PromotionalSmsRecipientRepository;
 import com.dreamspex.order.OrderRepository;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -58,19 +60,52 @@ public class AdminCustomerManagementService {
         profiles.findByUserIdIn(userIds).forEach(profile -> profilesByUser.put(profile.getUser().getId(), profile));
         Map<String, java.time.Instant> lastMessageAt = new HashMap<>();
         if (!userIds.isEmpty()) {
-            recipients.findLastSentAtByUserIdIn(userIds).forEach(row -> lastMessageAt.put(row.getUserId(), row.getSentAt()));
+            recipients.findLastSubmittedAtByUserIdIn(userIds)
+                    .forEach(row -> lastMessageAt.put(row.getUserId(), row.getSubmittedAt()));
         }
         var rows = result.getContent().stream().map(user -> {
             CustomerProfile profile = profilesByUser.get(user.getId());
-            String normalizedPhone = PhoneNumberNormalizer.normalize(user.getPhone());
-            boolean eligible = "ACTIVE".equals(user.getStatus()) && user.getPhoneVerifiedAt() != null
-                    && normalizedPhone != null && normalizedPhone.startsWith("+91")
-                    && profile != null && profile.isPromotionalSmsOptIn();
+            List<String> ineligibilityReasons = promotionalSmsIneligibilityReasons(user, profile);
             return new CustomerRow(user.getId(), user.getDisplayName(), user.getEmail(), user.getPhone(),
                     user.getCreatedAt(), user.getStatus(), profile != null && profile.isPromotionalSmsOptIn(),
-                    lastMessageAt.get(user.getId()), orders.countByUserId(user.getId()), eligible);
+                    lastMessageAt.get(user.getId()), profile != null, orders.countByUserId(user.getId()),
+                    ineligibilityReasons.isEmpty(), ineligibilityReasons);
         }).toList();
-        return new CustomerPage(rows, result.getNumber(), result.getSize(), result.getTotalElements());
+        return new CustomerPage(rows, result.getNumber(), result.getSize(), result.getTotalElements(),
+                page == 0 ? eligibleCount(query, status, fromDate, toDate) : null);
+    }
+
+    private long eligibleCount(String query, String status, LocalDate fromDate, LocalDate toDate) {
+        if (status != null && !"ACTIVE".equals(status)) return 0;
+        var from = fromDate == null ? null : fromDate.atStartOfDay(BUSINESS_ZONE).toInstant();
+        var to = toDate == null ? null : toDate.plusDays(1).atStartOfDay(BUSINESS_ZONE).toInstant();
+        int page = 0;
+        int batchSize = 500;
+        long count = 0;
+        List<User> candidates;
+        do {
+            candidates = users.findPromotionalSmsAudienceCandidates(trim(query), from, to,
+                    PageRequest.of(page++, batchSize, Sort.by("id").ascending()));
+            count += candidates.stream().filter(user -> validIndianNumber(user.getPhone())).count();
+        } while (candidates.size() == batchSize);
+        return count;
+    }
+
+    private List<String> promotionalSmsIneligibilityReasons(User user, CustomerProfile profile) {
+        List<String> reasons = new ArrayList<>();
+        if (!"ACTIVE".equals(user.getStatus())) reasons.add("Customer account is not active.");
+        if (!validIndianNumber(user.getPhone())) reasons.add("A valid Indian mobile number is required.");
+        if (profile == null) {
+            reasons.add("Promotional SMS consent has not been recorded.");
+        } else if (!profile.isPromotionalSmsOptIn()) {
+            reasons.add("Customer has not opted in to promotional SMS.");
+        }
+        return List.copyOf(reasons);
+    }
+
+    private boolean validIndianNumber(String value) {
+        String normalized = PhoneNumberNormalizer.normalize(value);
+        return normalized != null && normalized.startsWith("+91");
     }
 
     private void validateDates(LocalDate fromDate, LocalDate toDate) {

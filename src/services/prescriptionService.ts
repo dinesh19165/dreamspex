@@ -34,10 +34,21 @@ export type PrescriptionRecord = {
   extractionConfidence: number | null;
   customerConfirmed: boolean;
   productId: string | null;
+  lensCategoryId: string | null;
   orderId: string | null;
   selectedLensCodes: string[];
   missingFields: string[];
   files: PrescriptionFile[];
+};
+
+export type LensCategory = {
+  id: string;
+  name: string;
+  description: string;
+  imageUrl: string | null;
+  active: boolean;
+  requiresPrescription: boolean;
+  displayOrder: number;
 };
 
 export type PrescriptionValues = {
@@ -70,7 +81,7 @@ export type LensOption = {
   id: string;
   code: string;
   name: string;
-  category: 'TYPE' | 'COATING' | 'MATERIAL';
+  category: 'TYPE' | 'MODEL' | 'COATING' | 'MATERIAL';
   benefits: string;
   additionalCost: number | null;
   preparationDays: number | null;
@@ -78,6 +89,10 @@ export type LensOption = {
   displayOrder: number;
   recommended: boolean;
   recommendationReason: string | null;
+  parentCode: string | null;
+  imageUrl: string | null;
+  lensCategoryId: string | null;
+  applicableTo: Array<{ lensCategoryId: string; lensTypeCode: string | null }>;
 };
 
 type ProblemResponse = { message?: string; fieldErrors?: Array<{ field: string; message: string }> };
@@ -252,6 +267,7 @@ export async function recognizePrescription(file: File, onProgress: (status: str
 }
 
 export function prescriptionRequest(values: PrescriptionValues, productId: string, source: 'UPLOAD' | 'MANUAL',
+                                    lensCategoryId?: string,
                                     confirmed = false, extractionStatus = 'NOT_RUN', extractionConfidence: number | null = null) {
   const number = (value: string) => value.trim() === '' ? null : Number(value);
   return {
@@ -262,31 +278,38 @@ export function prescriptionRequest(values: PrescriptionValues, productId: strin
     rightAdd: number(values.rightAdd), leftSph: number(values.leftSph), leftCyl: number(values.leftCyl),
     leftAxis: number(values.leftAxis), leftAdd: number(values.leftAdd), pd: number(values.pd),
     rightPd: number(values.rightPd), leftPd: number(values.leftPd),
-    source, extractionStatus, extractionConfidence, customerConfirmed: confirmed, productId,
+    source, extractionStatus, extractionConfidence, customerConfirmed: confirmed, productId, lensCategoryId,
   };
 }
 
 export const prescriptionService = {
   list: (productId: string) => request<PrescriptionRecord[]>(`?productId=${encodeURIComponent(productId)}`),
+  lensCategories: () => request<LensCategory[]>('/lens-categories'),
   get: (id: string) => request<PrescriptionRecord>(`/${encodeURIComponent(id)}`),
-  create: (values: PrescriptionValues, productId: string) =>
-    request<PrescriptionRecord>('', { method: 'POST', body: JSON.stringify(prescriptionRequest(values, productId, 'MANUAL')) }),
+  create: (values: PrescriptionValues, productId: string, lensCategoryId: string) =>
+    request<PrescriptionRecord>('', { method: 'POST', body: JSON.stringify(prescriptionRequest(values, productId, 'MANUAL', lensCategoryId)) }),
   update: (id: string, values: PrescriptionValues, productId: string, source: 'UPLOAD' | 'MANUAL',
-          confirmed = false, extractionStatus = 'NOT_RUN', extractionConfidence: number | null = null) =>
+          lensCategoryId: string, confirmed = false, extractionStatus = 'NOT_RUN', extractionConfidence: number | null = null) =>
     request<PrescriptionRecord>(`/${encodeURIComponent(id)}`, {
       method: 'PATCH',
-      body: JSON.stringify(prescriptionRequest(values, productId, source, confirmed, extractionStatus, extractionConfidence)),
+      body: JSON.stringify(prescriptionRequest(values, productId, source, lensCategoryId, confirmed, extractionStatus, extractionConfidence)),
     }),
   extract: (id: string, text: string, confidence: number | null) =>
     request<PrescriptionRecord>(`/${encodeURIComponent(id)}/extract`, {
       method: 'POST', body: JSON.stringify({ text, confidence }),
     }),
-  recommendations: (id: string) => request<LensOption[]>(`/${encodeURIComponent(id)}/recommendations`),
+  recommendations: (id: string, lensTypeCode?: string) =>
+    request<LensOption[]>(`/${encodeURIComponent(id)}/recommendations${lensTypeCode ? `?lensTypeCode=${encodeURIComponent(lensTypeCode)}` : ''}`),
   saveLenses: (id: string, codes: string[]) =>
     request<PrescriptionRecord>(`/${encodeURIComponent(id)}/lenses`, {
       method: 'PATCH', body: JSON.stringify({ codes }),
     }),
-  lensOptions: () => request<LensOption[]>('/lens-options'),
+  lensOptions: (lensCategoryId?: string, lensTypeCode?: string) => {
+    const params = new URLSearchParams();
+    if (lensCategoryId) params.set('lensCategoryId', lensCategoryId);
+    if (lensTypeCode) params.set('lensTypeCode', lensTypeCode);
+    return request<LensOption[]>(`/lens-options${params.size ? `?${params.toString()}` : ''}`);
+  },
   document: async (id: string) => {
     const response = await fetch(`${apiBaseUrl}/api/v1/prescriptions/files/${encodeURIComponent(id)}`, {
       headers: { Authorization: `Bearer ${accessToken()}` },

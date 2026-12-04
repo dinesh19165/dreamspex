@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { LensSelection, Product } from '../types';
 import { couponService, type CouponResult } from '../services/couponService';
 import { getCartItemKey, withoutCartItem } from '../utils/cart';
-import { cartService, type CartResponse } from '../services/cartService';
+import { cartService, type CartLensOption, type CartPrescriptionDetails, type CartResponse } from '../services/cartService';
 import { resolveCmsMediaUrl } from '../config/api';
 import { useAuth } from './useAuth';
 import { useFranchiseLocation } from './FranchiseLocationContext';
@@ -16,7 +16,12 @@ export type CartItem = Product & {
   backendVariantId?: string;
   backendUnitPrice?: number;
   prescriptionId?: string;
+  prescriptionDetails?: CartPrescriptionDetails;
+  prescriptionType?: 'PRESCRIPTION' | 'ZERO_POWER';
+  frameColor?: string | null;
+  frameSize?: string | null;
   lensSelection?: LensSelection;
+  lensOptions?: CartLensOption[];
 };
 
 type ShopContextValue = {
@@ -26,7 +31,8 @@ type ShopContextValue = {
   isInCart: (productId: number) => boolean;
   toggleWishlist: (product: Product) => void;
   addToCart: (product: Product, quantity?: number) => Promise<void>;
-  addConfiguredToCart: (product: Product, lensSelection: LensSelection, prescriptionId: string) => Promise<void>;
+  addConfiguredToCart: (product: Product, lensSelection: LensSelection, prescriptionId: string | null,
+    quantity?: number, replaceExisting?: boolean) => Promise<void>;
   removeFromWishlist: (productId: number) => void;
   removeFromCart: (itemKey: string) => Promise<void>;
   updateQuantity: (itemKey: string, quantity: number) => Promise<void>;
@@ -46,7 +52,12 @@ type ShopContextValue = {
 const ShopContext = createContext<ShopContextValue | undefined>(undefined);
 
 function mapCart(response: CartResponse): CartItem[] {
-  return response.items.map((item, index) => ({
+  return response.items.map((item, index) => {
+    const type = item.selectedLenses?.find((option) => option.category === 'TYPE');
+    const model = item.selectedLenses?.find((option) => option.category === 'MODEL');
+    const material = item.selectedLenses?.find((option) => option.category === 'MATERIAL');
+    const coatings = item.selectedLenses?.filter((option) => option.category === 'COATING') ?? [];
+    return ({
     id: index + 1,
     variantId: item.variantId,
     name: item.productName,
@@ -68,14 +79,22 @@ function mapCart(response: CartResponse): CartItem[] {
     backendVariantId: item.variantId,
     backendUnitPrice: item.unitPrice,
     prescriptionId: item.prescriptionId ?? undefined,
+    prescriptionDetails: item.prescriptionDetails ?? undefined,
+    prescriptionType: item.prescriptionId ? 'PRESCRIPTION' : item.selectedLensCodes.length ? 'ZERO_POWER' : undefined,
+    frameColor: item.variantColor,
+    frameSize: item.variantSize,
     lensSelection: item.selectedLensCodes.length ? {
-      type: item.selectedLensCodes[0],
-      material: '',
-      coatings: item.selectedLensCodes.slice(1),
+      category: type?.lensCategoryName ?? undefined,
+      type: type?.name ?? item.selectedLensCodes[0],
+      model: model?.name,
+      material: material?.name ?? '',
+      coatings: coatings.map((option) => option.name),
       additionalPrice: item.lensAdditionalPrice,
       codes: item.selectedLensCodes,
     } : undefined,
-  }));
+    lensOptions: item.selectedLenses ?? [],
+  });
+  });
 }
 
 export function ShopProvider({ children }: { children: ReactNode }) {
@@ -200,11 +219,19 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       undefined, undefined, selectedLocationId || undefined), 'Product added to cart.');
   }, [mutateCart, selectedLocationId]);
 
-  const addConfiguredToCart = useCallback(async (product: Product, lensSelection: LensSelection, prescriptionId: string) => {
+  const addConfiguredToCart = useCallback(async (
+    product: Product,
+    lensSelection: LensSelection,
+    prescriptionId: string | null,
+    quantity = 1,
+    replaceExisting = false,
+  ) => {
     if (!product.variantId) throw new Error('This product is not linked to an available backend variant.');
     if (!lensSelection.codes?.length) throw new Error('Select one available lens type before adding this frame.');
-    await mutateCart((accessToken) => cartService.add(accessToken, product.variantId!, 1, prescriptionId,
-      lensSelection.codes, selectedLocationId || undefined), 'Prescription lenses added to cart.');
+    if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be at least 1.');
+    await mutateCart((accessToken) => cartService.add(accessToken, product.variantId!, quantity, prescriptionId ?? undefined,
+      lensSelection.codes, selectedLocationId || undefined, replaceExisting),
+    prescriptionId ? 'Prescription lenses added to cart.' : 'Zero-power lenses added to cart.');
   }, [mutateCart, selectedLocationId]);
 
   const removeFromWishlist = useCallback((productId: number) => {

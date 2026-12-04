@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, CircleDollarSign, Copy, Download, Eye, LayoutGrid, MapPin, MessageCircle, PackageOpen, PackageCheck, Pencil, Plus, Printer, RefreshCw, RotateCcw, Save, Search, ShoppingCart, SlidersHorizontal, Sparkles, Trash2, Users, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, CircleDollarSign, Copy, Download, Eye, Layers3, LayoutGrid, MapPin, MessageCircle, PackageOpen, PackageCheck, Pencil, Plus, Printer, RefreshCw, RotateCcw, Save, Search, ShoppingCart, SlidersHorizontal, Sparkles, Trash2, Users, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import SectionTitle from '../components/ui/SectionTitle';
 import { useAuth } from '../context/useAuth';
 import AdminLensCategoryPanel from '../components/admin/AdminLensCategoryPanel';
-import AdminLensOptionImageUpload from '../components/admin/AdminLensOptionImageUpload';
+import AdminLensImageUpload from '../components/admin/AdminLensImageUpload';
+import LensImageThumbnail from '../components/admin/LensImageThumbnail';
 import { AdminApiError, adminService, type AdminCustomer, type AdminDashboard, type AdminLensCategoryRequest, type AdminLensOptionRequest, type AdminOrder, type AdminOrderItem, type LensPreparationDetails } from '../services/adminService';
 import { returnService, type AdminReturn } from '../services/returnService';
 import type { LensCategory as ProductLensCategory, LensOption } from '../services/prescriptionService';
@@ -1505,8 +1506,7 @@ export function AdminLensManagementPage() {
       benefits: draft.benefits.trim(),
       additionalCost: price,
       preparationDays,
-      imageUrl: draft.category === 'MODEL' || draft.category === 'COATING' || draft.category === 'MATERIAL'
-        ? draft.imageUrl.trim() || null : null,
+      imageUrl: draft.imageUrl.trim() || null,
       available: draft.available,
       displayOrder,
       lensCategoryId: draft.category === 'TYPE' || draft.category === 'MODEL' ? draft.lensCategoryId : null,
@@ -1633,14 +1633,22 @@ export function AdminLensManagementPage() {
     const kind = option.category === 'TYPE' ? 'Lens type'
       : option.category === 'MODEL' ? 'Child type'
         : option.category === 'COATING' ? 'Optional coating' : 'Lens material';
+    const ImageFallback = option.category === 'TYPE' ? Eye
+      : option.category === 'MODEL' ? Layers3
+        : option.category === 'COATING' ? Sparkles : PackageOpen;
     return <article key={option.id} className="flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm transition hover:border-[var(--brand-green)]/40 hover:shadow-md">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-start gap-3">
+          <LensImageThumbnail imageUrl={option.imageUrl} alt={option.name}
+            className="h-14 w-14 shrink-0 rounded-xl bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"
+            fallback={<ImageFallback className="h-5 w-5" />} />
+          <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-[var(--brand-green)]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--brand-green-dark)]">{kind}</span>
             <span className="text-[11px] font-semibold tracking-wide text-[var(--text-secondary)]">{option.code}</span>
           </div>
           <h3 className="mt-3 text-lg font-semibold text-[var(--text-primary)]">{option.name}</h3>
+          </div>
         </div>
         <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${option.available ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-200' : 'bg-slate-500/10 text-[var(--text-secondary)]'}`}>{option.available ? 'Active' : 'Inactive'}</span>
       </div>
@@ -1719,7 +1727,7 @@ export function AdminLensManagementPage() {
 
       <section id={`lens-panel-${category}`} role="tabpanel" aria-labelledby={`lens-tab-${category}`} className="min-h-64">
         {loading ? <div className="rounded-3xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-10 text-center text-sm text-[var(--text-secondary)]" role="status">Loading lens configuration...</div> : null}
-        {!loading && category === 'CATEGORIES' ? <AdminLensCategoryPanel categories={lensCategories} options={options} searchTerm={searchTerm} statusFilter={statusFilter} onSave={saveLensCategory} onDelete={deleteLensCategory} /> : null}
+        {!loading && category === 'CATEGORIES' ? <AdminLensCategoryPanel categories={lensCategories} options={options} searchTerm={searchTerm} statusFilter={statusFilter} onSave={saveLensCategory} onDelete={deleteLensCategory} onUploadImage={uploadLensOptionImage} /> : null}
         {!loading && category === 'TYPE' ? <div className="mt-5 space-y-4">
           {lensCategoryGroups.map((mainCategory) => {
             const allTypes = options.filter((option) => option.category === 'TYPE' && option.lensCategoryId === mainCategory.id)
@@ -1793,15 +1801,14 @@ export function AdminLensManagementPage() {
             <label className="text-sm font-medium">Additional price (INR)<input required type="number" min="0" step="0.01" value={draft.additionalCost} onChange={(event) => setDraft((current) => ({ ...current, additionalCost: event.target.value }))} className={fieldClass} /></label>
             <label className="text-sm font-medium">Display order<input required type="number" min="0" max="10000" step="1" value={draft.displayOrder} onChange={(event) => setDraft((current) => ({ ...current, displayOrder: event.target.value }))} className={fieldClass} /></label>
             <label className="text-sm font-medium">Preparation time in days (optional)<input type="number" min="1" max="365" step="1" value={draft.preparationDays} onChange={(event) => setDraft((current) => ({ ...current, preparationDays: event.target.value }))} className={fieldClass} /></label>
-            {draft.category === 'MODEL' ? <label className="text-sm font-medium">Image URL (optional)<input maxLength={1000} value={draft.imageUrl} onChange={(event) => setDraft((current) => ({ ...current, imageUrl: event.target.value }))} className={fieldClass} /></label> : null}
           </div>
-          {draft.category === 'COATING' || draft.category === 'MATERIAL' ? <AdminLensOptionImageUpload
+            <AdminLensImageUpload
             imageUrl={draft.imageUrl}
             disabled={saving}
             onChange={(imageUrl) => setDraft((current) => ({ ...current, imageUrl }))}
             onUpload={uploadLensOptionImage}
             onUploadingChange={setUploadingImage}
-          /> : null}
+            />
           {draft.category === 'COATING' || draft.category === 'MATERIAL' ? <fieldset className="rounded-xl border border-[var(--border-subtle)] p-4">
             <legend className="px-2 text-sm font-semibold">Applicable categories and lens types</legend>
             <div className="space-y-4">

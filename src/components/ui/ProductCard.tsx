@@ -1,13 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, FileText, Glasses, Heart, ShoppingCart, Star } from 'lucide-react';
+import { ArrowRight, Check, Copy, FileText, Glasses, Heart, Image, MessageCircle, Share2, ShoppingCart, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import type { Product } from '../../types';
 import { formatINR } from '../../utils/currency';
 import { getDiscountPercentage } from '../../utils/pricing';
 import { formatColorLabel, normalizeColorCombination, uniqueColorCombinations } from '../../utils/colorSwatches';
+import { getFacebookShareUrl, getProductShareMessage, getProductShareText, getProductShareUrl, getWhatsAppShareUrl } from '../../utils/productSharing';
 import ColorSwatch from './ColorSwatch';
+
+function getNativeShare(): ((data: ShareData) => Promise<void>) | undefined {
+  const share: unknown = Reflect.get(navigator, 'share');
+  if (typeof share !== 'function') return undefined;
+  return (data) => Reflect.apply(share, navigator, [data]) as Promise<void>;
+}
 
 type ProductCardProps = {
   product: Product;
@@ -17,11 +24,91 @@ type ProductCardProps = {
 export default function ProductCard({ product, layout = 'grid' }: ProductCardProps) {
   const { toggleWishlist, addToCart, isInWishlist, isInCart } = useShop();
   const [added, setAdded] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareNotice, setShareNotice] = useState('');
+  const shareButtonRef = useRef<HTMLButtonElement>(null);
+  const shareMenuRef = useRef<HTMLDivElement>(null);
   const supportsPrescription = product.category !== 'Contact Lenses';
   const unavailable = product.stock === 'Out of Stock' || !product.variantId;
   const discountPercentage = getDiscountPercentage(product.price, product.oldPrice);
   const colorOptions = uniqueColorCombinations(product.colors);
-  const productPath = `/product/${product.backendId ?? product.id}`;
+  const productUrl = getProductShareUrl(product);
+  const productUrlObject = new URL(productUrl);
+  const productPath = `${productUrlObject.pathname}${productUrlObject.search}`;
+  const shareMessage = getProductShareMessage(product, productUrl);
+  const shareText = getProductShareText(product);
+  const nativeShare = getNativeShare();
+
+  useEffect(() => {
+    if (!shareOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node
+        && !shareMenuRef.current?.contains(target)
+        && !shareButtonRef.current?.contains(target)) setShareOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShareOpen(false);
+        shareButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [shareOpen]);
+
+  const copyProductLink = async (notice: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(productUrl);
+      } else {
+        const input = document.createElement('textarea');
+        input.value = productUrl;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        try {
+          input.select();
+          if (!document.execCommand('copy')) throw new Error('Copy command was not accepted.');
+        } finally {
+          input.remove();
+        }
+      }
+      setShareNotice(notice);
+    } catch {
+      setShareNotice('Could not copy the product link. Please copy it from the address bar.');
+    }
+  };
+
+  const shareWithDevice = async () => {
+    if (!nativeShare) {
+      setShareNotice('Device sharing is not available in this browser.');
+      return;
+    }
+    try {
+      await nativeShare({ title: product.name, text: shareText, url: productUrl });
+      setShareOpen(false);
+      setShareNotice('');
+    } catch (reason) {
+      if (reason instanceof DOMException && reason.name === 'AbortError') return;
+      setShareNotice('Could not open the device share menu. Choose another option below.');
+      setShareOpen(true);
+    }
+  };
+
+  const handleShareClick = () => {
+    if (window.matchMedia('(max-width: 767px)').matches && nativeShare) {
+      void shareWithDevice();
+      return;
+    }
+    setShareOpen((open) => !open);
+    setShareNotice('');
+  };
 
   const handleAddToCart = () => {
     if (unavailable) return;
@@ -32,9 +119,9 @@ export default function ProductCard({ product, layout = 'grid' }: ProductCardPro
 
   return (
     <>
-      <motion.article whileHover={{ y: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }} className={`group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_12px_30px_-24px_rgba(2,6,23,0.55)] ${layout === 'list' ? 'sm:flex-row' : ''}`}>
-        <div className={`relative overflow-hidden bg-[var(--bg-secondary)] ${layout === 'list' ? 'h-[148px] sm:aspect-auto sm:min-h-64 sm:w-2/5 sm:shrink-0 sm:h-[170px] lg:h-[190px]' : 'h-[220px] sm:h-[240px] lg:h-[250px] w-full'}`}>
-          <Link to={productPath} aria-label={`View details for ${product.name}`} className="block h-full w-full">
+      <motion.article whileHover={{ y: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }} className={`group relative flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_12px_30px_-24px_rgba(2,6,23,0.55)] ${layout === 'list' ? 'sm:flex-row' : ''}`}>
+        <div className={`relative bg-[var(--bg-secondary)] ${layout === 'list' ? 'h-[148px] rounded-t-2xl sm:aspect-auto sm:min-h-64 sm:w-2/5 sm:shrink-0 sm:h-[170px] sm:rounded-l-2xl sm:rounded-tr-none lg:h-[190px]' : 'h-[220px] w-full rounded-t-2xl sm:h-[240px] lg:h-[250px]'}`}>
+          <Link to={productPath} aria-label={`View details for ${product.name}`} className="block h-full w-full overflow-hidden rounded-t-2xl sm:rounded-t-none sm:rounded-l-2xl">
             <img
               src={product.image}
               alt={`${product.brand} ${product.name} ${product.category}${product.frameShape ? `, ${product.frameShape} frame` : ''}`}
@@ -43,9 +130,35 @@ export default function ProductCard({ product, layout = 'grid' }: ProductCardPro
             />
           </Link>
           <div className="absolute left-2 top-2 max-w-[70%] truncate rounded-full bg-[var(--bg-primary)]/90 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--text-primary)]">{product.badge}</div>
-          <button onClick={() => toggleWishlist(product)} className={`absolute right-2 top-2 rounded-full border p-1.5 transition ${isInWishlist(product.id) ? 'border-[var(--brand-green)]/40 bg-[var(--brand-green)]/15 text-[var(--brand-green-dark)]' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)]/90 text-[var(--text-primary)]'}`} aria-label={isInWishlist(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}>
-            <Heart className={`h-3.5 w-3.5 ${isInWishlist(product.id) ? 'fill-current' : ''}`} />
-          </button>
+          <div className="absolute right-2 top-2 z-20 flex items-center gap-1.5">
+            <button ref={shareButtonRef} type="button" onClick={handleShareClick} className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)]/90 p-1.5 text-[var(--text-primary)] transition hover:text-[var(--brand-green-dark)]" aria-label={`Share ${product.name}`} aria-controls={`share-menu-${product.backendId ?? product.id}`} aria-expanded={shareOpen}>
+              <Share2 className="h-3.5 w-3.5" />
+            </button>
+            <button type="button" onClick={() => toggleWishlist(product)} className={`rounded-full border p-1.5 transition ${isInWishlist(product.id) ? 'border-[var(--brand-green)]/40 bg-[var(--brand-green)]/15 text-[var(--brand-green-dark)]' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)]/90 text-[var(--text-primary)]'}`} aria-label={isInWishlist(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}>
+              <Heart className={`h-3.5 w-3.5 ${isInWishlist(product.id) ? 'fill-current' : ''}`} />
+            </button>
+          </div>
+          {shareOpen ? <div id={`share-menu-${product.backendId ?? product.id}`} ref={shareMenuRef} role="group" aria-label={`Share ${product.name}`} className="absolute right-2 top-11 z-30 w-40 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1.5 text-[var(--text-primary)] shadow-xl">
+            {nativeShare ? <button type="button" onClick={() => void shareWithDevice()} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-[var(--bg-secondary)]">
+              <Share2 className="h-4 w-4 text-[var(--brand-green-dark)]" /> Share with device
+            </button> : null}
+            <a href={getWhatsAppShareUrl(shareMessage)} target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium hover:bg-[var(--bg-secondary)]">
+              <MessageCircle className="h-4 w-4 text-[var(--brand-green-dark)]" /> WhatsApp
+            </a>
+            <a href={getFacebookShareUrl(productUrl)} target="_blank" rel="noopener noreferrer" onClick={() => setShareOpen(false)} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium hover:bg-[var(--bg-secondary)]">
+              <Share2 className="h-4 w-4 text-[var(--brand-green-dark)]" /> Facebook
+            </a>
+            <button type="button" onClick={() => void copyProductLink('Product link copied. Paste it into Instagram to share.')} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-[var(--bg-secondary)]">
+              <Image className="h-4 w-4 text-[var(--brand-green-dark)]" /> Instagram
+            </button>
+            <button type="button" onClick={() => void copyProductLink('Product link copied.')} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium hover:bg-[var(--bg-secondary)]">
+              <Copy className="h-4 w-4 text-[var(--brand-green-dark)]" /> Copy product link
+            </button>
+            {shareNotice ? <p role="status" className="mt-1 border-t border-[var(--border-subtle)] px-2.5 py-2 text-[10px] leading-4 text-[var(--text-secondary)]">
+              {shareNotice.startsWith('Product link copied') ? <Check className="mr-1 inline h-3 w-3 text-[var(--brand-green-dark)]" /> : null}
+              {shareNotice}
+            </p> : null}
+          </div> : null}
           {added ? <div className="absolute inset-x-2 bottom-2 rounded-full border border-[var(--brand-green)]/30 bg-[var(--bg-card)] px-2 py-1 text-center text-[11px] text-[var(--brand-green-dark)]">Added to bag</div> : null}
         </div>
         <div className={`flex flex-1 flex-col p-2.5 sm:p-3.5 ${layout === 'list' ? 'sm:min-w-0 sm:p-5' : ''}`}>

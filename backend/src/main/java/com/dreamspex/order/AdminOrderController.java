@@ -52,7 +52,7 @@ public class AdminOrderController {
         for (Payment payment : payments.findAllByOrderByCreatedAtDesc()) {
             paymentMethods.putIfAbsent(payment.getOrder().getId(), payment.getProvider());
         }
-        return service.adminOrders().stream()
+        return service.adminOrderReports().stream()
                 .map(order -> new AdminOrderReport(order, paymentMethods.get(order.id())))
                 .toList();
     }

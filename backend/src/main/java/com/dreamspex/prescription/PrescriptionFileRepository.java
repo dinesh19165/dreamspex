@@ -5,4 +5,5 @@ public interface PrescriptionFileRepository extends JpaRepository<PrescriptionFi
     Optional<PrescriptionFile> findByIdAndPrescriptionUserId(String id,String userId);
     Optional<PrescriptionFile> findByIdAndPrescriptionId(String id,String prescriptionId);
     List<PrescriptionFile> findByPrescriptionId(String prescriptionId);
+    List<PrescriptionFile> findByPrescriptionIdIn(Collection<String> prescriptionIds);
 }

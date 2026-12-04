@@ -35,4 +35,26 @@ describe('admin report workbook', () => {
       details.C2.v,
     ]);
   });
+
+  it('adds prescription details as a separate worksheet without changing the order detail columns', () => {
+    const reportWithPrescriptions: AdminReportDocument = {
+      ...report,
+      additionalSheets: [{
+        name: 'Prescription Details',
+        columns: [{ label: 'Order Number' }, { label: 'Prescription ID' }],
+        rows: [['DS-1', 'rx-1']],
+      }],
+    };
+    const bytes = createReportWorkbookBytes(reportWithPrescriptions);
+    const reopened = XLSX.read(bytes, { type: 'array' });
+
+    expect(reopened.SheetNames).toEqual(['Summary', 'Prescription Details', 'Detailed records']);
+    expect(XLSX.utils.sheet_to_json(reopened.Sheets['Detailed records'], { header: 1 })[0])
+      .toEqual(['Order', 'Total', 'Order date']);
+    expect(XLSX.utils.sheet_to_json(reopened.Sheets['Prescription Details'], { header: 1 }))
+      .toEqual([['Order Number', 'Prescription ID'], ['DS-1', 'rx-1']]);
+    const worksheets = unzipSync(bytes);
+    expect(strFromU8(worksheets['xl/worksheets/sheet2.xml'])).toContain('<pane ySplit="1"');
+    expect(strFromU8(worksheets['xl/worksheets/sheet3.xml'])).toContain('<pane ySplit="1"');
+  });
 });

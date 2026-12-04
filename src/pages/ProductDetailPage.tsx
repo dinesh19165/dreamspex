@@ -69,7 +69,12 @@ export default function ProductDetailPage() {
         ? value.variants.find((variant) => variant.id === pendingAction.variantId
           && variant.status.toUpperCase() === 'ACTIVE' && variant.availableQuantity > 0)
         : undefined;
+      const linkedVariantId = new URLSearchParams(location.search).get('variantId');
+      const linkedVariant = linkedVariantId
+        ? value.variants.find((variant) => variant.id === linkedVariantId && variant.status.toUpperCase() === 'ACTIVE')
+        : undefined;
       const initialVariantId = pendingVariant?.id
+        ?? linkedVariant?.id
         ?? value.variants.find((variant) => variant.status.toUpperCase() === 'ACTIVE' && variant.availableQuantity > 0)?.id
         ?? value.variants.find((variant) => variant.status.toUpperCase() === 'ACTIVE')?.id
         ?? value.variants[0]?.id
@@ -81,7 +86,7 @@ export default function ProductDetailPage() {
         initialVariantId || undefined,
       )));
     }).catch((reason) => setCatalogError(reason instanceof Error ? reason.message : 'Unable to load this product.'));
-  }, [id, selectedLocationId]);
+  }, [id, location.search, selectedLocationId]);
 
   useEffect(() => {
     if (!catalogProduct) return;

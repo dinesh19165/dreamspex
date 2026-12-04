@@ -9,8 +9,12 @@ import com.dreamspex.shopping.repository.CartRepository;
 import com.dreamspex.membership.MembershipRepository;
 import com.dreamspex.notification.NotificationService;
 import com.dreamspex.prescription.LensOptionRepository;
+import com.dreamspex.prescription.Prescription;
+import com.dreamspex.prescription.PrescriptionFile;
+import com.dreamspex.prescription.PrescriptionFileRepository;
 import com.dreamspex.security.CurrentUser;import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -98,15 +102,70 @@ class OrderAdminDetailsTest {
         assertEquals("500001", response.fulfillmentStore().postalCode());
     }
 
+    @Test
+    void adminOrderReportIncludesPrescriptionDataAndBatchedFiles() {
+        Order order = new Order();
+        order.setOrderNumber("DS-RX-1");
+        order.setSubtotal(new BigDecimal("1000.00"));
+        order.setDiscountAmount(BigDecimal.ZERO);
+        order.setShippingAmount(BigDecimal.ZERO);
+        order.setTotalAmount(new BigDecimal("1000.00"));
+        User user = new User();
+        user.setDisplayName("Jane Customer");
+        order.setUser(user);
+
+        Prescription prescription = new Prescription();
+        prescription.setPatientName("Jane Patient");
+        prescription.setSource("UPLOAD");
+        prescription.setRightSph(new BigDecimal("-1.25"));
+        prescription.setReviewNote("Verified by optician");
+        OrderItem item = new OrderItem();
+        item.setOrder(order);
+        item.setProductNameSnapshot("Frame");
+        item.setSkuSnapshot("FRAME-1");
+        item.setUnitPrice(new BigDecimal("1000.00"));
+        item.setQuantity(1);
+        item.setLineTotal(new BigDecimal("1000.00"));
+        item.setPrescription(prescription);
+        order.getItems().add(item);
+
+        PrescriptionFile file = new PrescriptionFile();
+        file.setPrescription(prescription);
+        file.setOriginalName("prescription.pdf");
+        file.setContentType("application/pdf");
+        file.setSizeBytes(1200);
+        OrderRepository orders = mock(OrderRepository.class);
+        when(orders.findAllForAdminReport()).thenReturn(List.of(order));
+        PrescriptionFileRepository files = mock(PrescriptionFileRepository.class);
+        when(files.findByPrescriptionIdIn(anyCollection())).thenReturn(List.of(file));
+        OrderService service = serviceFor(order, orders, files);
+        ReflectionTestUtils.setField(service, "orderHistory", mock(OrderStatusHistoryRepository.class));
+
+        OrderDtos.AdminOrderResponse response = service.adminOrderReports().get(0);
+        OrderDtos.AdminPrescriptionDetails details = response.items().get(0).prescription();
+
+        assertEquals("DS-RX-1", response.orderNumber());
+        assertEquals("Jane Customer", response.customer().displayName());
+        assertEquals(new BigDecimal("-1.25"), details.rightSph());
+        assertEquals("Verified by optician", details.reviewNote());
+        assertEquals("prescription.pdf", details.files().get(0).originalName());
+        verify(files).findByPrescriptionIdIn(anyCollection());
+        verify(files, never()).findByPrescriptionId(anyString());
+    }
+
     private OrderService serviceFor(Order order) {
         OrderRepository orders = mock(OrderRepository.class);
         when(orders.findById("order-id")).thenReturn(Optional.of(order));
+        return serviceFor(order, orders, mock(PrescriptionFileRepository.class));
+    }
+
+    private OrderService serviceFor(Order order, OrderRepository orders, PrescriptionFileRepository files) {
         return new OrderService(mock(CurrentUser.class), mock(AddressRepository.class),
                 mock(CartRepository.class), mock(ProductVariantRepository.class), orders,
                 mock(CouponRepository.class), mock(com.dreamspex.catalog.service.CouponService.class),
                 mock(MembershipRepository.class), new ObjectMapper(), mock(NotificationService.class),
                 new com.dreamspex.config.ShippingProperties(null, null), mock(LensOptionRepository.class),
-                mock(com.dreamspex.prescription.PrescriptionFileRepository.class),
+                files,
                 mock(com.dreamspex.prescription.PrescriptionStorage.class),
                 mock(DeliveryAvailabilityService.class),
                 mock(com.dreamspex.gst.GstConfigurationRepository.class),

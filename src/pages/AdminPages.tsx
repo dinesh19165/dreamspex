@@ -21,6 +21,7 @@ import { AdminOrderFulfillmentDetails } from '../components/admin/AdminOrderFulf
 import { toGstBreakdown } from '../utils/gst';
 import AdminDateRangeFilter from '../components/ui/AdminDateRangeFilter';
 import { downloadReportExcel, downloadReportPdf, printReport } from '../utils/adminReportExport';
+import { createOrderPrescriptionReportSheet } from '../utils/orderPrescriptionReport';
 import AdminAlertCenter from '../components/admin/AdminAlertCenter';
 import { nextOrderStatuses, orderStatusLabel } from '../utils/orderWorkflow';
 import { promotionalSmsService, type PromotionalSmsCustomer, type PromotionalSmsFilter } from '../services/promotionalSmsService';
@@ -318,6 +319,7 @@ export function AdminOrdersPage() {
       order.status,
       reportDate(order.createdAt),
     ]),
+    additionalSheets: [createOrderPrescriptionReportSheet(visibleOrders)],
     summary: [
       { label: 'Matching orders', value: visibleOrders.length },
       { label: 'Final total', value: formatCurrency(visibleOrders.reduce((sum, order) => sum + order.total, 0)) },

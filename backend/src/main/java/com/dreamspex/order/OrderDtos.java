@@ -33,7 +33,7 @@ public final class OrderDtos {
  public record AdminPrescriptionDetails(String id,String patientName,LocalDate prescriptionDate,LocalDate expiryDate,
         BigDecimal rightSph,BigDecimal rightCyl,Integer rightAxis,BigDecimal rightAdd,
         BigDecimal leftSph,BigDecimal leftCyl,Integer leftAxis,BigDecimal leftAdd,BigDecimal pd,
-        BigDecimal rightPd,BigDecimal leftPd,String source,List<PrescriptionFileDetails> files,
+        BigDecimal rightPd,BigDecimal leftPd,String source,String reviewNote,List<PrescriptionFileDetails> files,
         List<SelectedLensOption> selectedLenses,Integer preparationDays){}
  public record PrescriptionFileDetails(String id,String originalName,String contentType,long sizeBytes){}
  public record SelectedLensOption(String code,String name,String category,Integer preparationDays){}

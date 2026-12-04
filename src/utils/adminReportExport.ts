@@ -10,6 +10,12 @@ export type ReportColumn = {
 
 export type ReportSummary = { label: string; value: string | number }[];
 
+export type ReportSheet = {
+  name: string;
+  columns: ReportColumn[];
+  rows: (string | number | null)[][];
+};
+
 export type AdminReportDocument = {
   title: string;
   startDate: string;
@@ -17,6 +23,7 @@ export type AdminReportDocument = {
   columns: ReportColumn[];
   rows: (string | number | null)[][];
   summary?: ReportSummary;
+  additionalSheets?: ReportSheet[];
 };
 
 const generatedDate = () => new Intl.DateTimeFormat('en-IN', {
@@ -63,6 +70,25 @@ export function createReportWorkbook(document: AdminReportDocument) {
   summarySheet['!cols'] = [{ wch: 28 }, { wch: 32 }];
   XLSX.utils.book_append_sheet(workbook, summarySheet, 'Summary');
 
+  document.additionalSheets?.forEach(({ name, columns, rows }) => {
+    const sheet = XLSX.utils.aoa_to_sheet([
+      columns.map(({ label }) => label),
+      ...rows,
+    ]);
+    sheet['!cols'] = columns.map((column, index) => {
+      const maxLength = Math.max(column.label.length, ...rows.map((row) => String(row[index] ?? '').length));
+      return { wch: Math.min(Math.max(maxLength + 2, 12), 42) };
+    });
+    sheet['!freeze'] = { xSplit: 0, ySplit: 1, topLeftCell: 'A2', activePane: 'bottomLeft', state: 'frozen' };
+    if (rows.length) {
+      sheet['!autofilter'] = { ref: XLSX.utils.encode_range({
+        s: { r: 0, c: 0 },
+        e: { r: rows.length, c: columns.length - 1 },
+      }) };
+    }
+    XLSX.utils.book_append_sheet(workbook, sheet, name);
+  });
+
   const records = [
     document.columns.map(({ label }) => label),
     ...document.rows.map((row) => row.map((value, index) => {
@@ -104,14 +130,16 @@ export function downloadReportExcel(document: AdminReportDocument) {
 export function createReportWorkbookBytes(document: AdminReportDocument) {
   const workbook = createReportWorkbook(document);
   const files = unzipSync(new Uint8Array(XLSX.write(workbook, { bookType: 'xlsx', type: 'array' })));
-  const detailPath = 'xl/worksheets/sheet2.xml';
-  const detailSheet = files[detailPath];
-  if (!detailSheet) throw new Error('The detailed report worksheet could not be generated.');
-  const xml = strFromU8(detailSheet);
-  const sheetView = /<sheetView([^>]*)\/>/.exec(xml);
-  if (!sheetView) throw new Error('The report worksheet could not be configured with a frozen header.');
-  files[detailPath] = strToU8(xml.replace(sheetView[0],
-    `<sheetView${sheetView[1]}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView>`));
+  for (let sheetNumber = 2; sheetNumber <= workbook.SheetNames.length; sheetNumber += 1) {
+    const sheetPath = `xl/worksheets/sheet${sheetNumber}.xml`;
+    const sheet = files[sheetPath];
+    if (!sheet) throw new Error('A detailed report worksheet could not be generated.');
+    const xml = strFromU8(sheet);
+    const sheetView = /<sheetView([^>]*)\/>/.exec(xml);
+    if (!sheetView) throw new Error('A report worksheet could not be configured with a frozen header.');
+    files[sheetPath] = strToU8(xml.replace(sheetView[0],
+      `<sheetView${sheetView[1]}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView>`));
+  }
   return zipSync(files, { level: 6 });
 }
 

@@ -140,6 +140,7 @@ export type AdminPrescriptionDetails = {
   rightPd: number | null;
   leftPd: number | null;
   source: 'UPLOAD' | 'MANUAL';
+  reviewNote: string | null;
   files: Array<{ id: string; originalName: string; contentType: string; sizeBytes: number }>;
   selectedLenses: Array<{ code: string; name: string; category: string | null; preparationDays: number | null }>;
   preparationDays: number | null;

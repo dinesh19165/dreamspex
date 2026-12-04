@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.domain.Pageable;
 import java.util.*;
 public interface OrderRepository extends JpaRepository<Order,String>{
@@ -21,6 +22,9 @@ public interface OrderRepository extends JpaRepository<Order,String>{
  Optional<Order> findByIdAndUserIdForUpdate(@Param("id") String id,@Param("userId") String userId);
  List<Order> findByUserIdOrderByCreatedAtDesc(String userId);
  List<Order> findAllByOrderByCreatedAtDesc();
+ @EntityGraph(attributePaths = {"user", "fulfillmentStore", "items", "items.prescription"})
+ @Query("select distinct o from Order o order by o.createdAt desc")
+ List<Order> findAllForAdminReport();
  List<Order> findByFulfillmentStoreIdOrderByCreatedAtDesc(String storeId);
  List<Order> findByFulfillmentStoreIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(
          String storeId,java.time.Instant from,java.time.Instant to);

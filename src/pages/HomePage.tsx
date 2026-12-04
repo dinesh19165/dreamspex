@@ -1330,11 +1330,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                         aria-label={`${index + 1} of ${categoryCarousel.length}: ${category.title}`}
                         tabIndex={index === activeCarouselIndex ? 0 : -1}
                       >
-                        <span
-                          className="home-category-carousel__backdrop"
-                          aria-hidden="true"
-                          style={index === activeCarouselIndex ? { backgroundImage: `url(${JSON.stringify(category.image)})` } : undefined}
-                        />
                         <img src={category.image} alt={`${category.title} eyewear collection`} loading={index === activeCarouselIndex ? 'eager' : 'lazy'} />
                         <span className="home-category-carousel__shade" aria-hidden="true" />
                         <span className="home-category-carousel__copy">
@@ -1358,6 +1353,25 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     </div> : null}
                   </div>
                 </section>
+                <div className="home-category-mobile-list" aria-label="Browse eyewear categories">
+                  {categoryCarousel.length ? categoryCarousel.map((category) => <Link
+                    key={category.slug}
+                    to={`/shop?category=${encodeURIComponent(category.slug)}`}
+                    className="home-category-mobile-card"
+                  >
+                    <span className="home-category-mobile-card__image">
+                      <img src={category.image} alt={`${category.title} eyewear`} loading="lazy" />
+                    </span>
+                    <span className="home-category-mobile-card__copy">
+                      <span className="home-category-mobile-card__eyebrow">Dream Spex collections</span>
+                      <span className="home-category-mobile-card__title">{category.title}</span>
+                      <span className="home-category-mobile-card__description">{category.copy}</span>
+                      <span className="home-category-mobile-card__action">Shop Now <ArrowRight aria-hidden="true" /></span>
+                    </span>
+                  </Link>) : <p className="home-category-mobile-list__empty" role={catalogError || cmsError ? 'alert' : 'status'}>
+                    {catalogLoading ? 'Loading eyewear categories...' : catalogError || cmsError ? 'Homepage categories could not be loaded.' : 'No category images are available right now.'}
+                  </p>}
+                </div>
               </div>
             </div>
           </section>

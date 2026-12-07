@@ -382,13 +382,13 @@ export default function ShopPage() {
               {/* <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight text-[#182116] sm:text-5xl">{categoryTitle} Frames</h1> */}
             </div>
             <div className="flex flex-wrap items-center gap-4 md:justify-end">
-              <p className="text-sm text-[#5f6c5b]">{catalogLoading && catalogCategoryKey !== selectedCategory ? 'Loading styles...' : `${displayedCatalogTotal} styles ready to explore`}</p>
+              {/* <p className="text-sm text-[#5f6c5b]">{catalogLoading && catalogCategoryKey !== selectedCategory ? 'Loading styles...' : `${displayedCatalogTotal} styles ready to explore`}</p> */}
               <Link to={shopAllHref} className="inline-flex items-center gap-2 rounded-full bg-[#78be20] px-5 py-3 text-sm font-semibold text-[#172015] shadow-[0_10px_24px_-16px_rgba(47,81,22,0.65)] transition hover:bg-[#91cb43] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4b781a]">
-                Shop all {categoryTitle} <ArrowRight className="h-4 w-4" />
+                {/* Shop all {categoryTitle} <ArrowRight className="h-4 w-4" /> */}
               </Link>
             </div>
           </div>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5f6c5b]">Discover frames that match your style.</p>
+          {/* <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5f6c5b]">Discover frames that match your style.</p> */}
         </div>
 
         {prescriptionNotice ? <div className="mt-6 flex items-center gap-3 rounded-[20px] border border-[#7CBF00]/30 bg-[#7CBF00]/10 px-4 py-3 text-sm text-[#17300d]">Select a frame first to add your prescription.</div> : null}

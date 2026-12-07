@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, ChevronRight, Feather, Gift, Glasses, House, MapPin, Pause, Play, ScanFace, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, Feather, Gift, Glasses, House, Layers, MapPin, Pause, Play, ScanFace, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Volume2, VolumeX } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
@@ -1415,6 +1415,13 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                       aria-current={selectedMaterial?.toLowerCase() === material.toLowerCase() ? 'true' : undefined}
                     >
                       <span className="home-filter-chip__material-mark" aria-hidden="true" />
+                      <span className="home-filter-chip__material-icon" aria-hidden="true">
+                        {/(stainless|steel|metal|titanium)/i.test(material)
+                          ? <ShieldCheck />
+                          : /(acetate|plastic|tr90)/i.test(material)
+                            ? <Layers />
+                            : <Feather />}
+                      </span>
                       {formatFilterLabel(material)}
                     </Link>)}
                     {!supportedMaterials.length ? <p className="home-shopping-filters__empty" role={catalogError ? 'alert' : 'status'}>{catalogLoading ? 'Loading materials...' : catalogError || 'No materials are available right now.'}</p> : null}
@@ -1525,13 +1532,13 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                 {brandCardsWithImages.map(({ card, product }) => <Link
                   key={card.id}
                   to={homepageCardHref(card)}
-                  className="group overflow-hidden rounded-2xl border border-[#d5dfd1] bg-[#f7f9f5] text-[#263322] transition duration-300 hover:-translate-y-0.5 hover:border-[#689f24] hover:bg-white hover:text-[#4b781a]"
+                  className="home-brand-card group overflow-hidden rounded-2xl border border-[#d5dfd1] bg-[#f7f9f5] text-[#263322] transition duration-300 hover:-translate-y-0.5 hover:border-[#689f24] hover:bg-white hover:text-[#4b781a]"
                 >
-                  <span className="flex items-center justify-between gap-3 px-5 pt-4">
+                  <span className="home-brand-card__heading flex items-center justify-between gap-3 px-5 pt-4">
                     <span className="min-w-0 text-lg font-semibold tracking-wide">{card.title}</span>
                     <span className="shrink-0 text-xs font-normal text-[#687468]">{card.buttonText ?? 'Shop frames'}</span>
                   </span>
-                  <span className="mx-3 mb-3 mt-4 block aspect-[4/3] overflow-hidden rounded-xl bg-white">
+                  <span className="home-brand-card__image mx-3 mb-3 mt-4 block aspect-[4/3] overflow-hidden rounded-xl bg-white">
                     {product ? <img
                       src={product.image}
                       alt={product.name}

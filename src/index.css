@@ -1796,6 +1796,10 @@ img {
   background: linear-gradient(135deg, #5ca9ae, #89a949);
 }
 
+.home-filter-chip__material-icon {
+  display: none;
+}
+
 .home-filter-chip__swatch {
   width: 0.9rem;
   height: 0.9rem;
@@ -3741,6 +3745,96 @@ img {
     line-height: 1.4;
   }
 
+  .navbar-home-overlay ~ main .home-brand-promo-layout > .home-shopping-filters {
+    padding: 0.9rem;
+    background: #fff;
+  }
+
+  .navbar-home-overlay ~ main .home-shopping-filters__heading {
+    padding-bottom: 0.8rem;
+  }
+
+  .navbar-home-overlay ~ main .home-shopping-filters__heading h2 {
+    font-size: clamp(1.25rem, 5.6vw, 1.55rem);
+    line-height: 1.15;
+  }
+
+  .navbar-home-overlay ~ main .home-shopping-filters__heading > p:last-child {
+    margin-top: 0.45rem;
+    font-size: 0.74rem;
+  }
+
+  .navbar-home-overlay ~ main .home-filter-chip-list {
+    gap: 0.45rem;
+  }
+
+  .navbar-home-overlay ~ main .home-filter-chip--material {
+    min-height: 3.35rem;
+    justify-content: flex-start;
+    gap: 0.55rem;
+    padding: 0.55rem;
+    border-color: #e0e8dc;
+    border-radius: 0.85rem;
+    background: #f7f9f5;
+    font-size: 0.7rem;
+    line-height: 1.25;
+  }
+
+  .navbar-home-overlay ~ main .home-filter-chip__material-mark {
+    display: none;
+  }
+
+  .navbar-home-overlay ~ main .home-filter-chip__material-icon {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 0.65rem;
+    background: #eaf1e4;
+    color: #355e17;
+  }
+
+  .navbar-home-overlay ~ main .home-filter-chip__material-icon svg {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 1.8;
+  }
+
+  .navbar-home-overlay ~ main .home-shopping-filters__colour-group {
+    margin-top: 0.7rem;
+  }
+
+  .navbar-home-overlay ~ main .home-shopping-filters__colour-group h4 {
+    margin-bottom: 0.4rem;
+    color: #355e17;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+  }
+
+  .navbar-home-overlay ~ main .home-filter-chip-list[aria-label*='by colour'] {
+    grid-template-columns: repeat(auto-fill, minmax(3.35rem, 1fr));
+    gap: 0.4rem;
+  }
+
+  .navbar-home-overlay ~ main .home-filter-chip--colour {
+    min-height: 4.25rem;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.4rem 0.2rem;
+    border-radius: 0.8rem;
+    font-size: 0.64rem;
+    line-height: 1.15;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .navbar-home-overlay ~ main .home-filter-chip__swatch {
+    width: 1.45rem;
+    height: 1.45rem;
+  }
+
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] {
     padding-block: 1.6rem;
   }
@@ -3750,24 +3844,65 @@ img {
     gap: 0.65rem;
   }
 
-  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] a.group > span:first-child {
+  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card {
+    position: relative;
+    display: block;
+    height: auto;
+    min-height: 8.5rem;
+    aspect-ratio: 1.12;
+    border-radius: 1rem;
+  }
+
+  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__image {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: inherit;
+    background: #334132;
+  }
+
+  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__image::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(0 0 0 / 4%) 28%, rgb(0 0 0 / 68%) 100%);
+    content: '';
+    pointer-events: none;
+  }
+
+  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__image img {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    object-fit: cover;
+    transition: transform 500ms;
+  }
+
+  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__heading {
+    position: absolute;
+    z-index: 1;
+    inset: auto 0.7rem 0.7rem;
     align-items: flex-start;
     flex-direction: column;
-    gap: 0.2rem;
-    padding: 0.65rem 0.7rem 0;
+    gap: 0.3rem;
+    padding: 0;
   }
 
-  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] a.group > span:first-child > span:first-child {
-    font-size: 0.85rem;
+  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__heading > span:first-child {
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 700;
     line-height: 1.2;
+    text-shadow: 0 1px 5px rgb(0 0 0 / 28%);
   }
 
-  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] a.group > span:first-child > span:last-child {
-    font-size: 0.66rem;
-  }
-
-  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] a.group > span:nth-child(2) {
-    margin: 0.55rem;
+  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__heading > span:last-child {
+    color: rgb(255 255 255 / 92%);
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.2;
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section:has(article.group) > div:has(> article.group) {

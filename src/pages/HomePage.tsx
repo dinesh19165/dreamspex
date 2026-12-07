@@ -1436,7 +1436,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                   <h3 id="home-colour-filter-title">Shop by colour</h3>
                   {supportedColorGroups.map(({ label, categorySlug, colors }) => {
                     const colorOptions = uniqueColorFilterOptions(colors);
-                    const visibleColorOptions = showAllColours ? colorOptions : colorOptions.slice(0, 5);
+                    const visibleColorOptions = showAllColours ? colorOptions : colorOptions.slice(0, 6);
                     return <div key={label} className="home-shopping-filters__colour-group">
                       <h4>{label}</h4>
                       <div className="home-filter-chip-list" aria-label={`Filter ${label.toLowerCase()} by colour`}>

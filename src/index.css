@@ -2211,6 +2211,76 @@ img {
   box-shadow: none;
 }
 
+.home-brand-promo-layout .home-filter-chip-list[aria-label='Filter by material'] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.home-brand-promo-layout .home-filter-chip--material {
+  min-height: 3rem;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border-color: #e0e8dc;
+  border-radius: 0.85rem;
+  background: #f7f9f5;
+  font-size: 0.72rem;
+}
+
+.home-brand-promo-layout .home-filter-chip__material-mark {
+  display: none;
+}
+
+.home-brand-promo-layout .home-filter-chip__material-icon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.65rem;
+  background: #eaf1e4;
+  color: #355e17;
+}
+
+.home-brand-promo-layout .home-filter-chip__material-icon svg {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 1.8;
+}
+
+.home-brand-promo-layout .home-filter-chip-list[aria-label*='by colour'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.home-brand-promo-layout .home-filter-chip--colour {
+  min-height: 4.15rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.25rem;
+  border-radius: 0.8rem;
+  font-size: 0.65rem;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.home-brand-promo-layout .home-filter-chip__swatch {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+@media (min-width: 1280px) {
+  .home-brand-promo-layout .home-filter-chip-list[aria-label='Filter by material'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-brand-promo-layout .home-filter-chip-list[aria-label*='by colour'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .home-brand-promo-layout > .home-brand-promo-carousel {
   display: flex;
   min-width: 0;

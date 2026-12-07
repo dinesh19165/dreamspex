@@ -257,7 +257,6 @@ export default function ShopPage() {
       : '/shop';
   const categoryTitle = currentCategory?.name
     ?? (selectedCategory ? selectedCategory.replace(/[-_]+/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase()) : 'Eyeglasses');
-  const shopAllHref = selectedCategory ? `/shop?category=${encodeURIComponent(selectedCategory)}` : '/shop';
   const displayedCatalogTotal = catalogCategoryKey === selectedCategory ? catalogTotal : 0;
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -366,30 +365,19 @@ export default function ShopPage() {
       />
       <Navbar />
       <main className="mx-auto max-w-[1440px] px-4 py-8 pb-24 sm:px-6 lg:px-8 lg:pb-16">
-        <div className="rounded-[28px] border border-[#dfe7d7] bg-white px-5 py-5 shadow-[0_18px_40px_-30px_rgba(18,35,18,0.45)] sm:px-7">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-[#5e6b5e]">
-            <Link to="/" className="inline-flex items-center gap-1 font-medium text-[#17300d] hover:text-[#24491a]">
-              <Home className="h-4 w-4" /> Home
-            </Link>
-            <ChevronRightIcon className="h-4 w-4 text-[#7a867a]" />
-            <span>{categoryTitle}</span>
-            <ChevronRightIcon className="h-4 w-4 text-[#7a867a]" />
-            <span className="font-semibold text-[#17300d]">Frames</span>
-          </div>
-          <div className="mt-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              {/* <p className="text-xs font-semibold uppercase tracking-[0.32em] text-[var(--brand-green-dark)]">Premium collection</p> */}
-              {/* <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight text-[#182116] sm:text-5xl">{categoryTitle} Frames</h1> */}
-            </div>
-            <div className="flex flex-wrap items-center gap-4 md:justify-end">
-              {/* <p className="text-sm text-[#5f6c5b]">{catalogLoading && catalogCategoryKey !== selectedCategory ? 'Loading styles...' : `${displayedCatalogTotal} styles ready to explore`}</p> */}
-              <Link to={shopAllHref} className="inline-flex items-center gap-2 rounded-full bg-[#78be20] px-5 py-3 text-sm font-semibold text-[#172015] shadow-[0_10px_24px_-16px_rgba(47,81,22,0.65)] transition hover:bg-[#91cb43] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4b781a]">
-                {/* Shop all {categoryTitle} <ArrowRight className="h-4 w-4" /> */}
+        <nav aria-label="Breadcrumb" className="mb-4 overflow-x-auto py-1">
+          <ol className="flex min-w-max items-center gap-2 text-sm text-[#5e6b5e]">
+            <li className="shrink-0">
+              <Link to="/" className="inline-flex items-center gap-1.5 font-medium text-[#17300d] transition hover:text-[#4b781a]">
+                <Home aria-hidden="true" className="h-3.5 w-3.5" /> Home
               </Link>
-            </div>
-          </div>
-          {/* <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5f6c5b]">Discover frames that match your style.</p> */}
-        </div>
+            </li>
+            <li aria-hidden="true" className="shrink-0"><ChevronRightIcon className="h-3.5 w-3.5 text-[#9aa397]" /></li>
+            <li className="max-w-[45vw] truncate sm:max-w-none">{categoryTitle}</li>
+            <li aria-hidden="true" className="shrink-0"><ChevronRightIcon className="h-3.5 w-3.5 text-[#9aa397]" /></li>
+            <li aria-current="page" className="shrink-0 font-semibold text-[#4b781a]">Frames</li>
+          </ol>
+        </nav>
 
         {prescriptionNotice ? <div className="mt-6 flex items-center gap-3 rounded-[20px] border border-[#7CBF00]/30 bg-[#7CBF00]/10 px-4 py-3 text-sm text-[#17300d]">Select a frame first to add your prescription.</div> : null}
         {catalogLoading ? <p className="mt-6 text-sm text-[#5f6c5b]">Loading catalogue...</p> : null}

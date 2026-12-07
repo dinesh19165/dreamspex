@@ -1391,6 +1391,133 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
             </div>
           </section></CmsSectionGate>
 
+          {offersLoading || offersError || activeHomepageOfferBanner ? <section
+            aria-label="Homepage offers"
+            aria-roledescription="carousel"
+            className="w-full pb-8 sm:pb-10"
+            onMouseEnter={() => setOfferCarouselPaused(true)}
+            onMouseLeave={() => setOfferCarouselPaused(false)}
+            onFocusCapture={() => setOfferCarouselPaused(true)}
+            onBlurCapture={(event) => {
+              if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setOfferCarouselPaused(false);
+            }}
+          >
+            {offersError ? <p className="mx-auto max-w-7xl px-4 py-8 text-sm text-red-700 sm:px-6 lg:px-8" role="alert">{offersError}</p> : null}
+            {offersLoading && !offersError ? <p className="mx-auto max-w-7xl px-4 py-8 text-sm text-[var(--text-secondary)] sm:px-6 lg:px-8" role="status">Loading current offers...</p> : null}
+            {activeHomepageOfferBanner ? <>
+              <div
+                className="relative min-h-[360px] w-full overflow-hidden bg-[#f4f7f0] xl:aspect-[16/5]"
+                onTouchStart={handleOfferTouchStart}
+                onTouchEnd={handleOfferTouchEnd}
+                onClickCapture={handleOfferClickCapture}
+              >
+                <AnimatePresence initial={false} mode="wait">
+                  <motion.div
+                    key={activeHomepageOfferBanner.id}
+                    id="homepage-offer-slide"
+                    initial={{ opacity: 0, x: reducedMotion ? 0 : 24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: reducedMotion ? 0 : -24 }}
+                    transition={{ duration: reducedMotion ? 0 : 0.4 }}
+                    className="relative w-full xl:absolute xl:inset-0 xl:h-full"
+                  >
+                    <Link
+                      to={activeHomepageOfferBanner.linkUrl || '/offers'}
+                      aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
+                      className="group relative flex min-h-[360px] w-full flex-col items-start overflow-hidden text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--focus-ring)] xl:h-full"
+                    >
+                      <img
+                        src={activeHomepageOfferBanner.imageUrl ?? ''}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover object-[68%_center]"
+                      />
+                      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/10" />
+                      <span className="relative z-[1] block w-full px-5 py-6 sm:px-10 sm:py-8 lg:px-16 lg:py-10 xl:absolute xl:inset-0 xl:pb-16">
+                        <span className="block w-full xl:max-w-[44%]">
+                          <span className="block text-2xl font-extrabold leading-tight tracking-wide drop-shadow sm:text-3xl lg:text-5xl">
+                            {activeHomepageOfferBanner.title}
+                          </span>
+                          {activeHomepageOfferBanner.subtitle
+                            ? <span className="mt-1 block text-sm leading-5 text-white/90 drop-shadow sm:text-base sm:leading-6">
+                              {activeHomepageOfferBanner.subtitle}
+                            </span>
+                            : null}
+                          <span className="mt-5 block text-3xl font-extrabold leading-none drop-shadow sm:text-4xl lg:text-5xl">
+                            {activeHomepageOfferBanner.discountType === 'PERCENT'
+                              ? `${activeHomepageOfferBanner.discountValue}% OFF`
+                              : `${formatINR(activeHomepageOfferBanner.discountValue)} OFF`}
+                          </span>
+                          {activeHomepageOfferBanner.description
+                            ? <span className="mt-3 block text-sm leading-5 text-white/95 drop-shadow sm:text-base sm:leading-6">
+                              {activeHomepageOfferBanner.description}
+                            </span>
+                            : null}
+                          <span className="mt-3 block space-y-1 text-sm font-medium text-white drop-shadow sm:text-base">
+                            {activeHomepageOfferBanner.endsAt
+                              ? <span className="block">Valid until {new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-IN')}</span>
+                              : <span className="block">Limited-time offer</span>}
+                            {activeHomepageOfferBanner.couponCode
+                              ? <span className="block break-words">Code: <strong>{activeHomepageOfferBanner.couponCode}</strong></span>
+                              : null}
+                          </span>
+                          <span className="mt-5 inline-flex items-center gap-1 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#182116] shadow-md transition group-hover:bg-[#eaf3df] sm:text-base">
+                            View Offer <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                          </span>
+                        </span>
+                      </span>
+                    </Link>
+                  </motion.div>
+                </AnimatePresence>
+                {homepageOfferBanners.length > 1 ? <>
+                  <button
+                    type="button"
+                    aria-label="Previous offer banner"
+                    aria-controls="homepage-offer-slide"
+                    onClick={() => moveHomepageOffer(-1)}
+                    className="absolute left-3 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/50 text-white shadow-lg backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-6 sm:h-12 sm:w-12"
+                  >
+                    <ArrowLeft aria-hidden="true" className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next offer banner"
+                    aria-controls="homepage-offer-slide"
+                    onClick={() => moveHomepageOffer(1)}
+                    className="absolute right-3 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/50 text-white shadow-lg backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-6 sm:h-12 sm:w-12"
+                  >
+                    <ArrowRight aria-hidden="true" className="h-5 w-5" />
+                  </button>
+                  <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-2 sm:bottom-4" role="group" aria-label="Choose an offer banner">
+                    {homepageOfferBanners.map((offer, index) => <button
+                      key={offer.id}
+                      type="button"
+                      aria-label={`Show offer banner: ${offer.title}`}
+                      aria-current={index === activeOfferSlide ? 'true' : undefined}
+                      onClick={() => setActiveOfferSlide(index)}
+                      className={`h-2.5 rounded-full border border-white/70 transition-all ${
+                        index === activeOfferSlide ? 'w-7 bg-white' : 'w-2.5 bg-white/55 hover:bg-white/85'
+                      }`}
+                    />)}
+                  </div>
+                </> : null}
+              </div>
+            </> : null}
+          </section> : null}
+
+          <section hidden={cmsHidden(homepageSectionSlugs.collections, sections)} className="mx-auto max-w-7xl px-4 pt-20 pb-10 sm:px-6 lg:px-8">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">The current edit</p><h2 className="mt-3 font-serif text-4xl text-[var(--text-primary)]">Trending eyewear</h2></div>
+              <Link to={collectionPath} className="inline-flex items-center gap-1 text-sm font-semibold text-[#689f24]">Explore collection <ChevronRight className="h-4 w-4" /></Link>
+            </div>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {collectionProducts.map((product) => <CompactHomeProductCard key={product.id} product={product} />)}
+              {!collectionProducts.length ? <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 text-sm text-[var(--text-secondary)]">No products currently carry this collection label.</p> : null}
+            </div>
+            <p className="mt-4 text-xs text-[var(--text-secondary)]">Trending styles from the live product catalogue.</p>
+          </section>
+
           <section hidden={cmsHidden(homepageSectionSlugs.promos, sections)} aria-label="Brand promotions" className="mx-auto max-w-[1600px] px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
             <div className="mb-3 flex items-center justify-between gap-4">
               <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">Brand promos</p>
@@ -1619,18 +1746,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
             </div>
           </section>
 
-          <section hidden={cmsHidden(homepageSectionSlugs.collections, sections)} className="mx-auto max-w-7xl px-4 pt-20 pb-10 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-              <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">The current edit</p><h2 className="mt-3 font-serif text-4xl text-[var(--text-primary)]">Trending eyewear</h2></div>
-              <Link to={collectionPath} className="inline-flex items-center gap-1 text-sm font-semibold text-[#689f24]">Explore collection <ChevronRight className="h-4 w-4" /></Link>
-            </div>
-            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {collectionProducts.map((product) => <CompactHomeProductCard key={product.id} product={product} />)}
-              {!collectionProducts.length ? <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 text-sm text-[var(--text-secondary)]">No products currently carry this collection label.</p> : null}
-            </div>
-            <p className="mt-4 text-xs text-[var(--text-secondary)]">Trending styles from the live product catalogue.</p>
-          </section>
-
           {/* <section hidden={cmsHidden(homepageSectionSlugs.tryOn, sections)} className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8"><div className="grid overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[#e9eee4] lg:grid-cols-[1fr_1.1fr]"><div className="p-8 sm:p-12"><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#5d9417]">Try before you choose</p><h2 className="mt-4 font-serif text-4xl leading-tight text-[#182116]">Your next pair is closer than you think.</h2><p className="mt-5 max-w-md leading-7 text-[#5f6c5b]">Upload a photo or use your camera to preview selected frames. Switch styles until the right one feels obvious.</p><Link to="/virtual-try-on" className="mt-8 inline-flex"><Button><Camera className="mr-2 h-4 w-4" /> Start virtual try-on</Button></Link></div><div className="relative min-h-[300px]"><img src="https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=1200&q=90" alt="Person wearing stylish spectacles" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /></div></div></section> */}
 
           <section id="why-dream-spex" hidden={cmsHidden(homepageSectionSlugs.why, sections)} className="mx-auto max-w-7xl scroll-mt-36 px-4 pt-10 pb-16 sm:px-6 sm:pt-12 lg:px-8">
@@ -1666,125 +1781,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                 </span>
               </Link>
             </div>
-          </section>
-
-          <section
-            aria-label="Homepage offers"
-            aria-roledescription="carousel"
-            className="w-full pb-8 sm:pb-10"
-            onMouseEnter={() => setOfferCarouselPaused(true)}
-            onMouseLeave={() => setOfferCarouselPaused(false)}
-            onFocusCapture={() => setOfferCarouselPaused(true)}
-            onBlurCapture={(event) => {
-              if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setOfferCarouselPaused(false);
-            }}
-          >
-            {offersError ? <p className="mx-auto max-w-7xl px-4 py-8 text-sm text-red-700 sm:px-6 lg:px-8" role="alert">{offersError}</p> : null}
-            {offersLoading && !offersError ? <p className="mx-auto max-w-7xl px-4 py-8 text-sm text-[var(--text-secondary)] sm:px-6 lg:px-8" role="status">Loading current offers...</p> : null}
-            {!offersLoading && !offersError && !homepageOfferBanners.length ? <p className="mx-auto max-w-7xl px-4 py-8 text-sm text-[var(--text-secondary)] sm:px-6 lg:px-8" role="status">There are no current offer banners.</p> : null}
-            {activeHomepageOfferBanner ? <>
-              <div
-                className="relative min-h-[360px] w-full overflow-hidden bg-[#f4f7f0] xl:aspect-[16/5]"
-                onTouchStart={handleOfferTouchStart}
-                onTouchEnd={handleOfferTouchEnd}
-                onClickCapture={handleOfferClickCapture}
-              >
-                <AnimatePresence initial={false} mode="wait">
-                  <motion.div
-                    key={activeHomepageOfferBanner.id}
-                    id="homepage-offer-slide"
-                    initial={{ opacity: 0, x: reducedMotion ? 0 : 24 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: reducedMotion ? 0 : -24 }}
-                    transition={{ duration: reducedMotion ? 0 : 0.4 }}
-                    className="relative w-full xl:absolute xl:inset-0 xl:h-full"
-                  >
-                    <Link
-                      to={activeHomepageOfferBanner.linkUrl || '/offers'}
-                      aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
-                      className="group relative flex min-h-[360px] w-full flex-col items-start overflow-hidden text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--focus-ring)] xl:h-full"
-                    >
-                      <img
-                        src={activeHomepageOfferBanner.imageUrl ?? ''}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="absolute inset-0 h-full w-full object-cover object-[68%_center]"
-                      />
-                      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/10" />
-                      <span className="relative z-[1] block w-full px-5 py-6 sm:px-10 sm:py-8 lg:px-16 lg:py-10 xl:absolute xl:inset-0 xl:pb-16">
-                        <span className="block w-full xl:max-w-[44%]">
-                          {/* <span className="block text-2xl font-extrabold leading-tight tracking-wide drop-shadow sm:text-3xl lg:text-4xl">
-                            TODAY OFFERS
-                          </span> */}
-                          <span className="block text-2xl font-extrabold leading-tight tracking-wide drop-shadow sm:text-3xl lg:text-5xl">
-                            {activeHomepageOfferBanner.title}
-                          </span>
-                          {activeHomepageOfferBanner.subtitle
-                            ? <span className="mt-1 block text-sm leading-5 text-white/90 drop-shadow sm:text-base sm:leading-6">
-                              {activeHomepageOfferBanner.subtitle}
-                            </span>
-                            : null}
-                          <span className="mt-5 block text-3xl font-extrabold leading-none drop-shadow sm:text-4xl lg:text-5xl">
-                            {activeHomepageOfferBanner.discountType === 'PERCENT'
-                              ? `${activeHomepageOfferBanner.discountValue}% OFF`
-                              : `${formatINR(activeHomepageOfferBanner.discountValue)} OFF`}
-                          </span>
-                          {activeHomepageOfferBanner.description
-                            ? <span className="mt-3 block text-sm leading-5 text-white/95 drop-shadow sm:text-base sm:leading-6">
-                              {activeHomepageOfferBanner.description}
-                            </span>
-                            : null}
-                          <span className="mt-3 block space-y-1 text-sm font-medium text-white drop-shadow sm:text-base">
-                            {activeHomepageOfferBanner.endsAt
-                              ? <span className="block">Valid until {new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-IN')}</span>
-                              : <span className="block">Limited-time offer</span>}
-                            {activeHomepageOfferBanner.couponCode
-                              ? <span className="block break-words">Code: <strong>{activeHomepageOfferBanner.couponCode}</strong></span>
-                              : null}
-                          </span>
-                          <span className="mt-5 inline-flex items-center gap-1 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#182116] shadow-md transition group-hover:bg-[#eaf3df] sm:text-base">
-                            View Offer <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                          </span>
-                        </span>
-                      </span>
-                    </Link>
-                  </motion.div>
-                </AnimatePresence>
-                {homepageOfferBanners.length > 1 ? <>
-                  <button
-                    type="button"
-                    aria-label="Previous offer banner"
-                    aria-controls="homepage-offer-slide"
-                    onClick={() => moveHomepageOffer(-1)}
-                    className="absolute left-3 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/50 text-white shadow-lg backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-6 sm:h-12 sm:w-12"
-                  >
-                    <ArrowLeft aria-hidden="true" className="h-5 w-5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next offer banner"
-                    aria-controls="homepage-offer-slide"
-                    onClick={() => moveHomepageOffer(1)}
-                    className="absolute right-3 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/50 text-white shadow-lg backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-6 sm:h-12 sm:w-12"
-                  >
-                    <ArrowRight aria-hidden="true" className="h-5 w-5" />
-                  </button>
-                  <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-2 sm:bottom-4" role="group" aria-label="Choose an offer banner">
-                    {homepageOfferBanners.map((offer, index) => <button
-                      key={offer.id}
-                      type="button"
-                      aria-label={`Show offer banner: ${offer.title}`}
-                      aria-current={index === activeOfferSlide ? 'true' : undefined}
-                      onClick={() => setActiveOfferSlide(index)}
-                      className={`h-2.5 rounded-full border border-white/70 transition-all ${
-                        index === activeOfferSlide ? 'w-7 bg-white' : 'w-2.5 bg-white/55 hover:bg-white/85'
-                      }`}
-                    />)}
-                  </div>
-                </> : null}
-              </div>
-            </> : null}
           </section>
 
           <section hidden={cmsHidden(homepageSectionSlugs.membership, sections)} className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">

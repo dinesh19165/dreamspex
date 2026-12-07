@@ -1047,15 +1047,15 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
       ? cmsCategorySection.categories.filter((category) => category.imageUrl && category.name).map((category) => ({ name: category.name, slug: category.slug, image: category.imageUrl as string, copy: category.description ?? 'Explore the collection' }))
       : (catalog?.categories ?? []).filter((category) => category.imageUrl).map((category) => ({ name: category.name, slug: category.slug, image: resolveCmsMediaUrl(category.imageUrl) ?? category.imageUrl as string, copy: category.description ?? 'Explore the collection' }));
   const categoryCarousel = [
-    { token: 'lens', title: 'Contact Lenses' },
-    { token: 'eyeglass', title: 'Eyeglasses' },
-    { token: 'sunglass', title: 'Sunglasses' },
-  ].flatMap(({ token, title }) => {
+    { token: 'lens', title: 'Contact Lenses', subtitle: 'Comfort, Clarity & Daily Care' },
+    { token: 'eyeglass', title: 'Eyeglasses', subtitle: 'Stylish Frames for Every Look' },
+    { token: 'sunglass', title: 'Sunglasses', subtitle: 'UV Protection with Premium Style' },
+  ].flatMap(({ token, title, subtitle }) => {
     const category = collectionCategories.find((item) => {
       const catalogCategory = catalog?.categories.find((entry) => entry.slug === item.slug);
       return normalizedCategory(`${item.name} ${catalogCategory?.name ?? ''} ${item.slug}`).includes(token);
     });
-    return category ? [{ ...category, title }] : [];
+    return category ? [{ ...category, title, subtitle }] : [];
   });
   const activeCarouselIndex = Math.min(activeCategorySlide, Math.max(0, categoryCarousel.length - 1));
   const materialsSectionHidden = cmsHidden(homepageSectionSlugs.materials, sections);
@@ -1305,7 +1305,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     </span>
                     <span className="home-category-card__content">
                       <span className="home-category-card__title">{category.title}</span>
-                      <span className="home-category-card__description">{category.copy}</span>
+                      <span className="home-category-card__description">{category.subtitle}</span>
                       <span className="home-category-card__action">Shop Now <ArrowRight aria-hidden="true" /></span>
                     </span>
                   </Link>) : <p className="home-category-cards__empty" role={catalogError || cmsError ? 'alert' : 'status'}>

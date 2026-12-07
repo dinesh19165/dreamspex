@@ -1877,9 +1877,13 @@ img {
   outline-offset: 3px;
 }
 
+.home-category-card:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
 .home-category-card__image {
   display: block;
-  aspect-ratio: 1.7;
+  aspect-ratio: 1.65;
   overflow: hidden;
   background: #e9eee4;
 }
@@ -1901,27 +1905,28 @@ img {
 .home-category-card__content {
   display: flex;
   flex: 1;
+  min-height: 9.5rem;
   flex-direction: column;
   align-items: flex-start;
-  padding: 1rem 1.15rem 1.2rem;
+  padding: 1.05rem 1.2rem 1.2rem;
 }
 
 .home-category-card__title {
-  color: #173a25;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(1.2rem, 2vw, 1.75rem);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+  color: #10251a;
+  font-family: inherit;
+  font-size: clamp(1.25rem, 1.45vw, 1.375rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 
 .home-category-card__description {
   display: -webkit-box;
   overflow: hidden;
-  margin-top: 0.45rem;
-  color: #59695d;
-  font-size: 0.84rem;
-  line-height: 1.45;
+  margin-top: 0.5rem;
+  color: #536258;
+  font-size: clamp(0.875rem, 1vw, 1rem);
+  line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -1929,20 +1934,27 @@ img {
 .home-category-card__action {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  padding: 0.6rem 1rem;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  margin-top: auto;
+  padding: 0.7rem 1.15rem;
+  border: 0;
   border-radius: 999px;
-  background: #173a25;
+  background: #064e36;
   color: #fff;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  transition: background-color 180ms ease;
+  line-height: 1.2;
+  transition: background-color 180ms ease, transform 180ms ease;
 }
 
 .home-category-card:hover .home-category-card__action,
 .home-category-card:focus-visible .home-category-card__action {
-  background: #4b781a;
+  background: #086344;
+}
+
+.home-category-card:active .home-category-card__action {
+  transform: scale(0.97);
 }
 
 .home-category-card__action svg {
@@ -1987,12 +1999,26 @@ img {
     scroll-snap-align: start;
   }
 
-  .home-category-card__image {
-    aspect-ratio: 1.55;
+  .home-category-card__content {
+    min-height: 9.25rem;
+    padding: 0.95rem 1rem 1.05rem;
   }
 
-  .home-category-card__content {
-    padding: 0.95rem 1rem 1.1rem;
+  .home-category-card__title {
+    font-size: clamp(1.0625rem, 4.4vw, 1.1875rem);
+  }
+
+  .home-category-card__description {
+    margin-top: 0.4rem;
+    font-size: clamp(0.8125rem, 3.3vw, 0.875rem);
+    line-height: 1.45;
+  }
+
+  .home-category-card__action {
+    min-height: 2.75rem;
+    margin-top: auto;
+    padding-inline: 1rem;
+    font-size: 0.875rem;
   }
 
   .home-category-cards__pagination {

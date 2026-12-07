@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, ArrowLeft, Gift, Grid2X2, Home, LogOut, MapPin, Menu, Package, Search, Settings, ShoppingCart, Heart, Star, UserRound, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
+import { ChevronDown, ArrowLeft, Eye, Gift, Glasses, Grid2X2, Home, LogOut, MapPin, Menu, Package, Search, Settings, ShoppingCart, Heart, Star, Sun, UserRound, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import { useAuth } from '../../context/useAuth';
@@ -25,6 +25,20 @@ const utilityNavItems = [
   { label: 'Eye Care', path: '/services' },
   { label: 'Services', path: '/services' },
 ];
+
+function mobileCategoryPresentation(slug: string, label: string) {
+  const category = `${slug} ${label}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (category.includes('contactlens')) {
+    return { key: 'contact-lenses', label: 'Contact Lenses', Icon: Eye };
+  }
+  if (category.includes('eyeglass')) {
+    return { key: 'eyeglasses', label: 'Eyeglasses', Icon: Glasses };
+  }
+  if (category.includes('sunglass')) {
+    return { key: 'sunglasses', label: 'Sunglasses', Icon: Sun };
+  }
+  return null;
+}
 
 function FranchiseLocationPicker({
   locations,
@@ -514,10 +528,28 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
             </div>
 
             <div className="navbar-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-3">
-            <Link to="/wishlist" className="navbar-header-actions__wishlist relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] transition hover:border-cyan-400/50">
+            {homepageOverlay ? <button
+              type="button"
+              onClick={openSearch}
+              aria-label="Search frames, styles, and offers"
+              title="Search"
+              className="navbar-header-actions__search flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] transition hover:border-[var(--brand-green)] hover:bg-[var(--bg-secondary)] md:hidden"
+            >
+              <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+            </button> : null}
+            <Link to="/wishlist" aria-label={`Wishlist, ${wishlist.length} items`} className="navbar-header-actions__wishlist relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] transition hover:border-cyan-400/50">
               <Heart className="h-4 w-4" />
-              <span className="absolute -right-1 -top-1 rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-semibold text-slate-950">{wishlist.length}</span>
+              <span data-count={wishlist.length} className="absolute -right-1 -top-1 rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-semibold text-slate-950">{wishlist.length}</span>
             </Link>
+            {homepageOverlay ? <Link
+              to="/cart"
+              aria-label={`Cart, ${cartItemCount} items`}
+              title="Cart"
+              className="navbar-header-actions__cart relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] transition hover:border-[var(--brand-green)] hover:bg-[var(--bg-secondary)] md:hidden"
+            >
+              <ShoppingCart className="h-[18px] w-[18px]" aria-hidden="true" />
+              <span className="absolute -right-1 -top-1 rounded-full bg-[#78be20] px-1.5 py-0.5 text-[10px] font-semibold text-[#172015]">{cartItemCount > 99 ? '99+' : cartItemCount}</span>
+            </Link> : null}
             {isAuthenticated ? (
               <div ref={profileMenuRef} className="navbar-header-actions__profile relative hidden md:block">
                 <button
@@ -598,16 +630,25 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
             <nav aria-label="Store information" className="border-t border-b border-[var(--border-subtle)]" onMouseEnter={cancelMegaMenuClose} onMouseLeave={scheduleMegaMenuClose}>
               <div className="mx-auto flex max-w-7xl items-center justify-center gap-4 overflow-x-auto px-2 py-2 text-sm font-medium text-[var(--text-secondary)] sm:gap-6 lg:gap-8">
                 {categoryNavItems.map((item) => {
+                  const mobileCategory = mobileCategoryPresentation(item.slug, item.label);
                   const isActive = megaMenuOpen === item.label
                     || ((location.pathname === '/shop' || location.pathname === '/products') && selectedCategorySlug === item.slug);
+                  const isMobileHomeActive = homepageOverlay
+                    && location.pathname === '/'
+                    && mobileCategory?.key === 'eyeglasses';
+                  const MobileCategoryIcon = mobileCategory?.Icon;
                   return <Link
                     key={item.label}
                     to={item.path}
                     onMouseEnter={() => openMegaMenu(item.label)}
                     onFocus={() => openMegaMenu(item.label)}
                     aria-current={isActive && selectedCategorySlug === item.slug ? 'page' : undefined}
-                    className={`customer-nav-link customer-nav-link--category${isActive ? ' is-active' : ''}`}
-                  >{item.label}</Link>;
+                    className={`customer-nav-link customer-nav-link--category${isActive ? ' is-active' : ''}${mobileCategory ? ` mobile-home-category-nav__item mobile-home-category-nav__item--${mobileCategory.key}` : ' mobile-home-category-nav__item--other'}${isMobileHomeActive ? ' is-mobile-home-active' : ''}`}
+                  >
+                    {MobileCategoryIcon ? <MobileCategoryIcon aria-hidden="true" className="mobile-home-category-nav__icon md:hidden" /> : null}
+                    {mobileCategory ? <span className="mobile-home-category-nav__label md:hidden">{mobileCategory.label}</span> : null}
+                    <span className={mobileCategory ? 'hidden md:inline' : ''}>{item.label}</span>
+                  </Link>;
                 })}
               </div>
             </nav>

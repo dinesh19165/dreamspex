@@ -3386,6 +3386,72 @@ img {
 }
 
 @media (max-width: 767px) {
+  .navbar-home-overlay .navbar-header-actions {
+    gap: 0.4rem;
+  }
+
+  .navbar-home-overlay .navbar-header-actions__search,
+  .navbar-home-overlay .navbar-header-actions__wishlist,
+  .navbar-home-overlay .navbar-header-actions__cart {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-color: transparent;
+    background: transparent;
+    color: #173c2a;
+  }
+
+  .navbar-home-overlay .navbar-header-actions__search {
+    border: 0;
+    background: #edf5e1;
+  }
+
+  .navbar-home-overlay .navbar-header-actions__search svg,
+  .navbar-home-overlay .navbar-header-actions__wishlist svg,
+  .navbar-home-overlay .navbar-header-actions__cart svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+
+  .navbar-home-overlay .navbar-header-actions__wishlist > span {
+    border: 2px solid #fff;
+    background: #168a2c;
+    color: #fff;
+  }
+
+  .navbar-home-overlay .navbar-header-actions__wishlist > span[data-count='0'] {
+    display: none;
+  }
+
+  .navbar-home-overlay .navbar-header__mobile-search > .search-border-glow {
+    display: none;
+  }
+
+  .navbar-home-overlay .navbar-header__mobile-search:not(:has(.navbar-location-selector)) {
+    display: none;
+  }
+
+  .navbar-home-overlay .navbar-header__mobile-search:has(.navbar-location-selector) {
+    display: flex;
+    justify-content: flex-start;
+    padding: 0.3rem 0.75rem 0.45rem !important;
+  }
+
+  .navbar-home-overlay .navbar-header--scrolled .navbar-header__main-row {
+    max-height: 3.5rem;
+    min-height: 3.5rem;
+    overflow: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-header-actions__wishlist,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-header-actions__cart,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-header-actions__search {
+    display: flex !important;
+  }
+}
+
+@media (max-width: 767px) {
   .navbar-home-overlay.navbar-home-overlay {
     position: sticky;
     top: 0;
@@ -3842,5 +3908,108 @@ img {
     height: 2.9rem;
     margin-top: -1.05rem;
     border-width: 3px;
+  }
+}
+
+@media (max-width: 767px) {
+  .navbar-home-overlay .navbar-header-actions .navbar-header-actions__search,
+  .navbar-home-overlay .navbar-header-actions .navbar-header-actions__wishlist,
+  .navbar-home-overlay .navbar-header-actions .navbar-header-actions__cart {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-header-actions .navbar-header-actions__search,
+  .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-header-actions .navbar-header-actions__wishlist,
+  .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-header-actions .navbar-header-actions__cart,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-header-actions .navbar-header-actions__search,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-header-actions .navbar-header-actions__wishlist,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-header-actions .navbar-header-actions__cart {
+    border-color: #d7dfd2;
+    background: transparent;
+    color: #173c2a;
+  }
+
+  .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-header-actions .navbar-header-actions__search,
+  .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-header-actions .navbar-header-actions__search {
+    border: 0;
+    background: #edf5e1;
+  }
+}
+
+@media (max-width: 767px) {
+  .navbar-home-overlay__header nav[aria-label='Store information'] > div {
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 0.3rem;
+    overflow: hidden;
+    padding: 0.45rem 0.65rem;
+  }
+
+  .navbar-home-overlay__header nav[aria-label='Store information'] .mobile-home-category-nav__item--other {
+    display: none;
+  }
+
+  .navbar-home-overlay__header nav[aria-label='Store information'] .mobile-home-category-nav__item {
+    display: flex;
+    min-width: 0;
+    min-height: 3.75rem;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.95rem;
+    padding: 0.4rem 0.2rem;
+    background: transparent;
+    color: #172a20;
+    font-size: 0.72rem;
+    line-height: 1.15;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .navbar-home-overlay__header nav[aria-label='Store information'] .mobile-home-category-nav__item::after {
+    display: none;
+  }
+
+  .navbar-home-overlay__header nav[aria-label='Store information'] .mobile-home-category-nav__item--contact-lenses {
+    order: 1;
+  }
+
+  .navbar-home-overlay__header nav[aria-label='Store information'] .mobile-home-category-nav__item--eyeglasses {
+    order: 2;
+  }
+
+  .navbar-home-overlay__header nav[aria-label='Store information'] .mobile-home-category-nav__item--sunglasses {
+    order: 3;
+  }
+
+  .navbar-home-overlay__header nav[aria-label='Store information'] .mobile-home-category-nav__icon {
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: 0 0 auto;
+    color: #173c2a;
+    stroke-width: 1.8;
+  }
+
+  .navbar-home-overlay__header nav[aria-label='Store information'] .mobile-home-category-nav__label {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+
+  .navbar-home-overlay__header nav[aria-label='Store information'] .mobile-home-category-nav__item.is-active,
+  .navbar-home-overlay__header nav[aria-label='Store information'] .mobile-home-category-nav__item.is-mobile-home-active {
+    border-color: #e4efd8;
+    background: #edf5e1;
+    color: #173c2a;
+  }
+
+  .navbar-home-overlay__header nav[aria-label='Store information'] .mobile-home-category-nav__item:focus-visible {
+    outline: 2px solid #78be20;
+    outline-offset: 1px;
   }
 }

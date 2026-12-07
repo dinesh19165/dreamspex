@@ -850,11 +850,9 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
   const [reducedMotion, setReducedMotion] = useState(false);
   const [bannerClock, setBannerClock] = useState(() => Date.now());
   const [activeCategorySlide, setActiveCategorySlide] = useState(0);
-  const [categoryCarouselPaused, setCategoryCarouselPaused] = useState(false);
   const [showAllMaterials, setShowAllMaterials] = useState(false);
   const [showAllColours, setShowAllColours] = useState(false);
-  const categoryTouchStartX = useRef<number | null>(null);
-  const categorySwipeTriggered = useRef(false);
+  const categoryCardsRef = useRef<HTMLDivElement | null>(null);
   const wearerSectionRef = useRef<HTMLElement | null>(null);
   const [revealedWearerCardIds, setRevealedWearerCardIds] = useState<Set<string>>(() => new Set());
   const frameShapeCarouselRef = useRef<HTMLDivElement | null>(null);
@@ -1049,55 +1047,33 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
       ? cmsCategorySection.categories.filter((category) => category.imageUrl && category.name).map((category) => ({ name: category.name, slug: category.slug, image: category.imageUrl as string, copy: category.description ?? 'Explore the collection' }))
       : (catalog?.categories ?? []).filter((category) => category.imageUrl).map((category) => ({ name: category.name, slug: category.slug, image: resolveCmsMediaUrl(category.imageUrl) ?? category.imageUrl as string, copy: category.description ?? 'Explore the collection' }));
   const categoryCarousel = [
-    { token: 'lens' },
-    { token: 'eyeglass' },
-    { token: 'sunglass' },
-  ].flatMap(({ token }) => {
+    { token: 'lens', title: 'Contact Lenses' },
+    { token: 'eyeglass', title: 'Eyeglasses' },
+    { token: 'sunglass', title: 'Sunglasses' },
+  ].flatMap(({ token, title }) => {
     const category = collectionCategories.find((item) => {
       const catalogCategory = catalog?.categories.find((entry) => entry.slug === item.slug);
       return normalizedCategory(`${item.name} ${catalogCategory?.name ?? ''} ${item.slug}`).includes(token);
     });
-    return category ? [category] : [];
+    return category ? [{ ...category, title }] : [];
   });
-  const activeCarouselIndex = categoryCarousel.length ? activeCategorySlide % categoryCarousel.length : 0;
+  const activeCarouselIndex = Math.min(activeCategorySlide, Math.max(0, categoryCarousel.length - 1));
   const materialsSectionHidden = cmsHidden(homepageSectionSlugs.materials, sections);
   const categoriesSectionHidden = cmsHidden(homepageSectionSlugs.categories, sections);
   const homepageFilterParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const selectedMaterial = homepageFilterParams.get('material');
   const selectedColour = homepageFilterParams.get('color');
   useEffect(() => {
-    if (reducedMotion || categoryCarouselPaused || categoryCarousel.length < 2) return undefined;
-    const timer = window.setInterval(() => {
-      setActiveCategorySlide((index) => (index + 1) % categoryCarousel.length);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [activeCategorySlide, categoryCarousel.length, categoryCarouselPaused, reducedMotion]);
-  useEffect(() => {
     if (categoryCarousel.length && activeCategorySlide >= categoryCarousel.length) setActiveCategorySlide(0);
   }, [activeCategorySlide, categoryCarousel.length]);
-  const moveCategorySlide = (offset: number) => {
-    if (categoryCarousel.length < 2) return;
-    setActiveCategorySlide((index) => (index + offset + categoryCarousel.length) % categoryCarousel.length);
-  };
-  const handleCategoryTouchStart = (event: TouchEvent<HTMLDivElement>) => {
-    categoryTouchStartX.current = event.changedTouches[0]?.clientX ?? null;
-    categorySwipeTriggered.current = false;
-    setCategoryCarouselPaused(true);
-  };
-  const handleCategoryTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
-    const endX = event.changedTouches[0]?.clientX;
-    const startX = categoryTouchStartX.current;
-    categoryTouchStartX.current = null;
-    setCategoryCarouselPaused(false);
-    if (startX === null || endX === undefined || Math.abs(endX - startX) < 45) return;
-    categorySwipeTriggered.current = true;
-    moveCategorySlide(endX < startX ? 1 : -1);
-  };
-  const handleCategoryClickCapture = (event: MouseEvent<HTMLDivElement>) => {
-    if (!categorySwipeTriggered.current) return;
-    event.preventDefault();
-    event.stopPropagation();
-    categorySwipeTriggered.current = false;
+  const scrollToCategorySlide = (index: number) => {
+    const viewport = categoryCardsRef.current;
+    const card = viewport?.children.item(index);
+    if (!viewport || !(card instanceof HTMLElement)) return;
+    viewport.scrollTo({
+      left: card.getBoundingClientRect().left - viewport.getBoundingClientRect().left + viewport.scrollLeft,
+      behavior: reducedMotion ? 'instant' : 'smooth',
+    });
   };
   const scrollFrameShapeCarousel = (direction: -1 | 1) => {
     frameShapeCarouselRef.current?.scrollBy({ left: direction * FRAME_SHAPE_SCROLL_DISTANCE, behavior: reducedMotion ? 'auto' : 'smooth' });
@@ -1297,63 +1273,55 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
             className="home-shopping-showcase"
           >
             <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
-              <div className="home-shopping-showcase__layout home-shopping-showcase__layout--single">
-                <section
-                  className="home-category-carousel"
-                  aria-label="Shop eyewear collections"
-                  aria-roledescription="carousel"
-                  onMouseEnter={() => setCategoryCarouselPaused(true)}
-                  onMouseLeave={() => setCategoryCarouselPaused(false)}
-                  onFocusCapture={() => setCategoryCarouselPaused(true)}
-                  onBlurCapture={(event) => {
-                    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setCategoryCarouselPaused(false);
+              <section className="home-category-cards" aria-label="Shop eyewear collections">
+                <div
+                  ref={categoryCardsRef}
+                  className="home-category-cards__track"
+                  aria-label="Eyewear categories"
+                  onScroll={(event) => {
+                    const viewport = event.currentTarget;
+                    const viewportLeft = viewport.getBoundingClientRect().left;
+                    let closestIndex = 0;
+                    let closestDistance = Number.POSITIVE_INFINITY;
+                    Array.from(viewport.children).forEach((card, index) => {
+                      if (!(card instanceof HTMLElement)) return;
+                      const distance = Math.abs(card.getBoundingClientRect().left - viewportLeft);
+                      if (distance < closestDistance) {
+                        closestDistance = distance;
+                        closestIndex = index;
+                      }
+                    });
+                    setActiveCategorySlide((current) => current === closestIndex ? current : closestIndex);
                   }}
                 >
-                  <div
-                    className="home-category-carousel__viewport"
-                    onTouchStart={handleCategoryTouchStart}
-                    onTouchEnd={handleCategoryTouchEnd}
-                    onClickCapture={handleCategoryClickCapture}
+                  {categoryCarousel.length ? categoryCarousel.map((category, index) => <Link
+                    key={category.slug}
+                    to={`/shop?category=${encodeURIComponent(category.slug)}`}
+                    className="home-category-card"
+                    aria-label={`Shop ${category.title}`}
                   >
-                    {categoryCarousel.length ? <motion.div
-                      id="home-category-carousel-slides"
-                      className="home-category-carousel__track"
-                      animate={{ x: `${-activeCarouselIndex * 100}%` }}
-                      transition={{ duration: reducedMotion ? 0 : 0.6, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                      {categoryCarousel.map((category, index) => <Link
-                        key={category.slug}
-                        to={`/shop?category=${encodeURIComponent(category.slug)}`}
-                        className="home-category-carousel__slide"
-                        aria-hidden={index !== activeCarouselIndex}
-                        aria-roledescription="slide"
-                        aria-label={`${index + 1} of ${categoryCarousel.length}: ${category.name}`}
-                        tabIndex={index === activeCarouselIndex ? 0 : -1}
-                      >
-                        <img src={category.image} alt={`${category.name} eyewear collection`} loading={index === activeCarouselIndex ? 'eager' : 'lazy'} />
-                        <span className="home-category-carousel__shade" aria-hidden="true" />
-                        <span className="home-category-carousel__copy">
-                          <span className="home-category-carousel__eyebrow">Dream Spex collections</span>
-                          <span className="home-category-carousel__title">{category.name}</span>
-                          <span className="home-category-carousel__description">{category.copy}</span>
-                          <span className="home-category-carousel__shop-link">Shop Now <ArrowRight aria-hidden="true" /></span>
-                        </span>
-                      </Link>)}
-                    </motion.div> : <p className="home-category-carousel__empty" role={catalogError || cmsError ? 'alert' : 'status'}>
-                      {catalogLoading ? 'Loading eyewear categories...' : catalogError || cmsError ? 'Homepage categories could not be loaded.' : 'No category images are available right now.'}
-                    </p>}
-                    {categoryCarousel.length > 1 ? <div className="home-category-carousel__pagination" role="group" aria-label="Choose eyewear category">
-                      {categoryCarousel.map((category, index) => <button
-                        key={category.slug}
-                        type="button"
-                        aria-label={`Show ${category.name}`}
-                        aria-current={index === activeCarouselIndex ? 'true' : undefined}
-                        onClick={() => setActiveCategorySlide(index)}
-                      />)}
-                    </div> : null}
-                  </div>
-                </section>
-              </div>
+                    <span className="home-category-card__image">
+                      <img src={category.image} alt={`${category.title} collection`} loading={index === 0 ? 'eager' : 'lazy'} />
+                    </span>
+                    <span className="home-category-card__content">
+                      <span className="home-category-card__title">{category.title}</span>
+                      <span className="home-category-card__description">{category.copy}</span>
+                      <span className="home-category-card__action">Shop Now <ArrowRight aria-hidden="true" /></span>
+                    </span>
+                  </Link>) : <p className="home-category-cards__empty" role={catalogError || cmsError ? 'alert' : 'status'}>
+                    {catalogLoading ? 'Loading eyewear categories...' : catalogError || cmsError ? 'Homepage categories could not be loaded.' : 'No category images are available right now.'}
+                  </p>}
+                </div>
+                {categoryCarousel.length > 1 ? <div className="home-category-cards__pagination" role="group" aria-label="Choose eyewear category">
+                  {categoryCarousel.map((category, index) => <button
+                    key={category.slug}
+                    type="button"
+                    aria-label={`Show ${category.title}`}
+                    aria-current={index === activeCarouselIndex ? 'true' : undefined}
+                    onClick={() => scrollToCategorySlide(index)}
+                  />)}
+                </div> : null}
+              </section>
             </div>
           </section>
 

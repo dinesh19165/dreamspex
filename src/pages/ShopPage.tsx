@@ -378,8 +378,8 @@ export default function ShopPage() {
           </div>
           <div className="mt-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.32em] text-[var(--brand-green-dark)]">Premium collection</p>
-              <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight text-[#182116] sm:text-5xl">{categoryTitle} Frames</h1>
+              {/* <p className="text-xs font-semibold uppercase tracking-[0.32em] text-[var(--brand-green-dark)]">Premium collection</p> */}
+              {/* <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight text-[#182116] sm:text-5xl">{categoryTitle} Frames</h1> */}
             </div>
             <div className="flex flex-wrap items-center gap-4 md:justify-end">
               <p className="text-sm text-[#5f6c5b]">{catalogLoading && catalogCategoryKey !== selectedCategory ? 'Loading styles...' : `${displayedCatalogTotal} styles ready to explore`}</p>
@@ -418,11 +418,11 @@ export default function ShopPage() {
               </div>
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
+          {/* <div className="mt-4 flex flex-wrap gap-2">
             {suggestions.map((suggestion) => (
               <button key={suggestion} onClick={() => { setQuery(suggestion); setPage(1); }} className="rounded-full border border-[#dfe7d7] bg-[#f7f5f0] px-3 py-2 text-sm text-[#4d5c4c] transition hover:border-[#7CBF00]/40 hover:text-[#17300d]">{suggestion}</button>
             ))}
-          </div>
+          </div> */}
           <div className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#17300d]"><FileText className="h-4 w-4 text-[var(--brand-green-dark)]" /> Prescription available on selected eyewear</div>
         </motion.div>
 

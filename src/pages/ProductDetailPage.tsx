@@ -331,7 +331,7 @@ export default function ProductDetailPage() {
   const actionButtonBase = 'h-auto min-h-12 rounded-full px-3 py-3 text-sm font-semibold leading-tight transition-all duration-200 sm:px-4';
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
+    <div className="dream-storefront-shell min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
       <SEO
         title={`${product.brand} ${product.name}${actualProductCategory ? ` | ${actualProductCategory}` : ''} | DreamSpex`}
         description={productSeoDescription}
@@ -340,7 +340,7 @@ export default function ProductDetailPage() {
         structuredData={productSchema}
       />
       <Navbar />
-      <main className="mx-auto max-w-7xl px-4 pt-5 pb-32 sm:px-6 sm:pt-7 sm:pb-36 lg:px-8 lg:py-8">
+      <main className="dream-product-page mx-auto max-w-7xl px-4 pt-5 pb-32 sm:px-6 sm:pt-7 sm:pb-36 lg:px-8 lg:py-8">
         <Link to="/shop" className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] transition hover:text-[var(--brand-green-dark)]">
           <ChevronLeft className="h-4 w-4" /> Back to eyewear
         </Link>

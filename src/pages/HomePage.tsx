@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Volume2, VolumeX } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
+import ProductCard from '../components/ui/ProductCard';
 import SEO from '../components/SEO';
 import type { Product } from '../types';
 import { HERO_IMAGE_URL, HERO_MOBILE_IMAGE_URL } from '../config/siteMedia';
@@ -1237,14 +1238,129 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
     event.stopPropagation();
     promotionSwipeTriggered.current = false;
   };
+  const activeCatalogProducts = (catalog?.products ?? [])
+    .filter((product) => product.status.toUpperCase() === 'ACTIVE')
+    .map(toProduct);
+  const selectedCatalogProducts = collectionProducts.flatMap((item) => {
+    const product = (catalog?.products ?? []).find((entry) => entry.id === String(item.id));
+    return product ? [toProduct(product)] : [];
+  });
+  const editorialProducts = (selectedCatalogProducts.length ? selectedCatalogProducts : activeCatalogProducts).slice(0, 8);
+  const editorialCollections = [
+    { title: 'The Everyday Edit', token: 'eyeglass', gender: 'Unisex', image: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=900&q=85' },
+    { title: 'Modern Classics', token: 'collection', gender: 'Men', image: 'https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=900&q=85' },
+    { title: 'Sun Essentials', token: 'sunglass', gender: 'Unisex', image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=85' },
+    { title: 'Kids Collection', token: 'kids', gender: 'Children', image: '/assets/wearer-children.jpg' },
+  ].map((item) => {
+    const category = collectionCategories.find((entry) => normalizedCategory(`${entry.name} ${entry.slug}`).includes(item.token));
+    return {
+      ...item,
+      image: category?.image ?? item.image,
+      href: category ? `/shop?category=${encodeURIComponent(category.slug)}` : `/shop?gender=${encodeURIComponent(item.gender)}`,
+    };
+  });
+  const editorialCategories = [
+    { title: 'Eyeglasses', token: 'eyeglass', fallback: 'https://images.unsplash.com/photo-1577803645773-f96470509666?auto=format&fit=crop&w=900&q=85' },
+    { title: 'Sunglasses', token: 'sunglass', fallback: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=900&q=85' },
+    { title: 'Contact Lenses', token: 'lens', fallback: 'https://images.unsplash.com/photo-1616422285623-13ff0162193c?auto=format&fit=crop&w=900&q=85' },
+    { title: 'Eye Care', token: 'care', fallback: '/assets/images/why-dreamspex/find-store.png' },
+    { title: 'Accessories', token: 'accessor', fallback: '/assets/images/why-dreamspex/browse-products.png' },
+  ].map((item) => {
+    const category = (catalog?.categories ?? []).find((entry) => normalizedCategory(`${entry.name} ${entry.slug}`).includes(item.token));
+    return {
+      ...item,
+      image: category?.imageUrl ? resolveCmsMediaUrl(category.imageUrl) ?? category.imageUrl : item.fallback,
+      href: category ? `/shop?category=${encodeURIComponent(category.slug)}` : item.title === 'Eye Care' ? '/services' : '/shop',
+    };
+  });
+  const showLegacyHomepage = import.meta.env.DEV && new URLSearchParams(location.search).get('legacyHome') === 'true';
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
+    <div className="dream-storefront-shell min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
       <SEO
         title="DreamSpex | Premium Eyeglasses, Sunglasses & Contact Lenses"
         description="Explore stylish eyeglasses, sunglasses and contact lenses at DreamSpex. Discover premium eyewear for every style and occasion."
       />
       <Navbar homepageOverlay />
+      <main className="dream-editorial">
+        <section className="dream-hero" aria-label="Featured eyewear">
+          <img src={heroPoster} alt="Editorial eyewear collection" fetchPriority="high" className="dream-hero__image" />
+          <div className="dream-hero__shade" aria-hidden="true" />
+          <div className="dream-hero__content">
+            <p className="dream-eyebrow">A considered way to see</p>
+            <h1>Find Your Perfect Perspective.</h1>
+            <p className="dream-hero__summary">Eyewear designed around you.</p>
+            <div className="dream-hero__actions">
+              <Link to={heroCategory ? `/shop?category=${encodeURIComponent(heroCategory.slug)}` : '/shop'}>Explore Eyeglasses <ArrowRight aria-hidden="true" /></Link>
+              <Link to="/shop?category=sunglasses">Shop Sunglasses</Link>
+            </div>
+          </div>
+          <span className="dream-hero__index" aria-hidden="true">01 / DREAM SPEX</span>
+        </section>
+
+        <section className="dream-section dream-collections" aria-labelledby="dream-collections-title">
+          <div className="dream-section__heading">
+            <div><p className="dream-eyebrow">Find your frame</p><h2 id="dream-collections-title">The collection, considered.</h2></div>
+            <Link to="/categories">View all collections <ArrowRight aria-hidden="true" /></Link>
+          </div>
+          <div className="dream-collection-track">
+            {editorialCollections.map((item, index) => <Link key={item.title} to={item.href} className={`dream-collection-card dream-collection-card--${index + 1}`}>
+              <img src={item.image} alt="" loading="lazy" />
+              <span className="dream-collection-card__shade" aria-hidden="true" />
+              <span className="dream-collection-card__copy"><span>Collection 0{index + 1}</span><strong>{item.title}</strong><span>Discover the edit <ArrowRight aria-hidden="true" /></span></span>
+            </Link>)}
+          </div>
+        </section>
+
+        <section className="dream-section dream-trending" aria-labelledby="dream-trending-title">
+          <div className="dream-section__heading">
+            <div><p className="dream-eyebrow">The latest point of view</p><h2 id="dream-trending-title">Curated For You</h2></div>
+            <Link to={collectionPath}>Shop all frames <ArrowRight aria-hidden="true" /></Link>
+          </div>
+          {catalogError ? <p className="dream-state" role="alert">{catalogError}</p> : null}
+          {catalogLoading ? <div className="dream-product-skeletons" role="status" aria-label="Loading curated eyewear">{Array.from({ length: 4 }, (_, index) => <div key={index} className="dream-product-skeleton" />)}</div>
+            : editorialProducts.length ? <div className="dream-product-grid">
+              {editorialProducts.map((product) => <ProductCard key={product.backendId ?? product.id} product={product} />)}
+            </div> : <p className="dream-state" role="status">No styles are available right now. Please explore again soon.</p>}
+        </section>
+
+        <section className="dream-section dream-category-section" aria-labelledby="dream-category-title">
+          <div className="dream-section__heading">
+            <div><p className="dream-eyebrow">A world of possibility</p><h2 id="dream-category-title">Shop by category</h2></div>
+            <Link to="/shop">Explore the catalogue <ArrowRight aria-hidden="true" /></Link>
+          </div>
+          <div className="dream-category-grid">
+            {editorialCategories.map((item, index) => <Link key={item.title} to={item.href} className={`dream-category-card dream-category-card--${index + 1}`}>
+              <img src={item.image} alt="" loading="lazy" />
+              <span>{item.title}<ArrowRight aria-hidden="true" /></span>
+            </Link>)}
+          </div>
+        </section>
+
+        <section className="dream-story" aria-labelledby="dream-story-title">
+          <img src="https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=2000&q=90" alt="A quiet moment in thoughtfully designed eyewear" loading="lazy" />
+          <div className="dream-story__shade" aria-hidden="true" />
+          <div className="dream-story__content"><p className="dream-eyebrow">Our point of view</p><h2 id="dream-story-title">More Than Eyewear.<br />A Reflection of You.</h2><Link to="/about">Discover Our Story <ArrowRight aria-hidden="true" /></Link></div>
+        </section>
+
+        {activeHomepageOfferBanner ? <section className="dream-offer" aria-label="Seasonal offer">
+          <img src={activeHomepageOfferBanner.imageUrl ?? ''} alt="" loading="lazy" />
+          <div className="dream-offer__copy">
+            <p className="dream-eyebrow">A little something extra</p>
+            <h2>{activeHomepageOfferBanner.title}</h2>
+            {activeHomepageOfferBanner.subtitle ? <p>{activeHomepageOfferBanner.subtitle}</p> : null}
+            <Link to={activeHomepageOfferBanner.linkUrl || '/offers'}>Discover the offer <ArrowRight aria-hidden="true" /></Link>
+          </div>
+        </section> : <section className="dream-offer dream-offer--lenses" aria-label="Contact lens collection">
+          <div className="dream-offer__copy"><p className="dream-eyebrow">Clarity, made effortless</p><h2>Everyday comfort.<br />A lighter touch.</h2><Link to="/shop?category=contact-lenses">Explore contact lenses <ArrowRight aria-hidden="true" /></Link></div>
+          <img src="https://images.unsplash.com/photo-1616422285623-13ff0162193c?auto=format&fit=crop&w=1200&q=85" alt="Contact lens care" loading="lazy" />
+        </section>}
+
+        <section className="dream-benefits" aria-label="The Dream Spex difference">
+          {[{ Icon: Glasses, label: 'Authentic Products' }, { Icon: ShieldCheck, label: 'Secure Payments' }, { Icon: Gift, label: 'Easy Returns' }, { Icon: MapPin, label: 'Reliable Delivery' }].map(({ Icon, label }) => <div key={label}><Icon aria-hidden="true" /><span>{label}</span></div>)}
+        </section>
+      </main>
+      {showLegacyHomepage && <>
       <main>
         {activeBanners.length > 0 && !cmsHeroError ? <CmsHero
           banners={activeBanners}
@@ -1274,7 +1390,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
             <h1>See your world differently.</h1>
             <p>Find frames that fit your style, your day, your vision.</p>
             <div className="premium-hero__actions">
-              <Link to={heroCategory ? `/shop?category=${encodeURIComponent(heroCategory.slug)}` : '/shop'} className="premium-hero__primary">
+              <Link to={heroCategory?.slug ? `/shop?category=${encodeURIComponent(heroCategory.slug)}` : '/shop'} className="premium-hero__primary">
                 Shop eyeglasses
                 <ArrowRight className="h-4 w-4" />
               </Link>
@@ -1552,7 +1668,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {newArrivalCount > 0 ? <Link to="/shop?badge=New" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 transition hover:-translate-y-1"><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#689f24]">New arrivals</p><p className="mt-3 font-serif text-2xl">Fresh from the collection</p><p className="mt-2 text-sm text-[var(--text-secondary)]">{newArrivalCount} new-tagged {newArrivalCount === 1 ? 'style' : 'styles'}</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#689f24]">Explore arrivals <ArrowRight className="h-4 w-4" /></span></Link> : null}
               {bestsellerCount > 0 ? <Link to="/shop?badge=Bestseller" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 transition hover:-translate-y-1"><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#689f24]">Catalogue highlights</p><p className="mt-3 font-serif text-2xl">Selected by Dream Spex</p><p className="mt-2 text-sm text-[var(--text-secondary)]">{bestsellerCount} bestseller {bestsellerCount === 1 ? 'style' : 'styles'}</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#689f24]">Explore selected frames <ArrowRight className="h-4 w-4" /></span></Link> : null}
-              {featuredCollection ? <Link to={`/shop?category=${encodeURIComponent(featuredCollection.slug)}`} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 transition hover:-translate-y-1"><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#689f24]">Featured collection</p><p className="mt-3 font-serif text-2xl">{featuredCollection.name}</p><p className="mt-2 text-sm text-[var(--text-secondary)]">{featuredCollection.description ?? 'Explore this catalogue collection.'}</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#689f24]">Explore collection <ArrowRight className="h-4 w-4" /></span></Link> : null}
+              {featuredCollection && <Link to={`/shop?category=${encodeURIComponent(featuredCollection.slug)}`} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 transition hover:-translate-y-1"><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#689f24]">Featured collection</p><p className="mt-3 font-serif text-2xl">{featuredCollection.name}</p><p className="mt-2 text-sm text-[var(--text-secondary)]">{featuredCollection.description ?? 'Explore this catalogue collection.'}</p><span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#689f24]">Explore collection <ArrowRight className="h-4 w-4" /></span></Link>}
             </div>
           </section> : null}
 
@@ -1730,7 +1846,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                             : null}
                           <span className="mt-3 block space-y-1 text-sm font-medium text-white drop-shadow sm:text-base">
                             {activeHomepageOfferBanner.endsAt
-                              ? <span className="block">Valid until {new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-IN')}</span>
+                              ? <span className="block">Valid until {new Date(activeHomepageOfferBanner.endsAt ?? '').toLocaleDateString('en-IN')}</span>
                               : <span className="block">Limited-time offer</span>}
                             {activeHomepageOfferBanner.couponCode
                               ? <span className="block break-words">Code: <strong>{activeHomepageOfferBanner.couponCode}</strong></span>
@@ -1827,6 +1943,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
 
         </div>
       </main>
+      </>}
       <Footer />
     </div>
   );

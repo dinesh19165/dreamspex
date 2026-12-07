@@ -26,6 +26,13 @@ const utilityNavItems = [
   { label: 'Services', path: '/services' },
 ];
 
+function isExcludedHeaderCategory(slug: string, label: string) {
+  const category = `${slug} ${label}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return category.includes('contactlens')
+    || category.includes('eyeglass')
+    || category.includes('sunglass');
+}
+
 function mobileCategoryPresentation(slug: string, label: string) {
   const category = `${slug} ${label}`.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (category.includes('contactlens')) {
@@ -217,11 +224,13 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
     navigate(`/shop?search=${encodeURIComponent(query)}`);
   };
 
-  const categoryNavItems = catalogCategories.map((category) => ({
-    label: category.name,
-    slug: category.slug,
-    path: `/shop?category=${encodeURIComponent(category.slug)}`,
-  }));
+  const categoryNavItems = catalogCategories
+    .filter((category) => !isExcludedHeaderCategory(category.slug, category.name))
+    .map((category) => ({
+      label: category.name,
+      slug: category.slug,
+      path: `/shop?category=${encodeURIComponent(category.slug)}`,
+    }));
   const prescriptionCategory = catalogCategories.find((category) => category.slug === 'eyeglasses')
     ?? catalogCategories.find((category) => /eye.?glass|frame/i.test(category.name));
   const navItems = [...categoryNavItems, ...utilityNavItems];
@@ -626,7 +635,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
               selectedLocationId={selectedLocationId} selectLocation={selectLocation} error={locationError} />
           </div>
 
-          {homeActive ? (
+          {homeActive && categoryNavItems.length ? (
             <nav aria-label="Store information" className="border-t border-b border-[var(--border-subtle)]" onMouseEnter={cancelMegaMenuClose} onMouseLeave={scheduleMegaMenuClose}>
               <div className="mx-auto flex max-w-7xl items-center justify-center gap-4 overflow-x-auto px-2 py-2 text-sm font-medium text-[var(--text-secondary)] sm:gap-6 lg:gap-8">
                 {categoryNavItems.map((item) => {

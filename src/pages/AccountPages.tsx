@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle, Gift, Heart, Package, RefreshCw, RotateCcw, Settings, UserRound, WalletCards } from 'lucide-react';
+import { ArrowRight, Bell, CheckCircle, Gift, Heart, LockKeyhole, Mail, MapPin, MessageCircle, Package, Pencil, RefreshCw, RotateCcw, ShieldCheck, UserRound, WalletCards } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
@@ -237,10 +237,19 @@ export function AccountPage() {
   const [addressError, setAddressError] = useState('');
   const [addressNotice, setAddressNotice] = useState('');
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+  const [addressFormOpen, setAddressFormOpen] = useState(false);
   const [addressForm, setAddressForm] = useState<CustomerAddressRequest>(emptyAddress());
   const [phoneInput, setPhoneInput] = useState('');
   const [profilePhoneCountryCode, setProfilePhoneCountryCode] = useState('IN');
   const [profilePhoneInput, setProfilePhoneInput] = useState('');
+  const [serviceNotifications, setServiceNotifications] = useState({
+    orderUpdates: true,
+    paymentNotifications: true,
+    prescriptionStatus: true,
+    securityAlerts: true,
+    serviceMessages: true,
+  });
+  const [notificationError, setNotificationError] = useState('');
 
   const loadProfile = useCallback(async () => {
     if (!user?.accessToken) {
@@ -287,6 +296,54 @@ export function AccountPage() {
   useEffect(() => {
     void loadProfile();
   }, [loadProfile]);
+
+  useEffect(() => {
+    if (!profile) return;
+    setServiceNotifications({
+      orderUpdates: true,
+      paymentNotifications: true,
+      prescriptionStatus: true,
+      securityAlerts: true,
+      serviceMessages: true,
+    });
+    try {
+      const saved = window.localStorage.getItem(`dream-spex-service-notifications:${profile.id}`);
+      if (!saved) {
+        setServiceNotifications({
+          orderUpdates: true,
+          paymentNotifications: true,
+          prescriptionStatus: true,
+          securityAlerts: true,
+          serviceMessages: true,
+        });
+        setNotificationError('');
+        return;
+      }
+      const parsed = JSON.parse(saved) as Partial<typeof serviceNotifications>;
+      setServiceNotifications({
+        orderUpdates: typeof parsed.orderUpdates === 'boolean' ? parsed.orderUpdates : true,
+        paymentNotifications: typeof parsed.paymentNotifications === 'boolean' ? parsed.paymentNotifications : true,
+        prescriptionStatus: typeof parsed.prescriptionStatus === 'boolean' ? parsed.prescriptionStatus : true,
+        securityAlerts: typeof parsed.securityAlerts === 'boolean' ? parsed.securityAlerts : true,
+        serviceMessages: typeof parsed.serviceMessages === 'boolean' ? parsed.serviceMessages : true,
+      });
+      setNotificationError('');
+    } catch (reason) {
+      setNotificationError(reason instanceof Error ? reason.message : "Unable to load this device's notification preferences.");
+    }
+  }, [profile]);
+
+  const updateServiceNotification = (key: keyof typeof serviceNotifications, checked: boolean) => {
+    if (!profile) return;
+    const next = { ...serviceNotifications, [key]: checked };
+    try {
+      window.localStorage.setItem(`dream-spex-service-notifications:${profile.id}`, JSON.stringify(next));
+      setServiceNotifications(next);
+      setNotificationError('');
+    } catch (reason) {
+      setNotificationError(reason instanceof Error ? reason.message : "Unable to save this device's notification preferences.");
+    }
+  };
 
   const loadAddresses = useCallback(async () => {
     if (!user?.accessToken) {
@@ -462,6 +519,48 @@ export function AccountPage() {
     setPhoneInput(savedPhone.phone);
     setAddressError('');
     setAddressNotice('');
+    setAddressFormOpen(true);
+  };
+
+  const setDefaultAddress = async (address: CustomerAddress) => {
+    if (!user?.accessToken) {
+      setAddressError('Your session has expired. Please sign in again.');
+      return;
+    }
+    setAddressSaving(true);
+    setAddressError('');
+    setAddressNotice('');
+    const payload: CustomerAddressRequest = {
+      label: address.label ?? '',
+      recipientName: address.recipientName,
+      phone: address.phone,
+      line1: address.line1,
+      line2: address.line2 ?? '',
+      city: address.city,
+      state: address.state,
+      postalCode: address.postalCode,
+      countryCode: address.countryCode,
+      defaultAddress: true,
+      latitude: address.latitude,
+      longitude: address.longitude,
+    };
+    try {
+      let accessToken = user.accessToken;
+      try {
+        await addressService.update(accessToken, address.id, payload);
+      } catch (reason) {
+        if (!(reason instanceof AddressApiError) || reason.status !== 401 || !(await refreshSession())) throw reason;
+        const stored = JSON.parse(window.localStorage.getItem('dream-spex-auth-session') ?? '{}') as { accessToken?: string };
+        accessToken = stored.accessToken ?? accessToken;
+        await addressService.update(accessToken, address.id, payload);
+      }
+      setAddressNotice('Default address updated.');
+      await loadAddresses();
+    } catch (reason) {
+      setAddressError(reason instanceof Error ? reason.message : 'Unable to set the default address.');
+    } finally {
+      setAddressSaving(false);
+    }
   };
 
   const saveAddress = async (event: React.FormEvent) => {
@@ -516,6 +615,7 @@ export function AccountPage() {
       setAddressForm(emptyAddress());
       setPhoneInput('');
       setEditingAddressId(null);
+      setAddressFormOpen(false);
       setAddressNotice(editingAddressId ? 'Address updated successfully.' : 'Address added successfully.');
       await loadAddresses();
     } catch (reason) {
@@ -547,6 +647,7 @@ export function AccountPage() {
         setEditingAddressId(null);
         setAddressForm(emptyAddress());
         setPhoneInput('');
+        setAddressFormOpen(false);
       }
       setAddressNotice('Address deleted successfully.');
       await loadAddresses();
@@ -558,85 +659,148 @@ export function AccountPage() {
   return (
     <AccountShell>
       <SectionTitle eyebrow="Account settings" title="Your account details" description="Keep your contact information and preferences up to date." />
-      <form onSubmit={submit} className="mx-auto mt-6 w-full max-w-6xl rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 backdrop-blur-xl sm:p-6 lg:p-8">
+      <form onSubmit={submit} className="mx-auto mt-6 w-full max-w-7xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm sm:p-6 lg:p-7">
         {loading ? <p className="text-sm text-[var(--text-secondary)]">Loading your profile...</p> : (
           <>
-            <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
-              <ProfileInput label="Display name" value={form.displayName ?? ''} onChange={(value) => updateField('displayName', value)} />
-              <ProfileInput label="First name" value={form.firstName ?? ''} onChange={(value) => updateField('firstName', value)} />
-              <ProfileInput label="Last name" value={form.lastName ?? ''} onChange={(value) => updateField('lastName', value)} />
-              <ProfileInput label="Date of birth" type="date" value={form.dateOfBirth ?? ''} onChange={(value) => updateField('dateOfBirth', value)} />
-              <ProfileInput label="Gender" value={form.gender ?? ''} onChange={(value) => updateField('gender', value)} />
-              <ProfileInput label="Email" value={profile?.email ?? ''} onChange={() => undefined} disabled />
-              <div className="min-w-0">
-                <PhoneCountryInput
-                  selectedCountryCode={profilePhoneCountryCode}
-                  phone={profilePhoneInput}
-                  onPhoneChange={(value) => { setProfilePhoneInput(value); setSaved(false); }}
-                  onCountryChange={(value) => { setProfilePhoneCountryCode(value); setSaved(false); }}
-                />
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">India (+91) is selected by default.</p>
-              </div>
-              <div className="min-w-0 space-y-3">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">Marketing preferences</p>
-                <label className="flex items-start gap-3 text-sm leading-6 text-[var(--text-secondary)]">
-                  <input type="checkbox" checked={Boolean(form.marketingOptIn)} onChange={(event) => updateField('marketingOptIn', event.target.checked)} className="mt-1 shrink-0" />
-                  <span>Receive marketing updates</span>
-                </label>
-                <label className="flex items-start gap-3 text-sm leading-6 text-[var(--text-secondary)]">
-                  <input className="mt-1 shrink-0" type="checkbox" checked={Boolean(profile?.promotionalSmsOptIn)} disabled={consentSaving || !profile} onChange={(event) => void updatePromotionalSmsConsent(event.target.checked)} />
-                  <span>Receive promotional offers and campaign messages from Dream Spex by SMS. This is separate from other marketing preferences; you can withdraw consent here at any time.</span>
-                </label>
-                <label className="flex items-start gap-3 text-sm leading-6 text-[var(--text-secondary)]">
-                  <input className="mt-1 shrink-0" type="checkbox" checked={Boolean(profile?.whatsappMarketingOptIn)} disabled={consentSaving || !profile} onChange={(event) => void updateWhatsappConsent(event.target.checked)} />
-                  <span>Receive promotional offers, discounts, and campaign messages from Dream Spex on WhatsApp. Turning this on requires confirmation; you can withdraw consent at any time.</span>
-                </label>
-                {consentSaving ? <p className="text-sm text-[var(--text-secondary)]">Updating marketing consent...</p> : null}
-                {consentError ? <p className="text-sm text-red-600" role="alert">{consentError}</p> : null}
-                {consentNotice ? <p className="text-sm text-cyan-300" role="status">{consentNotice}</p> : null}
-              </div>
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,.85fr)]">
+              <section className="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 sm:p-5" aria-labelledby="personal-info-heading">
+                <div className="mb-4 flex items-center gap-2.5">
+                  <UserRound className="h-5 w-5 text-[var(--brand-green-dark)]" />
+                  <h2 id="personal-info-heading" className="font-semibold text-[var(--text-primary)]">Personal information</h2>
+                </div>
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <ProfileInput label="Display name" value={form.displayName ?? ''} onChange={(value) => updateField('displayName', value)} />
+                  <ProfileInput label="First name" value={form.firstName ?? ''} onChange={(value) => updateField('firstName', value)} />
+                  <ProfileInput label="Last name" value={form.lastName ?? ''} onChange={(value) => updateField('lastName', value)} />
+                  <ProfileInput label="Date of birth" type="date" value={form.dateOfBirth ?? ''} onChange={(value) => updateField('dateOfBirth', value)} />
+                  <ProfileInput label="Gender" value={form.gender ?? ''} onChange={(value) => updateField('gender', value)} />
+                  <ProfileInput label="Email" value={profile?.email ?? ''} onChange={() => undefined} disabled />
+                  <div className="min-w-0 sm:col-span-2">
+                    <PhoneCountryInput
+                      selectedCountryCode={profilePhoneCountryCode}
+                      phone={profilePhoneInput}
+                      onPhoneChange={(value) => { setProfilePhoneInput(value); setSaved(false); }}
+                      onCountryChange={(value) => { setProfilePhoneCountryCode(value); setSaved(false); }}
+                    />
+                    <p className="mt-1 text-xs text-[var(--text-secondary)]">India (+91) is selected by default.</p>
+                  </div>
+                </div>
+              </section>
+              <section className="min-w-0 rounded-2xl border border-[color-mix(in_srgb,var(--brand-green)_28%,var(--border-subtle))] bg-[color-mix(in_srgb,var(--brand-green)_7%,var(--bg-card))] p-4 sm:p-5" aria-labelledby="marketing-heading">
+                <div className="mb-4 flex items-center gap-2.5">
+                  <Mail className="h-5 w-5 text-[var(--brand-green-dark)]" />
+                  <div>
+                    <h2 id="marketing-heading" className="font-semibold text-[var(--text-primary)]">Marketing preferences</h2>
+                    <p className="text-xs text-[var(--text-secondary)]">Optional promotions. Each channel is managed separately.</p>
+                  </div>
+                </div>
+                <div className="space-y-2.5">
+                  <PreferenceToggle
+                    title="Email offers"
+                    description="Promotional offers and updates by email."
+                    checked={Boolean(form.marketingOptIn)}
+                    disabled={saving || !profile}
+                    onChange={(checked) => updateField('marketingOptIn', checked)}
+                  />
+                  <PreferenceToggle
+                    title="SMS campaigns"
+                    description="Promotional offers and campaign messages by SMS."
+                    checked={Boolean(profile?.promotionalSmsOptIn)}
+                    disabled={consentSaving || !profile}
+                    onChange={(checked) => void updatePromotionalSmsConsent(checked)}
+                  />
+                  <PreferenceToggle
+                    title="WhatsApp offers"
+                    description="Promotional offers and campaigns on WhatsApp."
+                    checked={Boolean(profile?.whatsappMarketingOptIn)}
+                    disabled={consentSaving || !profile}
+                    onChange={(checked) => void updateWhatsappConsent(checked)}
+                  />
+                </div>
+                {consentSaving ? <p className="mt-3 text-xs text-[var(--text-secondary)]" role="status">Updating marketing consent...</p> : null}
+                {consentError ? <p className="mt-3 text-sm text-red-600" role="alert">{consentError}</p> : null}
+                {consentNotice ? <p className="mt-3 text-sm text-[var(--brand-green-dark)]" role="status">{consentNotice}</p> : null}
+              </section>
             </div>
-            <div className="mt-5 flex items-center gap-3">
-              <Settings className="h-5 w-5 text-cyan-300" />
-              <h2 className="font-semibold text-[var(--text-primary)]">Security</h2>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+              <p className="text-xs text-[var(--text-secondary)]">Promotional messages are optional. Your saved choices are never changed automatically.</p>
+              <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</Button>
             </div>
-            <Link to="/forgot-password" className="mt-3 inline-flex text-sm font-semibold text-cyan-300">Change password</Link>
-            <Button type="submit" fullWidth className="mt-6" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</Button>
             {error ? <p className="mt-3 text-sm text-red-600" role="alert">{error}</p> : null}
-            {saved ? <p className="mt-3 flex items-center justify-center gap-2 text-sm text-cyan-300"><CheckCircle className="h-4 w-4" /> Changes saved</p> : null}
+            {saved ? <p className="mt-3 flex items-center gap-2 text-sm text-[var(--brand-green-dark)]" role="status"><CheckCircle className="h-4 w-4" /> Changes saved</p> : null}
           </>
         )}
       </form>
-      <section className="mx-auto mt-6 w-full max-w-6xl rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 backdrop-blur-xl sm:p-6 lg:p-8">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm uppercase tracking-[0.3em] text-cyan-300">Saved addresses</p>
-            <h2 className="mt-2 text-2xl font-semibold text-[var(--text-primary)]">Delivery addresses</h2>
+      <section className="mx-auto mt-5 w-full max-w-7xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm sm:p-6" aria-labelledby="security-heading">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--brand-green)_12%,var(--bg-card))]"><LockKeyhole className="h-5 w-5 text-[var(--brand-green-dark)]" /></span>
+            <div><h2 id="security-heading" className="font-semibold text-[var(--text-primary)]">Security</h2><p className="text-sm text-[var(--text-secondary)]">Keep your account access secure.</p></div>
           </div>
-          <Button type="button" variant="ghost" onClick={() => { setEditingAddressId(null); setAddressForm(emptyAddress()); setPhoneInput(''); setAddressError(''); setAddressNotice(''); }}>Add address</Button>
+          <Link to="/forgot-password" className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border-subtle)] px-5 text-sm font-semibold text-[var(--brand-green-dark)] transition hover:border-[var(--brand-green)] hover:bg-[color-mix(in_srgb,var(--brand-green)_8%,var(--bg-card))]">Change password</Link>
+        </div>
+      </section>
+      <section className="mx-auto mt-5 w-full max-w-7xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm sm:p-6" aria-labelledby="notification-heading">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--brand-green)_12%,var(--bg-card))]"><Bell className="h-5 w-5 text-[var(--brand-green-dark)]" /></span>
+          <div><h2 id="notification-heading" className="font-semibold text-[var(--text-primary)]">Notification preferences</h2><p className="text-sm text-[var(--text-secondary)]">Essential account alerts are separate from optional promotions.</p></div>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4">
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]"><ShieldCheck className="h-4 w-4 text-[var(--brand-green-dark)]" />Essential notifications</h3>
+            <div className="flex items-start justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3.5">
+              <span><span className="block text-sm font-medium text-[var(--text-primary)]">Account and security notices</span><span className="mt-1 block text-xs leading-5 text-[var(--text-secondary)]">Important account, security, and policy updates are always enabled.</span></span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--brand-green)_14%,var(--bg-card))] px-2.5 py-1 text-xs font-semibold text-[var(--brand-green-dark)]"><CheckCircle className="h-3.5 w-3.5" />Always on</span>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]"><MessageCircle className="h-4 w-4 text-[var(--brand-green-dark)]" />Service notifications</h3>
+              <span className="text-[11px] text-[var(--text-secondary)]">This device only</span>
+            </div>
+            <div className="space-y-2">
+              <PreferenceToggle title="Order updates" description="Order confirmation and delivery progress." checked={serviceNotifications.orderUpdates} disabled={!profile} onChange={(checked) => updateServiceNotification('orderUpdates', checked)} />
+              <PreferenceToggle title="Payment notifications" description="Payment success, failure, and refund status." checked={serviceNotifications.paymentNotifications} disabled={!profile} onChange={(checked) => updateServiceNotification('paymentNotifications', checked)} />
+              <PreferenceToggle title="Prescription and order status" description="Prescription review and order preparation updates." checked={serviceNotifications.prescriptionStatus} disabled={!profile} onChange={(checked) => updateServiceNotification('prescriptionStatus', checked)} />
+              <PreferenceToggle title="Security and login alerts" description="Sign-in and account security activity." checked={serviceNotifications.securityAlerts} disabled={!profile} onChange={(checked) => updateServiceNotification('securityAlerts', checked)} />
+              <PreferenceToggle title="Service-related messages" description="Other updates needed to provide your service." checked={serviceNotifications.serviceMessages} disabled={!profile} onChange={(checked) => updateServiceNotification('serviceMessages', checked)} />
+            </div>
+            <p className="mt-3 text-xs leading-5 text-[var(--text-secondary)]">These controls are saved in this browser only and do not change notification delivery.</p>
+            {notificationError ? <p className="mt-2 text-sm text-red-600" role="alert">{notificationError}</p> : null}
+          </div>
+        </div>
+      </section>
+      <section className="mx-auto mt-5 w-full max-w-7xl rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm sm:p-6" aria-labelledby="addresses-heading">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--brand-green-dark)]"><MapPin className="h-4 w-4" />Saved addresses</p>
+            <h2 id="addresses-heading" className="mt-1 text-xl font-semibold text-[var(--text-primary)]">Delivery addresses</h2>
+          </div>
+          <Button type="button" variant="ghost" onClick={() => { setEditingAddressId(null); setAddressForm(emptyAddress()); setPhoneInput(''); setAddressError(''); setAddressNotice(''); setAddressFormOpen(true); }}>Add address</Button>
         </div>
         {addressesLoading ? <p className="mt-5 text-sm text-[var(--text-secondary)]">Loading addresses...</p> : addresses.length === 0 ? <p className="mt-5 text-sm text-[var(--text-secondary)]">No saved addresses yet.</p> : (
-          <div className="mt-5 grid gap-4">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {addresses.map((address) => (
-              <article key={address.id} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-5">
+              <article key={address.id} className="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4">
                 <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="font-semibold text-[var(--text-primary)]">{address.label || 'Address'} {address.defaultAddress ? <span className="ml-2 text-xs uppercase tracking-[0.2em] text-cyan-300">Default</span> : null}</p>
-                    <p className="mt-2 text-sm text-[var(--text-secondary)]">{address.recipientName} · {address.phone}</p>
-                    <p className="mt-1 text-sm text-[var(--text-secondary)]">{address.line1}{address.line2 ? `, ${address.line2}` : ''}, {address.city}, {address.state} {address.postalCode}, {address.countryCode}</p>
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold text-[var(--text-primary)]">{address.label || 'Address'} {address.defaultAddress ? <span className="ml-1 inline-flex rounded-full bg-[color-mix(in_srgb,var(--brand-green)_14%,var(--bg-card))] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--brand-green-dark)]">Default</span> : null}</p>
+                    <p className="mt-1.5 text-sm text-[var(--text-secondary)]">{address.recipientName} · {address.phone}</p>
+                    <p className="mt-1 break-words text-sm leading-5 text-[var(--text-secondary)]">{address.line1}{address.line2 ? `, ${address.line2}` : ''}, {address.city}, {address.state} {address.postalCode}, {address.countryCode}</p>
                   </div>
-                  <div className="flex gap-2">
-                    <Button type="button" variant="ghost" onClick={() => editAddress(address)}>Edit</Button>
-                    <Button type="button" variant="ghost" onClick={() => void deleteAddress(address)}>Delete</Button>
-                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-3">
+                  {!address.defaultAddress ? <button type="button" disabled={addressSaving} onClick={() => void setDefaultAddress(address)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[var(--brand-green-dark)] hover:bg-[color-mix(in_srgb,var(--brand-green)_10%,var(--bg-card))] disabled:opacity-50"><CheckCircle className="h-3.5 w-3.5" />Set default</button> : null}
+                  <button type="button" onClick={() => editAddress(address)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-card)]"><Pencil className="h-3.5 w-3.5" />Edit</button>
+                  <button type="button" onClick={() => void deleteAddress(address)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-red-700 hover:bg-red-50">Delete</button>
                 </div>
               </article>
             ))}
           </div>
         )}
-        <form onSubmit={saveAddress} className="mt-6 border-t border-[var(--border-subtle)] pt-6">
-          <h3 className="text-lg font-semibold text-[var(--text-primary)]">{editingAddressId ? 'Edit address' : 'Add an address'}</h3>
-          <div className="mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2">
+        {addressFormOpen ? <form onSubmit={saveAddress} className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4">
+          <h3 className="font-semibold text-[var(--text-primary)]">{editingAddressId ? 'Edit address' : 'Add an address'}</h3>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <ProfileInput label="Label" value={addressForm.label} onChange={(value) => updateAddressField('label', value)} />
             <ProfileInput label="Recipient name" value={addressForm.recipientName} onChange={(value) => updateAddressField('recipientName', value)} />
             <PhoneCountryInput selectedCountryCode={addressForm.countryCode} phone={phoneInput} onPhoneChange={setPhoneInput} onCountryChange={(value) => updateAddressField('countryCode', value)} />
@@ -646,14 +810,15 @@ export function AccountPage() {
             <ProfileInput label="State" value={addressForm.state} onChange={(value) => updateAddressField('state', value)} />
             <ProfileInput label="Postal code" value={addressForm.postalCode} onChange={(value) => updateAddressField('postalCode', value)} />
           </div>
-          <label className="mt-4 flex items-center gap-3 text-sm text-[var(--text-secondary)]"><input type="checkbox" checked={addressForm.defaultAddress} onChange={(event) => updateAddressField('defaultAddress', event.target.checked)} /> Make this my default address</label>
-          <div className="mt-4 flex gap-3">
+          <label className="mt-3 flex min-h-11 items-center gap-3 text-sm text-[var(--text-secondary)]"><input className="h-5 w-5 accent-[var(--brand-green)]" type="checkbox" checked={addressForm.defaultAddress} onChange={(event) => updateAddressField('defaultAddress', event.target.checked)} /> Make this my default address</label>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <Button type="submit" disabled={addressSaving}>{addressSaving ? 'Saving...' : editingAddressId ? 'Update address' : 'Save address'}</Button>
-            {editingAddressId ? <Button type="button" variant="ghost" onClick={() => { setEditingAddressId(null); setAddressForm(emptyAddress()); setPhoneInput(''); }}>Cancel</Button> : null}
+            <Button type="button" variant="ghost" onClick={() => { setEditingAddressId(null); setAddressForm(emptyAddress()); setPhoneInput(''); setAddressFormOpen(false); }}>Cancel</Button>
           </div>
           {addressError ? <p className="mt-3 text-sm text-red-600" role="alert">{addressError}</p> : null}
-          {addressNotice ? <p className="mt-3 flex items-center gap-2 text-sm text-cyan-300"><CheckCircle className="h-4 w-4" />{addressNotice}</p> : null}
-        </form>
+          {addressNotice ? <p className="mt-3 flex items-center gap-2 text-sm text-[var(--brand-green-dark)]" role="status"><CheckCircle className="h-4 w-4" />{addressNotice}</p> : null}
+        </form> : null}
+        {!addressFormOpen && (addressError || addressNotice) ? <p className={`mt-3 text-sm ${addressError ? 'text-red-600' : 'text-[var(--brand-green-dark)]'}`} role={addressError ? 'alert' : 'status'}>{addressError || addressNotice}</p> : null}
       </section>
     </AccountShell>
   );
@@ -664,7 +829,14 @@ function emptyAddress(): CustomerAddressRequest {
 }
 
 function ProfileInput({ label, value, onChange, type = 'text', disabled = false }: { label: string; value: string; onChange: (value: string) => void; type?: string; disabled?: boolean }) {
-  return <label className="text-sm text-[var(--text-secondary)]"><span>{label}</span><input type={type} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} className="mt-2 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none disabled:cursor-not-allowed disabled:opacity-60" /></label>;
+  return <label className="min-w-0 text-sm text-[var(--text-secondary)]"><span>{label}</span><input type={type} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--brand-green)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--brand-green)_20%,transparent)] disabled:cursor-not-allowed disabled:opacity-60" /></label>;
+}
+
+function PreferenceToggle({ title, description, checked, onChange, disabled = false }: { title: string; description: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
+  return <label className={`flex min-h-14 items-start justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 ${disabled ? 'cursor-not-allowed opacity-65' : 'cursor-pointer'}`}>
+    <span className="min-w-0"><span className="block text-sm font-medium text-[var(--text-primary)]">{title}</span><span className="mt-0.5 block text-xs leading-5 text-[var(--text-secondary)]">{description}</span></span>
+    <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-[var(--brand-green)] disabled:cursor-not-allowed" />
+  </label>;
 }
 
 function PhoneCountryInput({
@@ -686,7 +858,7 @@ function PhoneCountryInput({
     `${item.name} ${item.code} +${item.callingCode}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
 
   return <div className="min-w-0 text-sm text-[var(--text-secondary)]">
-    <span>Phone</span>
+    <span>Phone number</span>
     <div className="mt-2 grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)] gap-2">
       <div className="relative min-w-0">
         <button
@@ -694,7 +866,7 @@ function PhoneCountryInput({
           aria-label={`Calling code: ${country.name}, +${country.callingCode}`}
           aria-expanded={open}
           onClick={() => { setOpen((value) => !value); setQuery(''); }}
-          className="flex min-h-12 w-full items-center justify-between gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-[var(--text-primary)] outline-none focus:border-[#7CBF00]"
+          className="flex min-h-12 w-full items-center justify-between gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-[var(--text-primary)] outline-none focus:border-[#7CBF00] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--brand-green)_25%,transparent)]"
         >
           <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">{country.flag}</span><span className="truncate">+{country.callingCode}</span></span>
           <span aria-hidden="true" className="text-xs">⌄</span>
@@ -707,7 +879,7 @@ function PhoneCountryInput({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search countries"
             aria-label="Search countries"
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[#7CBF00]"
+            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[#7CBF00] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--brand-green)_25%,transparent)]"
           />
           <ul role="listbox" aria-label="Countries" className="mt-2 max-h-56 overflow-y-auto">
             {filteredCountries.map((item) => <li key={item.code}>
@@ -733,7 +905,7 @@ function PhoneCountryInput({
         onChange={(event) => onPhoneChange(event.target.value)}
         aria-label={`Phone number for ${country.name}`}
         placeholder="Phone number"
-        className="min-h-12 min-w-0 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 text-sm text-[var(--text-primary)] outline-none focus:border-[#7CBF00]"
+        className="min-h-12 min-w-0 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 text-sm text-[var(--text-primary)] outline-none focus:border-[#7CBF00] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--brand-green)_25%,transparent)]"
       />
     </div>
   </div>;

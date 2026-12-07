@@ -1303,6 +1303,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     <span className="home-category-card__image">
                       <img src={category.image} alt={`${category.title} collection`} loading={index === 0 ? 'eager' : 'lazy'} />
                     </span>
+                    <span className="home-category-card__shade" aria-hidden="true" />
                     <span className="home-category-card__content">
                       <span className="home-category-card__title">{category.title}</span>
                       <span className="home-category-card__description">{category.subtitle}</span>

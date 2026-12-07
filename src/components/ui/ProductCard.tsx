@@ -119,7 +119,7 @@ export default function ProductCard({ product, layout = 'grid' }: ProductCardPro
 
   return (
     <>
-      <motion.article whileHover={{ y: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }} className={`dream-product-card group relative flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_12px_30px_-24px_rgba(2,6,23,0.55)] ${layout === 'list' ? 'sm:flex-row' : ''}`}>
+      <motion.article whileHover={{ y: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }} className={`group relative flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_12px_30px_-24px_rgba(2,6,23,0.55)] ${layout === 'list' ? 'sm:flex-row' : ''}`}>
         <div className={`relative bg-[var(--bg-secondary)] ${layout === 'list' ? 'h-[148px] rounded-t-2xl sm:aspect-auto sm:min-h-64 sm:w-2/5 sm:shrink-0 sm:h-[170px] sm:rounded-l-2xl sm:rounded-tr-none lg:h-[190px]' : 'h-[220px] w-full rounded-t-2xl sm:h-[240px] lg:h-[250px]'}`}>
           <Link to={productPath} aria-label={`View details for ${product.name}`} className="block h-full w-full overflow-hidden rounded-t-2xl sm:rounded-t-none sm:rounded-l-2xl">
             <img
@@ -192,14 +192,14 @@ export default function ProductCard({ product, layout = 'grid' }: ProductCardPro
                   ? <p className="mt-1 text-[10px] text-[var(--text-secondary)]">GST rate: {product.gstRate}%{product.hsnCode ? ` · HSN ${product.hsnCode}` : ''}</p>
                   : null}
             </div>
-            <button onClick={handleAddToCart} disabled={unavailable} className={`dream-product-card__add rounded-full p-2 text-[var(--brand-green-dark)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 ${isInCart(product.id) ? 'bg-emerald-500' : 'bg-[var(--brand-green)]'}`} aria-label={unavailable ? `${product.name} is out of stock` : `Add ${product.name} to bag`}>
+            <button onClick={handleAddToCart} disabled={unavailable} className={`rounded-full p-2 text-[var(--brand-green-dark)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 ${isInCart(product.id) ? 'bg-emerald-500' : 'bg-[var(--brand-green)]'}`} aria-label={unavailable ? `${product.name} is out of stock` : `Add ${product.name} to cart`}>
               <ShoppingCart className="h-3.5 w-3.5" />
             </button>
           </div>
           <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-[var(--text-secondary)]">
             <span className="truncate">{product.stock}</span>
             <Link to={productPath} className="inline-flex shrink-0 items-center gap-1 font-semibold text-[var(--text-primary)] hover:text-[var(--brand-green-dark)]">
-              Quick view <ArrowRight className="h-3 w-3" />
+              View <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
         </div>

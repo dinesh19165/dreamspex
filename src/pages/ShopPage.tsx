@@ -355,7 +355,7 @@ export default function ShopPage() {
   );
 
   return (
-    <div className="dream-storefront-shell min-h-screen bg-[#f7f5f0] text-slate-800">
+    <div className="min-h-screen bg-[#f7f5f0] text-slate-800">
       <SEO
         title={isIndexableCollection ? collectionSeoTitle : 'Shop Eyewear Online | DreamSpex'}
         description={isIndexableCollection
@@ -365,7 +365,7 @@ export default function ShopPage() {
         robots={isIndexableCollection ? 'index,follow' : 'noindex,follow'}
       />
       <Navbar />
-      <main className="dream-shop-main mx-auto max-w-[1440px] px-4 py-8 pb-24 sm:px-6 lg:px-8 lg:pb-16">
+      <main className="mx-auto max-w-[1440px] px-4 py-8 pb-24 sm:px-6 lg:px-8 lg:pb-16">
         <div className="rounded-[28px] border border-[#dfe7d7] bg-white px-5 py-5 shadow-[0_18px_40px_-30px_rgba(18,35,18,0.45)] sm:px-7">
           <div className="flex flex-wrap items-center gap-2 text-sm text-[#5e6b5e]">
             <Link to="/" className="inline-flex items-center gap-1 font-medium text-[#17300d] hover:text-[#24491a]">

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, ArrowLeft, Gift, Home, LogOut, MapPin, Menu, Package, Search, Settings, ShoppingBag, ShoppingCart, Heart, Star, UserRound, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
+import { ChevronDown, ArrowLeft, Gift, Grid2X2, Home, LogOut, MapPin, Menu, Package, Search, Settings, ShoppingCart, Heart, Star, UserRound, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import { useAuth } from '../../context/useAuth';
@@ -466,11 +466,11 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
     : '';
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const homeActive = location.pathname === '/';
-  const exploreActive = location.pathname === '/shop' || location.pathname === '/products' || location.pathname === '/categories';
   const selectedCategorySlug = new URLSearchParams(location.search).get('category');
   const ordersActive = location.pathname === '/orders' || location.pathname === '/my-orders' || location.pathname.startsWith('/orders/');
-  const wishlistActive = location.pathname === '/wishlist';
+  const cartActive = location.pathname === '/cart' || location.pathname === '/checkout';
   const profileActive = location.pathname === '/account' || location.pathname === '/profile' || location.pathname === '/login';
+  const moreActive = open || (!homeActive && !ordersActive && !cartActive && !profileActive);
 
   return (
     <>
@@ -517,10 +517,6 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
             <Link to="/wishlist" className="navbar-header-actions__wishlist relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] transition hover:border-cyan-400/50">
               <Heart className="h-4 w-4" />
               <span className="absolute -right-1 -top-1 rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-semibold text-slate-950">{wishlist.length}</span>
-            </Link>
-            <Link to="/cart" aria-label={`Shopping bag, ${cartItemCount} items`} className="navbar-header-actions__bag relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] transition hover:border-cyan-400/50">
-              <ShoppingBag className="h-4 w-4" />
-              {cartItemCount > 0 ? <span className="absolute -right-1 -top-1 rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-semibold text-slate-950">{cartItemCount > 99 ? '99+' : cartItemCount}</span> : null}
             </Link>
             {isAuthenticated ? (
               <div ref={profileMenuRef} className="navbar-header-actions__profile relative hidden md:block">
@@ -809,26 +805,29 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
           <span>Home</span>
           <i aria-hidden="true" />
         </Link>
-        <Link to="/shop" className={`mobile-bottom-nav__item${exploreActive ? ' is-active' : ''}`} aria-current={exploreActive ? 'page' : undefined}>
-          <Search aria-hidden="true" />
-          <span>Explore</span>
-          <i aria-hidden="true" />
-        </Link>
-        <Link to="/wishlist" className={`mobile-bottom-nav__item${wishlistActive ? ' is-active' : ''}`} aria-current={wishlistActive ? 'page' : undefined}>
-          <Heart aria-hidden="true" />
-          <span>Wishlist</span>
-          <i aria-hidden="true" />
-        </Link>
         <Link to="/orders" className={`mobile-bottom-nav__item${ordersActive ? ' is-active' : ''}`} aria-current={ordersActive ? 'page' : undefined}>
           <Package aria-hidden="true" />
           <span>Orders</span>
           <i aria-hidden="true" />
         </Link>
-        <Link to={isAuthenticated ? '/account' : '/login'} className={`mobile-bottom-nav__item${profileActive ? ' is-active' : ''}`} aria-current={profileActive ? 'page' : undefined}>
-          <UserRound aria-hidden="true" />
-          <span>Account</span>
+        <Link to="/cart" className={`mobile-bottom-nav__item mobile-bottom-nav__item--cart${cartActive ? ' is-active' : ''}`} aria-label={`Cart, ${cartItemCount} items`} aria-current={cartActive ? 'page' : undefined}>
+          <span className="mobile-bottom-nav__cart-icon">
+            <ShoppingCart aria-hidden="true" />
+            {cartItemCount > 0 ? <span className="mobile-bottom-nav__cart-count">{cartItemCount > 99 ? '99+' : cartItemCount}</span> : null}
+          </span>
+          <span>Cart</span>
           <i aria-hidden="true" />
         </Link>
+        <Link to={isAuthenticated ? '/account' : '/login'} className={`mobile-bottom-nav__item${profileActive ? ' is-active' : ''}`} aria-current={profileActive ? 'page' : undefined}>
+          <UserRound aria-hidden="true" />
+          <span>{isAuthenticated ? 'Profile' : 'Login'}</span>
+          <i aria-hidden="true" />
+        </Link>
+        <button type="button" className={`mobile-bottom-nav__item${moreActive ? ' is-active' : ''}`} onClick={() => setOpen(true)} aria-expanded={open} aria-haspopup="dialog">
+          <Grid2X2 aria-hidden="true" />
+          <span>More</span>
+          <i aria-hidden="true" />
+        </button>
       </nav>
     </>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, ArrowLeft, Eye, FileHeart, Gift, Glasses, Grid2X2, Home, LogOut, MapPin, Menu, MessageCircle, Package, Search, Settings, ShoppingCart, Heart, Star, Sun, UserRound, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
+import { ChevronDown, ArrowLeft, Eye, Gift, Glasses, Grid2X2, Home, LogOut, MapPin, Menu, MessageCircle, Package, Search, Settings, ShoppingCart, Heart, Star, Sun, UserRound, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import { useAuth } from '../../context/useAuth';
@@ -168,7 +168,7 @@ function getProductCardColor(product: CatalogProduct) {
 
 export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: boolean }) {
   const { wishlist, cart } = useShop();
-  const { isAuthenticated, clearAuthenticated } = useAuth();
+  const { isAuthenticated, clearAuthenticated, logout: logoutSession } = useAuth();
   const { locations, selectedLocation, selectedLocationId, selectLocation, error: locationError } = useFranchiseLocation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -430,6 +430,15 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
     navigate('/login', { replace: true });
   };
 
+  const logoutFromMore = () => {
+    setOpen(false);
+    setMobileMenuOpen(null);
+    void logoutSession().catch((reason: unknown) => {
+      console.error('Unable to complete sign out.', reason);
+    });
+    navigate('/login', { replace: true });
+  };
+
   const activeMegaMenu = megaMenus.find((menu) => menu.label === megaMenuOpen
     && (location.pathname === '/' || utilityNavItems.some((item) => item.label === menu.label)));
   const activeMegaMenuGroups = activeMegaMenu?.groups.filter((group) => group.items.length > 0) ?? [];
@@ -493,14 +502,15 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
   const ordersActive = location.pathname === '/orders' || location.pathname === '/my-orders' || location.pathname.startsWith('/orders/');
   const virtualTryActive = location.pathname === '/virtual-try-on';
   const moreActive = open || (!homeActive && !ordersActive && !virtualTryActive);
-  const moreItems = [
-    { label: 'My Profile', path: '/profile', Icon: UserRound },
-    { label: 'My Wishlist', path: '/wishlist', Icon: Heart },
-    { label: 'My Addresses', path: '/account', Icon: MapPin },
-    { label: 'Saved Prescriptions', path: '/shop', Icon: FileHeart, description: 'Choose a frame to continue to your saved prescriptions.' },
-    { label: 'Customer Support', path: '/contact', Icon: MessageCircle },
-    { label: 'Settings', path: '/account', Icon: Settings },
-  ];
+  const moreItems = isAuthenticated
+    ? [
+      { label: 'My Profile', path: '/profile', Icon: UserRound },
+      { label: 'My Orders', path: '/orders', Icon: Package },
+      { label: 'Loyalty / Rewards', path: '/loyalty', Icon: Star },
+      { label: 'My Returns & Refunds', path: '/returns', Icon: RotateCcw },
+      { label: 'Customer Support', path: '/contact', Icon: MessageCircle },
+    ]
+    : [{ label: 'Login to Account', path: '/login', Icon: UserRound }];
 
   return (
     <>
@@ -798,21 +808,21 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
           </button>
         </div>
         <nav aria-label="More account options" className="mt-5 grid gap-1">
-          {moreItems.map(({ label, path, Icon, description }) => (
-            <Link key={label} to={path} onClick={() => setOpen(false)} aria-current={location.pathname === path ? 'page' : undefined} title={description} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]">
+          {moreItems.map(({ label, path, Icon }) => (
+            <Link key={label} to={path} onClick={() => setOpen(false)} aria-current={location.pathname === path ? 'page' : undefined} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]">
               <Icon className="h-4 w-4 shrink-0 text-[var(--brand-green)]" aria-hidden="true" />
-              <span>{label}{description ? <span className="mt-0.5 block text-xs font-normal text-[var(--text-secondary)]">{description}</span> : null}</span>
+              <span>{label}</span>
             </Link>
           ))}
         </nav>
         {isAuthenticated ? <button
           type="button"
-          onClick={logout}
+          onClick={logoutFromMore}
           className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3 text-left text-sm font-medium text-rose-500 transition hover:bg-rose-500/10"
         >
           <LogOut className="h-4 w-4" /> Logout
         </button> : null}
-        <div className="mt-8 border-t border-[var(--border-subtle)] pt-6">
+        {isAuthenticated ? <div className="mt-8 border-t border-[var(--border-subtle)] pt-6">
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">Explore</p>
           <div className="space-y-3">
           {navItems.filter((item) => homeActive || utilityNavItems.some((utilityItem) => utilityItem.label === item.label)).map((item) => (
@@ -862,7 +872,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
             </div>
           ))}
           </div>
-        </div>
+        </div> : null}
       </motion.div>
       <nav className="mobile-bottom-nav md:hidden" aria-label="Mobile primary navigation">
         <Link to="/" className={`mobile-bottom-nav__item${homeActive ? ' is-active' : ''}`} aria-current={homeActive ? 'page' : undefined}>

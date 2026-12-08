@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Bell, CheckCircle, Gift, Heart, LockKeyhole, Mail, MapPin, MessageCircle, Package, Pencil, RefreshCw, RotateCcw, ShieldCheck, UserRound, WalletCards } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
@@ -29,7 +29,15 @@ import {
 } from '../services/returnService';
 import { loyaltyService, type LoyaltyDashboard, type Wallet } from '../services/loyaltyService';
 import OrderReviewSection from '../components/reviews/OrderReviewSection';
-import { isOrderFulfilled, orderStatusLabel } from '../utils/orderWorkflow';
+import { isOrderFulfilled } from '../utils/orderWorkflow';
+import {
+  matchesCustomerOrderFilter,
+  orderStatusPresentation,
+  paymentStatusPresentation,
+  shortenedOrderNumber,
+  type BadgeTone,
+  type CustomerOrderFilter,
+} from '../utils/customerOrders';
 
 function AccountShell({ children }: { children: React.ReactNode }) {
   return <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]"><Navbar /><main className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">{children}</main><Footer /></div>;
@@ -37,6 +45,18 @@ function AccountShell({ children }: { children: React.ReactNode }) {
 
 function EmptyState({ icon: Icon, title, copy, to, action }: { icon: typeof Package; title: string; copy: string; to: string; action: string }) {
   return <div className="mt-8 rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-10 text-center backdrop-blur-xl"><Icon className="mx-auto h-10 w-10 text-cyan-300" /><h2 className="mt-5 text-xl font-semibold text-[var(--text-primary)]">{title}</h2><p className="mx-auto mt-3 max-w-md text-sm leading-7 text-[var(--text-secondary)]">{copy}</p><Link to={to} className="mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-3 text-sm font-semibold text-[var(--text-primary)]">{action}<ArrowRight className="h-4 w-4" /></Link></div>;
+}
+
+function OrderStatusBadge({ label, tone }: { label: string; tone: BadgeTone }) {
+  const toneClass = {
+    green: 'bg-emerald-500/10 text-emerald-700 ring-emerald-600/20 dark:text-emerald-300',
+    orange: 'bg-amber-500/10 text-amber-700 ring-amber-600/20 dark:text-amber-300',
+    red: 'bg-rose-500/10 text-rose-700 ring-rose-600/20 dark:text-rose-300',
+    blue: 'bg-sky-500/10 text-sky-700 ring-sky-600/20 dark:text-sky-300',
+    grey: 'bg-slate-500/10 text-slate-600 ring-slate-600/20 dark:text-slate-300',
+  }[tone];
+
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${toneClass}`}>{label}</span>;
 }
 
 export function DashboardPage() {
@@ -112,6 +132,7 @@ export function OrdersPage() {
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [returns, setReturns] = useState<CustomerReturn[]>([]);
   const [returnEligibility, setReturnEligibility] = useState<Record<string, ReturnEligibility | null>>({});
+  const [filter, setFilter] = useState<CustomerOrderFilter>('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -170,20 +191,105 @@ export function OrdersPage() {
 
   useEffect(() => { void loadOrders(); }, [loadOrders]);
 
-  return <AccountShell><SectionTitle eyebrow="My orders" title="Your order history" description="Review purchases, payment status, and order progress." /><div className="mt-5 flex justify-end"><Link to="/returns" className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition hover:border-cyan-400/40"><RotateCcw className="h-4 w-4 text-cyan-300" />My returns</Link></div>{loading ? <p className="mt-8 text-sm text-[var(--text-secondary)]">Loading your orders...</p> : error ? <div className="mt-8 rounded-[24px] border border-red-400/30 bg-red-400/10 p-8 text-center"><p className="text-sm text-red-200" role="alert">{error}</p><Button type="button" variant="ghost" className="mt-5" onClick={() => void loadOrders()}><RefreshCw className="mr-2 h-4 w-4" />Retry</Button></div> : orders.length === 0 ? <EmptyState icon={Package} title="No orders yet" copy="Your completed Dream Spex purchases will appear here with their product details and order status." to="/shop" action="Explore eyewear" /> : <div className="mt-8 grid gap-5">{orders.map((order) => {
-    const orderReturns = returns.filter((entry) => entry.orderId === order.id);
-    const eligibility = returnEligibility[order.id] ?? null;
-    return <article key={order.id} className="rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 transition hover:border-cyan-400/40"><Link to={`/orders/${encodeURIComponent(order.id)}`} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-cyan-400"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs uppercase tracking-[0.25em] text-cyan-300">{order.orderNumber}</p><p className="mt-2 text-sm text-[var(--text-secondary)]">{new Date(order.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</p></div><p className="text-lg font-semibold text-[var(--text-primary)]">{formatINR(order.total)}</p></div><div className="mt-5 grid gap-2 text-sm text-[var(--text-secondary)] sm:grid-cols-2"><p>{order.items.reduce((total, item) => total + item.quantity, 0)} item{order.items.reduce((total, item) => total + item.quantity, 0) === 1 ? '' : 's'} · {order.items.map((item) => item.productName).join(', ')}</p><p className="sm:text-right"><span className="text-[var(--text-primary)]">Payment:</span> {order.paymentStatus} · <span className="text-[var(--text-primary)]">Order:</span> {orderStatusLabel(order.status, order.fulfillmentType)}</p></div></Link>{orderReturns.map((entry) => <div key={entry.id} className="mt-4 rounded-xl bg-[var(--bg-primary)] p-4 text-sm"><p className="font-semibold">Return {entry.requestNumber} · {entry.status.replaceAll('_', ' ')}</p>{entry.refunds.map((refund, index) => <p key={`${refund.createdAt}-${index}`} className="mt-2 text-[var(--text-secondary)]">Refund {formatINR(refund.amount)} · {refund.status.replaceAll('_', ' ')} · Razorpay reference: {refund.providerRefundId ?? 'Pending'}</p>)}</div>)}
-      {isOrderFulfilled(order.status, order.fulfillmentType) && order.paymentStatus === 'PAID' ? <div className="mt-5 space-y-3">{order.items.map((item) => {
-        const action = getOrderItemReturnAction(eligibility, orderReturns, item.id);
-        return <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--bg-primary)] p-4 text-sm">
-          <div><p className="font-medium">{item.productName} · Qty {item.quantity}</p>{action.statusLabel ? <p className="mt-1 text-xs text-[var(--text-secondary)]">{action.statusLabel}</p> : null}</div>
-          {action.canRequest ? <Link to={`/returns/new?orderId=${encodeURIComponent(order.id)}`} className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-green)] px-4 py-2.5 text-sm font-semibold text-[#101810]"><RotateCcw className="h-4 w-4" />Return / Replace{action.remainingQuantity < item.quantity ? ` · ${action.remainingQuantity} remaining` : ''}</Link> : null}
-        </div>;
-      })}</div> : null}
-      {isOrderFulfilled(order.status, order.fulfillmentType) ? <div className="mt-5"><OrderReviewSection orderId={order.id} orderStatus={order.status} /></div> : null}
-    </article>;
-  })}</div>}</AccountShell>;
+  const visibleOrders = useMemo(
+    () => orders.filter((order) => matchesCustomerOrderFilter(order, filter)),
+    [filter, orders],
+  );
+  const filters: Array<{ value: CustomerOrderFilter; label: string }> = [
+    { value: 'ALL', label: 'All' },
+    { value: 'ACTIVE', label: 'Active' },
+    { value: 'DELIVERED', label: 'Delivered' },
+    { value: 'CANCELLED', label: 'Cancelled' },
+  ];
+
+  return <AccountShell>
+    <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--brand-green-dark)]">Your account</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl">My Orders</h1>
+        <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">Track your purchases and order updates.</p>
+      </div>
+      <Link to="/returns" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] shadow-sm transition hover:border-[var(--brand-green)]/50">
+        <RotateCcw className="h-4 w-4 text-[var(--brand-green-dark)]" />My Returns &amp; Refunds
+      </Link>
+    </div>
+
+    {orders.length > 0 ? <nav aria-label="Filter orders" className="mt-8 flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-4">
+      {filters.map((item) => <button
+        key={item.value}
+        type="button"
+        aria-pressed={filter === item.value}
+        onClick={() => setFilter(item.value)}
+        className={`min-h-10 rounded-full px-4 text-sm font-semibold transition ${filter === item.value
+          ? 'bg-[var(--brand-green)] text-[#13210d]'
+          : 'border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+      >{item.label}</button>)}
+    </nav> : null}
+
+    {loading ? <p className="mt-8 text-sm text-[var(--text-secondary)]">Loading your orders...</p>
+      : error ? <div className="mt-8 rounded-[24px] border border-red-400/30 bg-red-400/10 p-8 text-center"><p className="text-sm text-red-700 dark:text-red-200" role="alert">{error}</p><Button type="button" variant="ghost" className="mt-5" onClick={() => void loadOrders()}><RefreshCw className="mr-2 h-4 w-4" />Retry</Button></div>
+        : orders.length === 0 ? <div className="mt-8 rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-12 text-center shadow-sm sm:px-10">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Package className="h-8 w-8" /></div>
+          <h2 className="mt-5 text-xl font-semibold text-[var(--text-primary)]">No orders yet</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[var(--text-secondary)]">Explore our collection and find your perfect frames.</p>
+          <Link to="/shop" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--brand-green)] px-5 py-3 text-sm font-semibold text-[#13210d] transition hover:brightness-95">Shop Now<ArrowRight className="h-4 w-4" /></Link>
+        </div>
+          : visibleOrders.length === 0 ? <p className="mt-8 rounded-2xl border border-dashed border-[var(--border-subtle)] p-8 text-center text-sm text-[var(--text-secondary)]">No orders in this category.</p>
+            : <div className="mt-6 grid gap-4 lg:gap-5">{visibleOrders.map((order) => {
+              const orderReturns = returns.filter((entry) => entry.orderId === order.id);
+              const eligibility = returnEligibility[order.id] ?? null;
+              const itemCount = order.items.reduce((total, item) => total + item.quantity, 0);
+              const payment = paymentStatusPresentation(order.paymentStatus);
+              const orderState = orderStatusPresentation(order.status);
+              const firstItem = order.items[0];
+              const date = new Date(order.createdAt);
+              return <article key={order.id} className="rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm transition hover:border-[var(--brand-green)]/35 hover:shadow-md sm:p-5 lg:p-6">
+                <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]" title={order.orderNumber}>Order {shortenedOrderNumber(order.orderNumber)}</p>
+                    <p className="mt-1.5 text-sm text-[var(--text-secondary)]">{Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleDateString('en-IN', { dateStyle: 'medium' })}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">Total</p>
+                    <p className="mt-0.5 text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">{formatINR(order.total)}</p>
+                  </div>
+                </div>
+
+                <div className="flex min-w-0 items-center gap-3 py-4">
+                  <div className="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-2xl bg-[var(--bg-primary)] text-[var(--brand-green-dark)] ring-1 ring-inset ring-[var(--border-subtle)]" aria-hidden="true"><Package className="h-7 w-7" /></div>
+                  <div className="min-w-0">
+                    <p className="line-clamp-2 text-sm font-semibold leading-5 text-[var(--text-primary)]">{firstItem?.productName ?? 'Order items'}</p>
+                    {itemCount > 0 ? <p className="mt-1 text-xs text-[var(--text-secondary)]">{itemCount} item{itemCount === 1 ? '' : 's'}{order.items.length > 1 ? ` · ${order.items.length} products` : ''}</p> : null}
+                    {order.items.length > 1 ? <p className="mt-1 truncate text-xs text-[var(--text-secondary)]">{order.items.slice(1).map((item) => item.productName).join(', ')}</p> : null}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-4 border-t border-[var(--border-subtle)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap gap-2">
+                    <div className="flex items-center gap-2 rounded-full bg-[var(--bg-primary)] px-3 py-1.5 text-xs">
+                      <span className="text-[var(--text-secondary)]">Payment</span><OrderStatusBadge label={payment.label} tone={payment.tone} />
+                    </div>
+                    <div className="flex items-center gap-2 rounded-full bg-[var(--bg-primary)] px-3 py-1.5 text-xs">
+                      <span className="text-[var(--text-secondary)]">Order</span><OrderStatusBadge label={orderState.label} tone={orderState.tone} />
+                    </div>
+                  </div>
+                  <Link to={`/orders/${encodeURIComponent(order.id)}`} className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-full border border-[var(--border-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--brand-green)]/50 sm:self-auto">
+                    View details &amp; track<ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+
+                {orderReturns.map((entry) => <div key={entry.id} className="mt-4 rounded-xl bg-[var(--bg-primary)] p-4 text-sm"><p className="font-semibold">Return {entry.requestNumber} · {entry.status.replaceAll('_', ' ')}</p>{entry.refunds.map((refund, index) => <p key={`${refund.createdAt}-${index}`} className="mt-2 text-[var(--text-secondary)]">Refund {formatINR(refund.amount)} · {refund.status.replaceAll('_', ' ')} · Razorpay reference: {refund.providerRefundId ?? 'Pending'}</p>)}</div>)}
+                {isOrderFulfilled(order.status, order.fulfillmentType) && order.paymentStatus === 'PAID' ? <div className="mt-4 space-y-3">{order.items.map((item) => {
+                  const action = getOrderItemReturnAction(eligibility, orderReturns, item.id);
+                  return <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--bg-primary)] p-4 text-sm">
+                    <div><p className="font-medium">{item.productName} · Qty {item.quantity}</p>{action.statusLabel ? <p className="mt-1 text-xs text-[var(--text-secondary)]">{action.statusLabel}</p> : null}</div>
+                    {action.canRequest ? <Link to={`/returns/new?orderId=${encodeURIComponent(order.id)}`} className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-green)] px-4 py-2.5 text-sm font-semibold text-[#101810]"><RotateCcw className="h-4 w-4" />Return / Replace{action.remainingQuantity < item.quantity ? ` · ${action.remainingQuantity} remaining` : ''}</Link> : null}
+                  </div>;
+                })}</div> : null}
+                {isOrderFulfilled(order.status, order.fulfillmentType) ? <div className="mt-4"><OrderReviewSection orderId={order.id} orderStatus={order.status} /></div> : null}
+              </article>;
+            })}</div>}
+  </AccountShell>;
 }
 
 export function WalletPage() {

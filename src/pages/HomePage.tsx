@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, ChevronRight, Feather, Gift, Glasses, House, Layers, MapPin, Pause, Play, ScanFace, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -860,9 +860,11 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
   const [reducedMotion, setReducedMotion] = useState(false);
   const [bannerClock, setBannerClock] = useState(() => Date.now());
   const [activeCategorySlide, setActiveCategorySlide] = useState(0);
+  const [categoryCarouselPaused, setCategoryCarouselPaused] = useState(false);
   const [showAllMaterials, setShowAllMaterials] = useState(false);
   const [showAllColours, setShowAllColours] = useState(false);
   const categoryCardsRef = useRef<HTMLDivElement | null>(null);
+  const categoryResumeTimeout = useRef<number | null>(null);
   const wearerSectionRef = useRef<HTMLElement | null>(null);
   const wearerProductTypeRef = useRef<HTMLDivElement | null>(null);
   const [selectedWearer, setSelectedWearer] = useState<HomeCard | null>(null);
@@ -1069,8 +1071,12 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
     });
     return category ? [{ ...category, title, subtitle }] : [];
   });
+  const mobileCategoryOrder = ['Eyeglasses', 'Sunglasses', 'Contact Lenses'];
+  const displayedCategoryCarousel = isMobile
+    ? [...categoryCarousel].sort((first, second) => mobileCategoryOrder.indexOf(first.title) - mobileCategoryOrder.indexOf(second.title))
+    : categoryCarousel;
   const wearerProductCategories = categoryCarousel.filter((category) => category.title === 'Eyeglasses' || category.title === 'Sunglasses');
-  const activeCarouselIndex = Math.min(activeCategorySlide, Math.max(0, categoryCarousel.length - 1));
+  const activeCarouselIndex = Math.min(activeCategorySlide, Math.max(0, displayedCategoryCarousel.length - 1));
   const materialsSectionHidden = cmsHidden(homepageSectionSlugs.materials, sections);
   const categoriesSectionHidden = cmsHidden(homepageSectionSlugs.categories, sections);
   const homepageFilterParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
@@ -1086,7 +1092,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
     });
     return () => window.cancelAnimationFrame(frame);
   }, [reducedMotion, selectedWearer]);
-  const scrollToCategorySlide = (index: number) => {
+  const scrollToCategorySlide = useCallback((index: number) => {
     const viewport = categoryCardsRef.current;
     const card = viewport?.children.item(index);
     if (!viewport || !(card instanceof HTMLElement)) return;
@@ -1094,7 +1100,31 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
       left: card.getBoundingClientRect().left - viewport.getBoundingClientRect().left + viewport.scrollLeft,
       behavior: reducedMotion ? 'instant' : 'smooth',
     });
+  }, [reducedMotion]);
+  const pauseCategoryCarousel = () => {
+    if (categoryResumeTimeout.current !== null) {
+      window.clearTimeout(categoryResumeTimeout.current);
+      categoryResumeTimeout.current = null;
+    }
+    setCategoryCarouselPaused(true);
   };
+  const resumeCategoryCarousel = () => {
+    if (categoryResumeTimeout.current !== null) window.clearTimeout(categoryResumeTimeout.current);
+    categoryResumeTimeout.current = window.setTimeout(() => {
+      categoryResumeTimeout.current = null;
+      setCategoryCarouselPaused(false);
+    }, 3000);
+  };
+  useEffect(() => () => {
+    if (categoryResumeTimeout.current !== null) window.clearTimeout(categoryResumeTimeout.current);
+  }, []);
+  useEffect(() => {
+    if (!isMobile || reducedMotion || categoryCarouselPaused || displayedCategoryCarousel.length < 2) return undefined;
+    const timer = window.setInterval(() => {
+      scrollToCategorySlide((activeCategorySlide + 1) % displayedCategoryCarousel.length);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [activeCategorySlide, categoryCarouselPaused, displayedCategoryCarousel.length, isMobile, reducedMotion, scrollToCategorySlide]);
   const scrollFrameShapeCarousel = (direction: -1 | 1) => {
     frameShapeCarouselRef.current?.scrollBy({ left: direction * FRAME_SHAPE_SCROLL_DISTANCE, behavior: reducedMotion ? 'auto' : 'smooth' });
   };
@@ -1299,6 +1329,19 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                   ref={categoryCardsRef}
                   className="home-category-cards__track"
                   aria-label="Eyewear categories"
+                  onPointerEnter={(event) => { if (event.pointerType === 'mouse') pauseCategoryCarousel(); }}
+                  onPointerLeave={(event) => { if (event.pointerType === 'mouse') resumeCategoryCarousel(); }}
+                  onTouchStart={pauseCategoryCarousel}
+                  onTouchEnd={resumeCategoryCarousel}
+                  onTouchCancel={resumeCategoryCarousel}
+                  onFocusCapture={pauseCategoryCarousel}
+                  onBlurCapture={(event) => {
+                    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) resumeCategoryCarousel();
+                  }}
+                  onWheel={() => {
+                    pauseCategoryCarousel();
+                    resumeCategoryCarousel();
+                  }}
                   onScroll={(event) => {
                     const viewport = event.currentTarget;
                     const viewportLeft = viewport.getBoundingClientRect().left;
@@ -1315,7 +1358,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     setActiveCategorySlide((current) => current === closestIndex ? current : closestIndex);
                   }}
                 >
-                  {categoryCarousel.length ? categoryCarousel.map((category, index) => <Link
+                  {displayedCategoryCarousel.length ? displayedCategoryCarousel.map((category, index) => <Link
                     key={category.slug}
                     to={`/shop?category=${encodeURIComponent(category.slug)}`}
                     className="home-category-card"
@@ -1334,13 +1377,17 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     {catalogLoading ? 'Loading eyewear categories...' : catalogError || cmsError ? 'Homepage categories could not be loaded.' : 'No category images are available right now.'}
                   </p>}
                 </div>
-                {categoryCarousel.length > 1 ? <div className="home-category-cards__pagination" role="group" aria-label="Choose eyewear category">
-                  {categoryCarousel.map((category, index) => <button
+                {displayedCategoryCarousel.length > 1 ? <div className="home-category-cards__pagination" role="group" aria-label="Choose eyewear category">
+                  {displayedCategoryCarousel.map((category, index) => <button
                     key={category.slug}
                     type="button"
                     aria-label={`Show ${category.title}`}
                     aria-current={index === activeCarouselIndex ? 'true' : undefined}
-                    onClick={() => scrollToCategorySlide(index)}
+                    onClick={() => {
+                      pauseCategoryCarousel();
+                      scrollToCategorySlide(index);
+                      resumeCategoryCarousel();
+                    }}
                   />)}
                 </div> : null}
               </section>

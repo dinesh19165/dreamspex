@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LoaderCircle, LockKeyhole } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronUp, CreditCard, Glasses, LoaderCircle, LockKeyhole, MapPin, Pencil, Plus, ShieldCheck, Store, Trash2, Truck } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
-import SectionTitle from '../components/ui/SectionTitle';
 import { useShop, type CartItem } from '../context/ShopContext';
 import { getCartItemKey } from '../utils/cart';
 import { formatINR } from '../utils/currency';
 import { useAuth } from '../context/useAuth';
-import { addressService, type CustomerAddress, type CustomerAddressRequest } from '../services/addressService';
+import { addressService, AddressApiError, type CustomerAddress, type CustomerAddressRequest } from '../services/addressService';
 import { orderService, OrderApiError, type CheckoutQuoteResponse } from '../services/orderService';
 import {
   LoyaltyApiError,
@@ -29,7 +28,6 @@ import { useFranchiseLocation } from '../context/FranchiseLocationContext';
 import { franchiseStoreService, type StorefrontAvailability } from '../services/franchiseStoreService';
 import { useMaintenance } from '../context/MaintenanceContext';
 
-const NEW_ADDRESS_VALUE = '__new_address__';
 const CHECKOUT_ATTEMPT_STORAGE_KEY = 'dream-spex-checkout-attempt';
 
 type CheckoutAttempt = {
@@ -155,6 +153,8 @@ export default function CheckoutPage() {
   const [couponLoading, setCouponLoading] = useState(false);
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [addressId, setAddressId] = useState('');
+  const [addressEditorOpen, setAddressEditorOpen] = useState(false);
+  const [addressDeletingId, setAddressDeletingId] = useState<string | null>(null);
   const [addressDraft, setAddressDraft] = useState<CustomerAddressRequest>(emptyAddressDraft);
   const [locationDraft, setLocationDraft] = useState<Coordinates | null>(null);
   const [locationSaving, setLocationSaving] = useState(false);
@@ -184,6 +184,8 @@ export default function CheckoutPage() {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentError, setPaymentError] = useState('');
   const [paymentState, setPaymentState] = useState('');
+  const [orderSummaryExpanded, setOrderSummaryExpanded] = useState(false);
+  const [loyaltyExpanded, setLoyaltyExpanded] = useState(false);
   const checkoutGst = toGstBreakdown(checkoutQuote?.gstSnapshot);
   const currentCartFingerprint = useMemo(() => getCartFingerprint(cart), [cart]);
 
@@ -417,10 +419,51 @@ export default function CheckoutPage() {
         ? { latitude: updated.latitude, longitude: updated.longitude }
         : null);
       setLocationNotice('Delivery address and location saved.');
+      setAddressEditorOpen(false);
     } catch (reason) {
       setLocationError(reason instanceof Error ? reason.message : 'Unable to save the delivery location.');
     } finally {
       setLocationSaving(false);
+    }
+  };
+
+  const deleteAddress = async (address: CustomerAddress) => {
+    if (!user?.accessToken || addressDeletingId) return;
+    if (!window.confirm(`Delete the saved ${address.label || 'delivery'} address?`)) return;
+
+    setAddressDeletingId(address.id);
+    setLocationError('');
+    try {
+      let accessToken = user.accessToken;
+      const remove = () => addressService.remove(accessToken, address.id);
+      try {
+        await remove();
+      } catch (reason) {
+        if (!(reason instanceof AddressApiError) || reason.status !== 401 || !(await refreshSession())) throw reason;
+        const stored = JSON.parse(localStorage.getItem('dream-spex-auth-session') ?? '{}') as { accessToken?: string };
+        accessToken = stored.accessToken ?? accessToken;
+        await remove();
+      }
+
+      const remainingAddresses = addresses.filter((savedAddress) => savedAddress.id !== address.id);
+      setAddresses(remainingAddresses);
+      if (addressId === address.id) {
+        const nextAddress = remainingAddresses.find((savedAddress) => savedAddress.defaultAddress)
+          ?? remainingAddresses[0]
+          ?? null;
+        setAddressId(nextAddress?.id ?? '');
+        setAddressDraft(nextAddress ? addressDraftFrom(nextAddress) : emptyAddressDraft());
+        setLocationDraft(nextAddress?.latitude != null && nextAddress.longitude != null
+          ? { latitude: nextAddress.latitude, longitude: nextAddress.longitude }
+          : null);
+        setAddressEditorOpen(!nextAddress);
+      }
+      setCheckoutQuote(null);
+      setLocationNotice('Saved address deleted.');
+    } catch (reason) {
+      setLocationError(reason instanceof Error ? reason.message : 'Unable to delete the saved address.');
+    } finally {
+      setAddressDeletingId(null);
     }
   };
 
@@ -491,6 +534,7 @@ export default function CheckoutPage() {
     || quoteLoading || Boolean(loyaltyValidation.error)
     || redemptionPreviewLoading || Boolean(redemptionPreviewError)
     || (loyaltyValidation.points > 0 && !currentRedemptionPreview);
+  const checkoutFieldClassName = 'mt-1.5 min-h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-green)] focus:ring-2 focus:ring-[var(--brand-green)]/20';
 
   useEffect(() => {
     const points = parseLoyaltyPointsInput(loyaltyPointsInput);
@@ -682,261 +726,438 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
+    <div className="min-h-screen bg-[#f7f8f4] text-[var(--text-primary)]">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <SectionTitle eyebrow="Secure checkout" title="Review delivery details" description="Pay securely using Razorpay test mode." />
+      <main className="checkout-page mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-9 lg:px-8">
+        <div className="mb-6">
+          <Link to="/cart" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--brand-green-dark)]">
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            Back to cart
+          </Link>
+          <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--brand-green-dark)]">DreamSpex checkout</p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Secure Checkout</h1>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">A few final details and your frames will be on their way.</p>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-white px-3 py-2 text-xs font-medium text-[var(--text-secondary)] shadow-sm">
+              <LockKeyhole aria-hidden="true" className="h-4 w-4 text-[var(--brand-green-dark)]" />
+              Secure checkout
+            </div>
+          </div>
+          <ol aria-label="Checkout progress" className="mt-6 grid grid-cols-3 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white shadow-sm">
+            {['Address', 'Delivery', 'Payment'].map((step, index) => (
+              <li key={step} className={`flex items-center justify-center gap-2 border-r border-[var(--border-subtle)] px-2 py-3 text-xs font-semibold last:border-r-0 sm:text-sm ${index === 0 ? 'bg-[#eef5e7] text-[var(--brand-green-dark)]' : 'text-[var(--text-secondary)]'}`}>
+                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${index === 0 ? 'bg-[var(--brand-green)] text-white' : 'bg-[var(--bg-secondary)]'}`}>
+                  {index === 0 ? <Check aria-hidden="true" className="h-3.5 w-3.5" /> : index + 1}
+                </span>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
 
         {cart.length === 0 ? (
-          <div className="mt-7 rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-center backdrop-blur-xl sm:p-8">
-            <p className="text-lg font-semibold text-[var(--text-primary)]">Your bag is empty.</p>
-            <p className="mt-3 text-sm leading-7 text-[var(--text-secondary)]">Add a few signature frames to proceed through checkout.</p>
-            <Link to="/shop" className="mt-6 inline-flex items-center rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-3 text-sm font-semibold text-[var(--text-primary)]">Continue shopping</Link>
+          <div className="rounded-3xl border border-[var(--border-subtle)] bg-white px-6 py-10 text-center shadow-sm sm:py-14">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#eef5e7] text-[var(--brand-green-dark)]">
+              <Glasses aria-hidden="true" className="h-8 w-8" />
+            </span>
+            <h2 className="mt-4 text-xl font-semibold">Your bag is empty</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[var(--text-secondary)]">Explore our collection and find the frames that feel just right.</p>
+            <Link to="/shop" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--brand-green)] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[var(--brand-green-dark)]">
+              Explore the collection
+            </Link>
           </div>
         ) : (
-          <div className="mt-7 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(330px,0.85fr)] lg:gap-6">
-            <div className="min-w-0 rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 backdrop-blur-xl sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+          <>
+            {!user?.accessToken ? (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d9e7c9] bg-[#f1f7e9] p-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-400">Checkout preview</p>
-                  <h2 className="mt-1.5 text-2xl font-semibold text-[var(--text-primary)]">Review your delivery details</h2>
+                  <p className="font-semibold text-[var(--text-primary)]">Sign in to complete your checkout</p>
+                  <p className="mt-1 text-sm text-[var(--text-secondary)]">Your bag is saved. Sign in to use your addresses and continue securely.</p>
                 </div>
-                <Link to="/cart" className="text-sm font-semibold text-cyan-300">Back to cart</Link>
+                <Link to="/login" state={{ from: { pathname: '/checkout' } }} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--brand-green)] px-4 py-2 text-sm font-semibold text-white">
+                  Sign in
+                </Link>
               </div>
-              <form id="checkout-form" onSubmit={handleSubmit} className="mt-5 space-y-4">
-                <fieldset className="grid gap-2 sm:grid-cols-2">
-                  <legend className="mb-1 text-sm font-medium text-[var(--text-secondary)]">How would you like to receive your order?</legend>
-                  {(['DELIVERY', 'PICKUP'] as const).map((type) => (
-                    <label key={type} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm ${fulfillmentType === type ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10' : 'border-[var(--border-subtle)]'}`}>
-                      <input type="radio" name="fulfillmentType" value={type} checked={fulfillmentType === type}
-                        onChange={() => { setFulfillmentType(type); setCheckoutQuote(null); setPaymentError(''); }} />
-                      <span>{type === 'DELIVERY' ? 'Home delivery' : 'Store pickup'}</span>
-                    </label>
-                  ))}
-                </fieldset>
-                {fulfillmentType === 'DELIVERY' ? <>
-                <label className="space-y-1.5 text-sm text-[var(--text-secondary)]">
-                  <span>Delivery address</span>
-                  <select value={addressId || NEW_ADDRESS_VALUE} onChange={(event) => {
-                    if (event.target.value === NEW_ADDRESS_VALUE) {
+            ) : null}
+
+            <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)] lg:gap-7">
+              <form id="checkout-form" onSubmit={handleSubmit} className="min-w-0 space-y-4">
+                <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-4 shadow-sm sm:p-6">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef5e7] text-[var(--brand-green-dark)]">
+                      <MapPin aria-hidden="true" className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[var(--brand-green-dark)]">Step 1</p>
+                      <h2 className="mt-0.5 text-lg font-semibold">Delivery Address</h2>
+                      <p className="mt-1 text-sm text-[var(--text-secondary)]">Choose a saved address or add a new one.</p>
+                    </div>
+                  </div>
+
+                  {addresses.length > 0 ? (
+                    <div className="mt-5 space-y-3">
+                      {addresses.map((address) => {
+                        const selected = address.id === addressId;
+                        return (
+                          <div key={address.id} className={`rounded-2xl border p-3 transition sm:p-4 ${selected ? 'border-[var(--brand-green)] bg-[#f6faef] ring-1 ring-[var(--brand-green)]/20' : 'border-[var(--border-subtle)] bg-white'}`}>
+                            <div className="flex items-start gap-3">
+                              <button type="button" aria-pressed={selected} onClick={() => {
+                                selectAddress(address.id);
+                                setAddressEditorOpen(false);
+                              }} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+                                <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${selected ? 'border-[var(--brand-green)] bg-[var(--brand-green)] text-white' : 'border-[#aab2a7] text-transparent'}`}>
+                                  <Check aria-hidden="true" className="h-3 w-3" />
+                                </span>
+                                <span className="min-w-0">
+                                  <span className="flex flex-wrap items-center gap-2 font-semibold text-[var(--text-primary)]">
+                                    {address.label || 'Delivery address'}
+                                    {address.defaultAddress ? <span className="rounded-full bg-[#e9f2df] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--brand-green-dark)]">Default</span> : null}
+                                  </span>
+                                  <span className="mt-1 block text-sm text-[var(--text-primary)]">{address.recipientName} · {address.phone}</span>
+                                  <span className="mt-1 block break-words text-sm leading-5 text-[var(--text-secondary)]">
+                                    {address.line1}{address.line2 ? `, ${address.line2}` : ''}, {address.city}, {address.state} {address.postalCode}
+                                  </span>
+                                </span>
+                              </button>
+                              <div className="flex shrink-0 items-center gap-1">
+                                <button type="button" aria-label={`Edit ${address.label || 'delivery'} address`} onClick={() => {
+                                  selectAddress(address.id);
+                                  setAddressEditorOpen(true);
+                                }} className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--brand-green-dark)]">
+                                  <Pencil aria-hidden="true" className="h-4 w-4" />
+                                </button>
+                                <button type="button" aria-label={`Delete ${address.label || 'delivery'} address`} disabled={addressDeletingId === address.id} onClick={() => void deleteAddress(address)} className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50">
+                                  {addressDeletingId === address.id ? <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Trash2 aria-hidden="true" className="h-4 w-4" />}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="mt-5 rounded-xl bg-[var(--bg-secondary)] p-3 text-sm text-[var(--text-secondary)]">
+                      {user?.accessToken ? 'Add your delivery address to check availability.' : 'Sign in to access or add a saved delivery address.'}
+                    </p>
+                  )}
+
+                  {user?.accessToken ? (
+                    <button type="button" onClick={() => {
                       setAddressId('');
                       setAddressDraft(emptyAddressDraft());
                       setLocationDraft(null);
                       setCheckoutQuote(null);
                       setLocationError('');
                       setLocationNotice('');
-                      return;
-                    }
-                    selectAddress(event.target.value);
-                  }} className="w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)]">
-                    {addresses.map((address) => <option key={address.id} value={address.id}>
-                      {address.label || address.recipientName}{address.defaultAddress ? ' · Default' : ''} · {address.city}
-                    </option>)}
-                    <option value={NEW_ADDRESS_VALUE}>{addresses.length ? 'Enter a new address' : 'Enter delivery address'}</option>
-                  </select>
-                </label>
-                {selectedAddress ? <p className="rounded-xl bg-[var(--bg-primary)] p-2.5 text-sm text-[var(--text-secondary)]">
-                  Selected {selectedAddress.defaultAddress ? 'default ' : ''}address: {selectedAddress.line1}
-                  {selectedAddress.line2 ? `, ${selectedAddress.line2}` : ''}, {selectedAddress.city}, {selectedAddress.state} {selectedAddress.postalCode}
-                  {locationDraft
-                    ? ` · Saved location ${locationDraft.latitude.toFixed(6)}, ${locationDraft.longitude.toFixed(6)}`
-                    : ' · No saved GPS location'}
-                </p> : <p className="text-sm text-[var(--text-secondary)]">Enter a new delivery address below. GPS is optional.</p>}
-                <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3">
-                  <CustomerLocationPicker value={locationDraft} onChange={(coordinates) => {
-                    setLocationDraft(coordinates);
-                    setCheckoutQuote(null);
-                    setLocationError('');
-                    setLocationNotice('');
-                  }} onCurrentLocation={(coordinates) => void handleCurrentLocation(coordinates)} />
-                  {reverseGeocoding ? <p className="text-sm text-[var(--text-secondary)]" role="status">Looking up the address for your selected location…</p> : null}
-                  <p className="text-xs text-[var(--text-secondary)]">Your browser location is requested only when you tap Use Current Location. Address lookup uses OpenStreetMap.</p>
-                  <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2">
-                    <label className="text-sm text-[var(--text-secondary)]"><span>Address label</span><input value={addressDraft.label} onChange={(event) => updateAddressField('label', event.target.value)} className="mt-1.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)]" placeholder="Home" /></label>
-                    <label className="text-sm text-[var(--text-secondary)]"><span>Recipient name</span><input required value={addressDraft.recipientName} onChange={(event) => updateAddressField('recipientName', event.target.value)} className="mt-1.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)]" /></label>
-                    <label className="text-sm text-[var(--text-secondary)]"><span>Phone (international format)</span><input required value={addressDraft.phone} onChange={(event) => updateAddressField('phone', event.target.value)} className="mt-1.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)]" placeholder="+919876543210" /></label>
-                    <label className="text-sm text-[var(--text-secondary)]"><span>Street address</span><input required value={addressDraft.line1} onChange={(event) => updateAddressField('line1', event.target.value)} className="mt-1.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)]" /></label>
-                    <label className="text-sm text-[var(--text-secondary)]"><span>Area / apartment / landmark</span><input value={addressDraft.line2} onChange={(event) => updateAddressField('line2', event.target.value)} className="mt-1.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)]" /></label>
-                    <label className="text-sm text-[var(--text-secondary)]"><span>City</span><input required value={addressDraft.city} onChange={(event) => updateAddressField('city', event.target.value)} className="mt-1.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)]" /></label>
-                    <label className="text-sm text-[var(--text-secondary)]"><span>State</span><input required value={addressDraft.state} onChange={(event) => updateAddressField('state', event.target.value)} className="mt-1.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)]" /></label>
-                    <label className="text-sm text-[var(--text-secondary)]"><span>PIN / postal code</span><input required value={addressDraft.postalCode} onChange={(event) => {
-                      updateAddressField('postalCode', event.target.value);
-                    }} inputMode="numeric" autoComplete="postal-code" className="mt-1.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)]" /></label>
-                    <label className="text-sm text-[var(--text-secondary)]"><span>Country code</span><input required maxLength={2} value={addressDraft.countryCode} onChange={(event) => updateAddressField('countryCode', event.target.value.toUpperCase())} className="mt-1.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm uppercase text-[var(--text-primary)]" /></label>
-                  </div>
-                  <button type="button" disabled={locationSaving || reverseGeocoding} onClick={() => void saveDeliveryLocation()}
-                    className="rounded-full bg-[#7CBF00] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50">
-                    {locationSaving ? 'Saving…' : selectedAddress ? 'Save address and location' : 'Save new address and location'}
-                  </button>
-                  {locationError ? <p className="text-sm text-rose-300" role="alert">{locationError}</p> : null}
-                  {locationNotice ? <p className="text-sm text-emerald-300" role="status">{locationNotice}</p> : null}
+                      setAddressEditorOpen(true);
+                    }} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--brand-green)] px-4 py-2 text-sm font-semibold text-[var(--brand-green-dark)] hover:bg-[#f6faef]">
+                      <Plus aria-hidden="true" className="h-4 w-4" />
+                      Add New Address
+                    </button>
+                  ) : null}
+
+                  {user?.accessToken && (addressEditorOpen || !selectedAddress) ? (
+                    <div className="mt-4 space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[#fbfcfa] p-3 sm:p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="font-semibold">{selectedAddress ? 'Edit address' : 'New delivery address'}</h3>
+                          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">Fields marked as required must be completed.</p>
+                        </div>
+                        {selectedAddress ? <button type="button" onClick={() => setAddressEditorOpen(false)} className="text-sm font-medium text-[var(--brand-green-dark)]">Done</button> : null}
+                      </div>
+
+                      <details open={!selectedAddress} className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white">
+                        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm font-semibold">
+                          <span className="inline-flex items-center gap-2"><MapPin aria-hidden="true" className="h-4 w-4 text-[var(--brand-green-dark)]" />Delivery location</span>
+                          <ChevronDown aria-hidden="true" className="h-4 w-4 text-[var(--text-secondary)]" />
+                        </summary>
+                        <div className="space-y-3 border-t border-[var(--border-subtle)] p-3">
+                          <CustomerLocationPicker value={locationDraft} onChange={(coordinates) => {
+                            setLocationDraft(coordinates);
+                            setCheckoutQuote(null);
+                            setLocationError('');
+                            setLocationNotice('');
+                          }} onCurrentLocation={(coordinates) => void handleCurrentLocation(coordinates)} />
+                          {reverseGeocoding ? <p className="text-sm text-[var(--text-secondary)]" role="status">Looking up your selected location…</p> : null}
+                          <p className="text-xs leading-5 text-[var(--text-secondary)]">Use Current Location or move the map pin to set your delivery point. Your browser location is only requested when you choose it.</p>
+                          {locationDraft ? <p className="rounded-lg bg-[#f3f6ef] px-3 py-2 text-xs text-[var(--text-secondary)]">Selected coordinates: {locationDraft.latitude.toFixed(6)}, {locationDraft.longitude.toFixed(6)}</p> : null}
+                        </div>
+                      </details>
+
+                      <div className="grid gap-x-3 gap-y-3 sm:grid-cols-2">
+                        <label className="text-sm text-[var(--text-secondary)]">Address label<input value={addressDraft.label} onChange={(event) => updateAddressField('label', event.target.value)} className={checkoutFieldClassName} placeholder="Home" /></label>
+                        <label className="text-sm text-[var(--text-secondary)]">Recipient name<input required autoComplete="name" value={addressDraft.recipientName} onChange={(event) => updateAddressField('recipientName', event.target.value)} className={checkoutFieldClassName} /></label>
+                        <label className="text-sm text-[var(--text-secondary)]">Phone number<input required type="tel" autoComplete="tel" value={addressDraft.phone} onChange={(event) => updateAddressField('phone', event.target.value)} className={checkoutFieldClassName} placeholder="+919876543210" /></label>
+                        <label className="text-sm text-[var(--text-secondary)] sm:col-span-2">Street address<input required autoComplete="address-line1" value={addressDraft.line1} onChange={(event) => updateAddressField('line1', event.target.value)} className={checkoutFieldClassName} /></label>
+                        <label className="text-sm text-[var(--text-secondary)] sm:col-span-2">Area / apartment / landmark<input autoComplete="address-line2" value={addressDraft.line2} onChange={(event) => updateAddressField('line2', event.target.value)} className={checkoutFieldClassName} /></label>
+                        <label className="text-sm text-[var(--text-secondary)]">City<input required autoComplete="address-level2" value={addressDraft.city} onChange={(event) => updateAddressField('city', event.target.value)} className={checkoutFieldClassName} /></label>
+                        <label className="text-sm text-[var(--text-secondary)]">State<input required autoComplete="address-level1" value={addressDraft.state} onChange={(event) => updateAddressField('state', event.target.value)} className={checkoutFieldClassName} /></label>
+                        <label className="text-sm text-[var(--text-secondary)]">PIN / postal code<input required inputMode="numeric" autoComplete="postal-code" value={addressDraft.postalCode} onChange={(event) => updateAddressField('postalCode', event.target.value)} className={checkoutFieldClassName} /></label>
+                        <label className="text-sm text-[var(--text-secondary)]">Country code<input required maxLength={2} value={addressDraft.countryCode} onChange={(event) => updateAddressField('countryCode', event.target.value.toUpperCase())} className={`${checkoutFieldClassName} uppercase`} /></label>
+                      </div>
+
+                      <button type="button" disabled={locationSaving || reverseGeocoding} onClick={() => void saveDeliveryLocation()} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-green)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-green-dark)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+                        {locationSaving ? <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Check aria-hidden="true" className="h-4 w-4" />}
+                        {locationSaving ? 'Saving address…' : 'Save address and location'}
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {locationError ? <p className="mt-3 text-sm text-rose-700" role="alert">{locationError}</p> : null}
+                  {locationNotice ? <p className="mt-3 text-sm text-emerald-700" role="status">{locationNotice}</p> : null}
+
+                  {fulfillmentType === 'DELIVERY' ? (
+                    <div className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-3" aria-live="polite">
+                      <p className="font-semibold">Delivery availability</p>
+                      {quoteLoading ? <p className="mt-1 text-sm text-[var(--text-secondary)]">Checking delivery availability…</p>
+                        : quoteError ? <p className="mt-1 text-sm text-rose-700" role="alert">{quoteError}</p>
+                          : checkoutQuote ? <p className={`mt-1 text-sm ${checkoutQuote.deliveryAvailability.available ? 'text-emerald-700' : 'text-amber-700'}`} role="status">
+                            {checkoutQuote.deliveryAvailability.message}
+                            {checkoutQuote.deliveryFee ? <span className="mt-1 block text-xs text-[var(--text-secondary)]">
+                              Distance: {checkoutQuote.deliveryFee.distanceKm ?? checkoutQuote.deliveryAvailability.distanceKm ?? '—'} km
+                              {' · '}Delivery: {formatINR(checkoutQuote.deliveryFee.appliedFee)}
+                              {checkoutQuote.deliveryFee.slabLabel ? ` · ${checkoutQuote.deliveryFee.slabLabel}` : ''}
+                            </span> : null}
+                            {checkoutQuote.deliveryAvailability.radiusKm !== null ? <span className="mt-1 block text-xs text-[var(--text-secondary)]">
+                              Delivery radius: {checkoutQuote.deliveryAvailability.radiusKm} km
+                              {checkoutQuote.deliveryAvailability.storeName ? ` · ${checkoutQuote.deliveryAvailability.storeName}` : ''}
+                            </span> : null}
+                          </p>
+                            : <p className="mt-1 text-sm text-[var(--text-secondary)]">Save your address and select a valid map location to check delivery availability.</p>}
+                    </div>
+                  ) : null}
                 </section>
 
-                <div className="rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3" aria-live="polite">
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">Delivery availability</p>
-                  {quoteLoading ? <p className="mt-2 text-sm text-[var(--text-secondary)]">Checking straight-line distance from an active store…</p>
-                    : quoteError ? <p className="mt-2 text-sm text-rose-300" role="alert">{quoteError}</p>
-                      : checkoutQuote ? <p className={`mt-2 text-sm ${checkoutQuote.deliveryAvailability.available ? 'text-emerald-300' : 'text-amber-300'}`} role="status">
-                        {checkoutQuote.deliveryAvailability.message}
-                        {checkoutQuote.deliveryFee ? <span className="mt-1 block text-xs text-[var(--text-secondary)]">
-                          Distance: {checkoutQuote.deliveryFee.distanceKm ?? checkoutQuote.deliveryAvailability.distanceKm ?? '—'} km
-                          {' · '}Delivery: {formatINR(checkoutQuote.deliveryFee.appliedFee)}
-                          {checkoutQuote.deliveryFee.slabLabel ? ` · Slab: ${checkoutQuote.deliveryFee.slabLabel}` : ''}
-                        </span> : null}
-                        {checkoutQuote.deliveryAvailability.radiusKm !== null
-                          ? <span className="block mt-1 text-xs text-[var(--text-secondary)]">
-                            Delivery radius: {checkoutQuote.deliveryAvailability.radiusKm} km
-                            {checkoutQuote.deliveryAvailability.storeName ? ` · ${checkoutQuote.deliveryAvailability.storeName}` : ''}
-                          </span>
-                          : null}
-                      </p>
-                        : selectedLocationIsSaved
-                          ? <p className="mt-2 text-sm text-[var(--text-secondary)]">Delivery availability is not available yet. Try again shortly.</p>
-                          : <p className="mt-2 text-sm text-[var(--text-secondary)]">Save your address and select a valid map location to check delivery availability. PIN codes are not used to estimate distance.</p>}
-                </div>
-                </> : <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
-                  <div>
-                    <h3 className="font-semibold text-[var(--text-primary)]">Choose a pickup store</h3>
-                    <p className="mt-1 text-sm text-[var(--text-secondary)]">Each store is checked against every item and quantity in your cart.</p>
-                  </div>
-                  <label className="block text-sm text-[var(--text-secondary)]">Store
-                    <select value={selectedLocationId} onChange={(event) => {
-                      selectLocation(event.target.value);
-                      setCheckoutQuote(null);
-                    }} className="mt-1.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-[var(--text-primary)]">
-                      <option value="" disabled>Select a store</option>
-                      {locations.map((location) => <option key={location.id} value={location.id}>{location.name} · {location.city}</option>)}
-                    </select>
-                  </label>
-                  {storeAvailabilityError ? <p className="text-sm text-rose-300" role="alert">{storeAvailabilityError}</p> : null}
-                  {storeAvailability.map((store) => <label key={store.id}
-                    className={`block cursor-pointer rounded-xl border p-4 ${selectedLocationId === store.id ? 'border-[var(--brand-green)]' : 'border-[var(--border-subtle)]'}`}>
-                    <span className="flex items-start gap-3">
-                      <input type="radio" name="pickupStore" value={store.id} checked={selectedLocationId === store.id}
-                        onChange={() => { selectLocation(store.id); setCheckoutQuote(null); }} />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--text-primary)]">
-                          <span>{store.name}</span>
-                          {store.distanceKm !== null ? <span className="text-xs font-normal text-[var(--text-secondary)]">{store.distanceKm} km away</span> : null}
-                        </span>
-                        <span className="mt-1 block text-sm text-[var(--text-secondary)]">{store.address}, {store.city}, {store.state} {store.postalCode}</span>
-                        <span className={`mt-2 block text-sm ${store.availableForOrder ? 'text-emerald-500' : 'text-amber-600'}`}>
-                          {store.availableForOrder ? 'All cart items available' : 'Cannot fulfill the complete cart'}
-                        </span>
-                        <span className="mt-2 grid gap-1 text-xs text-[var(--text-secondary)]">
-                          {store.items.map((item) => {
-                            const cartItem = cart.find((entry) => (entry.backendVariantId ?? String(entry.variantId)) === item.variantId);
-                            return <span key={item.variantId}>{cartItem?.name ?? item.variantId}: {item.available} available (need {item.requested})</span>;
-                          })}
-                        </span>
-                      </span>
+                <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-4 shadow-sm sm:p-6">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef5e7] text-[var(--brand-green-dark)]">
+                      {fulfillmentType === 'DELIVERY' ? <Truck aria-hidden="true" className="h-5 w-5" /> : <Store aria-hidden="true" className="h-5 w-5" />}
                     </span>
-                  </label>)}
-                  {quoteLoading ? <p className="text-sm text-[var(--text-secondary)]" role="status">Reserving stock availability for this store…</p>
-                    : checkoutQuote ? <p className={`text-sm ${checkoutQuote.deliveryAvailability.available ? 'text-emerald-500' : 'text-amber-600'}`} role="status">
-                      {checkoutQuote.deliveryAvailability.message}
-                    </p> : null}
-                </section>}
-              </form>
-            </div>
-            <div className="h-fit min-w-0 rounded-[24px] border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--bg-secondary)] to-[var(--bg-primary)] p-4 text-[var(--text-secondary)] sm:p-5 lg:sticky lg:top-24 lg:self-start">
-              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">Order summary</p>
-              <div className="mt-4 grid gap-3">
-                {cart.map((item) => (
-                  <div key={getCartItemKey(item)} className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3">
-                    <img src={item.image} alt={item.name} className="h-14 w-14 rounded-xl object-cover" />
-                    <div className="min-w-0">
-                      <p className="break-words font-semibold leading-5 text-[var(--text-primary)]">{item.name}</p>
-                      <p className="text-sm text-[var(--text-secondary)]">{item.quantity} × {formatINR(item.price + (item.lensSelection?.additionalPrice ?? 0))}</p>
-                      <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.category}</p>
-                      {item.frameColor || item.frameSize ? <p className="mt-1 text-xs text-[var(--text-secondary)]">{[item.frameColor && `Colour: ${item.frameColor}`, item.frameSize && `Size: ${item.frameSize}`].filter(Boolean).join(' · ')}</p> : null}
-                      {item.prescriptionType ? <p className="mt-1 text-xs text-cyan-200">{item.prescriptionType === 'PRESCRIPTION' ? 'Prescription glasses' : 'Zero power glasses (no prescription)'}</p> : null}
-                      {item.prescriptionDetails ? <div className="mt-1 space-y-0.5 text-xs text-[var(--text-secondary)]">
-                        <p>Patient: {item.prescriptionDetails.patientName || 'Not specified'}</p>
-                        <p>OD: SPH {formatPrescriptionValue(item.prescriptionDetails.rightSph)}, CYL {formatPrescriptionValue(item.prescriptionDetails.rightCyl)}, AXIS {formatPrescriptionValue(item.prescriptionDetails.rightAxis, 0)}°, ADD {formatPrescriptionValue(item.prescriptionDetails.rightAdd)}</p>
-                        <p>OS: SPH {formatPrescriptionValue(item.prescriptionDetails.leftSph)}, CYL {formatPrescriptionValue(item.prescriptionDetails.leftCyl)}, AXIS {formatPrescriptionValue(item.prescriptionDetails.leftAxis, 0)}°, ADD {formatPrescriptionValue(item.prescriptionDetails.leftAdd)}</p>
-                        <p>PD: {formatPrescriptionValue(item.prescriptionDetails.pd)} mm
-                          {item.prescriptionDetails.rightPd != null || item.prescriptionDetails.leftPd != null
-                            ? ` · Right ${formatPrescriptionValue(item.prescriptionDetails.rightPd)} mm · Left ${formatPrescriptionValue(item.prescriptionDetails.leftPd)} mm`
-                            : ''}
-                        </p>
-                      </div> : null}
-                      {item.lensSelection ? <div className="mt-1 space-y-0.5 text-xs text-cyan-200">
-                        <p>Lens category: {item.lensSelection.category ?? (item.prescriptionType === 'PRESCRIPTION' ? 'Prescription Glasses' : 'Zero Power Glasses')}</p>
-                        <p>Lens type: {item.lensSelection.type}</p>
-                        {item.lensSelection.model ? <p>Child category: {item.lensSelection.model}</p> : null}
-                        {item.lensSelection.material ? <p>Material: {item.lensSelection.material}</p> : null}
-                        <p>Coatings: {item.lensSelection.coatings.length ? item.lensSelection.coatings.join(', ') : 'None selected'}</p>
-                        {item.lensOptions?.map((option) => <p key={option.code}>{option.name}: {option.additionalCost == null || option.additionalCost === 0 ? 'Included' : `+${formatINR(option.additionalCost)}`}</p>)}
-                        {item.lensOptions?.some((option) => option.preparationDays) ? <p>Preparation: {Math.max(...item.lensOptions.map((option) => option.preparationDays ?? 0))} days</p> : null}
-                      </div> : null}
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[var(--brand-green-dark)]">Step 2</p>
+                      <h2 className="mt-0.5 text-lg font-semibold">Delivery Method</h2>
+                      <p className="mt-1 text-sm text-[var(--text-secondary)]">Choose how you would like to receive your order.</p>
                     </div>
-                    <span className="justify-self-end text-right text-sm font-semibold text-[var(--text-primary)]">{formatINR((item.price + (item.lensSelection?.additionalPrice ?? 0)) * item.quantity)}</span>
                   </div>
-                ))}
-              </div>
-              <div className="mt-4 rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <legend className="sr-only">Choose delivery method</legend>
+                    {(['DELIVERY', 'PICKUP'] as const).map((type) => (
+                      <label key={type} className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border p-3 ${fulfillmentType === type ? 'border-[var(--brand-green)] bg-[#f6faef]' : 'border-[var(--border-subtle)]'}`}>
+                        <input type="radio" name="fulfillmentType" value={type} checked={fulfillmentType === type} onChange={() => {
+                          setFulfillmentType(type);
+                          setCheckoutQuote(null);
+                          setPaymentError('');
+                        }} />
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-secondary)] text-[var(--brand-green-dark)]">
+                          {type === 'DELIVERY' ? <Truck aria-hidden="true" className="h-4 w-4" /> : <Store aria-hidden="true" className="h-4 w-4" />}
+                        </span>
+                        <span>
+                          <span className="block text-sm font-semibold">{type === 'DELIVERY' ? 'Home Delivery' : 'Store Pickup'}</span>
+                          <span className="block text-xs text-[var(--text-secondary)]">{type === 'DELIVERY' ? 'Delivered to your address' : 'Collect from an available store'}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+
+                  {fulfillmentType === 'PICKUP' ? (
+                    <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[#fbfcfa] p-3 sm:p-4">
+                      <div>
+                        <h3 className="font-semibold">Choose a pickup store</h3>
+                        <p className="mt-1 text-sm text-[var(--text-secondary)]">Availability is checked against every item and quantity in your cart.</p>
+                      </div>
+                      <label className="block text-sm text-[var(--text-secondary)]">Store
+                        <select value={selectedLocationId} onChange={(event) => {
+                          selectLocation(event.target.value);
+                          setCheckoutQuote(null);
+                        }} className={checkoutFieldClassName}>
+                          <option value="" disabled>Select a store</option>
+                          {locations.map((location) => <option key={location.id} value={location.id}>{location.name} · {location.city}</option>)}
+                        </select>
+                      </label>
+                      {storeAvailabilityError ? <p className="text-sm text-rose-700" role="alert">{storeAvailabilityError}</p> : null}
+                      {storeAvailability.map((store) => (
+                        <label key={store.id} className={`block cursor-pointer rounded-xl border p-3 sm:p-4 ${selectedLocationId === store.id ? 'border-[var(--brand-green)] bg-[#f6faef]' : 'border-[var(--border-subtle)] bg-white'}`}>
+                          <span className="flex items-start gap-3">
+                            <input type="radio" name="pickupStore" value={store.id} checked={selectedLocationId === store.id} onChange={() => {
+                              selectLocation(store.id);
+                              setCheckoutQuote(null);
+                            }} />
+                            <span className="min-w-0 flex-1">
+                              <span className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                                <span>{store.name}</span>
+                                {store.distanceKm !== null ? <span className="text-xs font-normal text-[var(--text-secondary)]">{store.distanceKm} km away</span> : null}
+                              </span>
+                              <span className="mt-1 block text-sm leading-5 text-[var(--text-secondary)]">{store.address}, {store.city}, {store.state} {store.postalCode}</span>
+                              <span className={`mt-2 block text-sm ${store.availableForOrder ? 'text-emerald-700' : 'text-amber-700'}`}>{store.availableForOrder ? 'All cart items available' : 'Cannot fulfill the complete cart'}</span>
+                              <span className="mt-2 grid gap-1 text-xs text-[var(--text-secondary)]">
+                                {store.items.map((item) => {
+                                  const cartItem = cart.find((entry) => (entry.backendVariantId ?? String(entry.variantId)) === item.variantId);
+                                  return <span key={item.variantId}>{cartItem?.name ?? item.variantId}: {item.available} available (need {item.requested})</span>;
+                                })}
+                              </span>
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                      {quoteLoading ? <p className="text-sm text-[var(--text-secondary)]" role="status">Checking stock for this store…</p>
+                        : checkoutQuote ? <p className={`text-sm ${checkoutQuote.deliveryAvailability.available ? 'text-emerald-700' : 'text-amber-700'}`} role="status">{checkoutQuote.deliveryAvailability.message}</p> : null}
+                    </div>
+                  ) : null}
+                </section>
+
+                <section className="rounded-3xl border border-[var(--border-subtle)] bg-white p-4 shadow-sm sm:p-6">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef5e7] text-[var(--brand-green-dark)]">
+                      <CreditCard aria-hidden="true" className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[var(--brand-green-dark)]">Step 3</p>
+                      <h2 className="mt-0.5 text-lg font-semibold">Payment Method</h2>
+                      <p className="mt-1 text-sm text-[var(--text-secondary)]">Payment is securely processed by Razorpay.</p>
+                    </div>
+                  </div>
+                  <label className="mt-4 flex min-h-16 cursor-default items-center gap-3 rounded-2xl border border-[var(--brand-green)] bg-[#f6faef] p-3 sm:p-4">
+                    <input type="radio" name="paymentMethod" checked readOnly aria-label="Online payment selected" />
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[var(--brand-green-dark)]">
+                      <CreditCard aria-hidden="true" className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">Online Payment</span>
+                      <span className="mt-0.5 block text-xs text-[var(--text-secondary)]">Cards, UPI and other Razorpay options</span>
+                    </span>
+                    <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--brand-green-dark)]" />
+                  </label>
+                  {maintenanceStatus?.maintenanceActive && (maintenanceStatus.maintenanceType === 'PAYMENT' || maintenanceStatus.maintenanceType === 'FULL_SYSTEM')
+                    ? <p className="mt-3 text-sm text-amber-700" role="status">{maintenanceStatus.message || 'Payments are temporarily unavailable.'}</p> : null}
+                </section>
+              </form>
+
+              <aside className="h-fit min-w-0 rounded-3xl border border-[var(--border-subtle)] bg-white p-4 shadow-sm sm:p-5 lg:sticky lg:top-24">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">Loyalty points</p>
-                    <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                      {availableLoyaltyPoints} points available
-                    </p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[var(--brand-green-dark)]">Your order</p>
+                    <h2 className="mt-1 text-lg font-semibold">Order Summary</h2>
+                    <p className="mt-1 text-sm text-[var(--text-secondary)]">{cart.length} {cart.length === 1 ? 'item' : 'items'} in your bag</p>
                   </div>
-                  <button type="button" disabled={quoteLoading || !loyaltySettings || !loyaltySettings.enabled
-                    || maximumRedeemablePoints < (loyaltySettings?.minimumRedemptionPoints ?? 1)}
-                    onClick={() => {
-                      setLoyaltyPointsInput(String(maximumRedeemablePoints));
-                      setPaymentError('');
-                    }}
-                    className="rounded-full border border-[var(--border-subtle)] px-4 py-2 text-xs font-semibold text-cyan-200 disabled:opacity-50">
-                    Use maximum
-                  </button>
+                  <span className="rounded-full bg-[#f2f5ef] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">{cart.length} items</span>
                 </div>
-                <label htmlFor="loyalty-points" className="mt-3 block text-xs text-[var(--text-secondary)]">Points to redeem</label>
-                <input id="loyalty-points" type="text" inputMode="numeric" pattern="[0-9]*"
-                  value={loyaltyPointsInput}
-                  onChange={(event) => {
-                    setLoyaltyPointsInput(event.target.value);
-                    setPaymentError('');
-                  }}
-                  className="mt-1.5 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none" />
-                {loyaltyPointsInput ? <button type="button" onClick={() => {
-                  setLoyaltyPointsInput('');
-                  setPaymentError('');
-                }} className="mt-2 text-xs text-cyan-200 underline">Remove points</button> : null}
-                {loyaltyValidation.error ? <p className="mt-2 text-xs text-rose-300" role="alert">{loyaltyValidation.error}</p> : null}
-                {loyaltySettingsError && loyaltyPointsInput ? <p className="mt-2 text-xs text-rose-300" role="alert">{loyaltySettingsError}</p> : null}
-                {redemptionPreviewLoading ? <p className="mt-2 text-xs text-[var(--text-secondary)]" role="status">Validating points...</p> : null}
-                {redemptionPreviewError ? <div className="mt-2 flex items-center justify-between gap-3 text-xs text-rose-300" role="alert">
-                  <span>{redemptionPreviewError}</span>
-                  <button type="button" onClick={() => setRedemptionPreviewRetry((attempt) => attempt + 1)} className="underline">Retry</button>
-                </div> : null}
-                {loyaltyValidation.points > 0 && !loyaltyValidation.error && loyaltyDiscount > 0
-                  ? <p className="mt-2 text-xs text-emerald-300">
-                    {currentRedemptionPreview ? 'Loyalty discount' : 'Estimated loyalty discount'}: {formatINR(loyaltyDiscount)}
-                  </p> : null}
-              </div>
-              <div className="mt-4 rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-4">
-                <label htmlFor="checkout-coupon" className="text-sm text-[var(--text-secondary)]">Have a coupon code?</label>
-                <div className="mt-2 flex gap-2"><input id="checkout-coupon" value={couponCode} onChange={(event) => setCouponCode(event.target.value)} placeholder="Enter coupon code" className="min-w-0 flex-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none" /><button type="button" disabled={couponLoading || !couponCode.trim()} onClick={handleApplyCoupon} className="rounded-full bg-[#7CBF00] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50">{couponLoading ? 'Applying...' : 'Apply'}</button></div>
-                {couponError ? <p className="mt-2 text-xs text-rose-300" role="alert">{couponError}</p> : null}
-                {appliedCoupon ? <div className="mt-3 flex items-center justify-between gap-3 text-xs text-cyan-200"><span>✓ Coupon {appliedCoupon.code} applied · You saved {formatINR(checkoutQuote?.discount ?? discount)}</span><button type="button" onClick={removeCoupon} className="text-cyan-300 underline">Remove</button></div> : null}
-              </div>
-              <div className="mt-4 grid gap-2 border-t border-[var(--border-subtle)] pt-4 text-sm">
-                <div className="flex justify-between text-[var(--text-secondary)]"><span>Subtotal</span><span>{formatINR(checkoutQuote?.subtotal ?? subtotal)}</span></div>
-                {checkoutQuote?.couponDiscount ? <div className="flex justify-between text-cyan-200"><span>{appliedCoupon?.code ?? 'Coupon'} discount</span><span>-{formatINR(checkoutQuote.couponDiscount)}</span></div> : null}
-                {checkoutQuote?.membershipDiscount ? <div className="flex justify-between text-cyan-200"><span>Membership discount</span><span>-{formatINR(checkoutQuote.membershipDiscount)}</span></div> : null}
-                {loyaltyDiscount > 0 ? <div className="flex justify-between text-emerald-300"><span>Loyalty points ({loyaltyValidation.points})</span><span>-{formatINR(loyaltyDiscount)}</span></div> : null}
-                <div className="border-t border-[var(--border-subtle)] pt-2"><GstBreakdown breakdown={checkoutGst} /></div>
-                <div className="flex justify-between text-[var(--text-secondary)]"><span>Shipping</span><span>{checkoutQuote ? checkoutQuote.shipping === 0 ? 'FREE' : formatINR(checkoutQuote.shipping) : quoteLoading ? 'Calculating...' : '—'}</span></div>
-                <div className="flex justify-between border-t border-[var(--border-subtle)] pt-2 text-lg font-semibold text-[var(--text-primary)]"><span>Total</span><span>{checkoutQuote ? formatINR(payableTotal) : quoteLoading ? 'Calculating...' : '—'}</span></div>
-                {quoteError ? <p className="text-xs text-rose-300" role="alert">{quoteError}</p> : null}
-              </div>
-              <div className="mt-4 rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-4">
-                <label className="text-sm text-[var(--text-secondary)]">
-                  <span className="block text-xs uppercase tracking-[0.25em] text-[var(--text-secondary)]">Shipping option</span>
-                  <select value={shippingOption} onChange={(event) => setShippingOption(event.target.value)} className="mt-2 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none">
+
+                <div className="mt-4 space-y-3">
+                  {(orderSummaryExpanded ? cart : cart.slice(0, 1)).map((item) => (
+                    <div key={getCartItemKey(item)} className="grid grid-cols-[4rem_minmax(0,1fr)] gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[#fbfcfa] p-3">
+                      <div className="flex aspect-square h-16 w-16 items-center justify-center overflow-hidden rounded-xl bg-white">
+                        <img src={item.image} alt={item.name} className="h-full w-full object-contain" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="min-w-0 break-words font-semibold leading-5">{item.name}</p>
+                          <span className="shrink-0 text-sm font-semibold">{formatINR((item.price + (item.lensSelection?.additionalPrice ?? 0)) * item.quantity)}</span>
+                        </div>
+                        <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.quantity} × {formatINR(item.price + (item.lensSelection?.additionalPrice ?? 0))}</p>
+                        <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.category}</p>
+                        {item.frameColor || item.frameSize ? <p className="mt-1 text-xs text-[var(--text-secondary)]">{[item.frameColor && `Colour: ${item.frameColor}`, item.frameSize && `Size: ${item.frameSize}`].filter(Boolean).join(' · ')}</p> : null}
+                        {item.prescriptionType ? <p className="mt-1 text-xs text-[var(--brand-green-dark)]">{item.prescriptionType === 'PRESCRIPTION' ? 'Prescription glasses' : 'Zero power glasses (no prescription)'}</p> : null}
+                        {item.prescriptionDetails ? <div className="mt-2 space-y-0.5 text-xs leading-5 text-[var(--text-secondary)]">
+                          <p>Patient: {item.prescriptionDetails.patientName || 'Not specified'}</p>
+                          <p>OD: SPH {formatPrescriptionValue(item.prescriptionDetails.rightSph)}, CYL {formatPrescriptionValue(item.prescriptionDetails.rightCyl)}, AXIS {formatPrescriptionValue(item.prescriptionDetails.rightAxis, 0)}°, ADD {formatPrescriptionValue(item.prescriptionDetails.rightAdd)}</p>
+                          <p>OS: SPH {formatPrescriptionValue(item.prescriptionDetails.leftSph)}, CYL {formatPrescriptionValue(item.prescriptionDetails.leftCyl)}, AXIS {formatPrescriptionValue(item.prescriptionDetails.leftAxis, 0)}°, ADD {formatPrescriptionValue(item.prescriptionDetails.leftAdd)}</p>
+                          <p>PD: {formatPrescriptionValue(item.prescriptionDetails.pd)} mm
+                            {item.prescriptionDetails.rightPd != null || item.prescriptionDetails.leftPd != null
+                              ? ` · Right ${formatPrescriptionValue(item.prescriptionDetails.rightPd)} mm · Left ${formatPrescriptionValue(item.prescriptionDetails.leftPd)} mm`
+                              : ''}
+                          </p>
+                        </div> : null}
+                        {item.lensSelection ? <div className="mt-2 space-y-0.5 text-xs leading-5 text-[var(--text-secondary)]">
+                          <p>Lens category: {item.lensSelection.category ?? (item.prescriptionType === 'PRESCRIPTION' ? 'Prescription Glasses' : 'Zero Power Glasses')}</p>
+                          <p>Lens type: {item.lensSelection.type}</p>
+                          {item.lensSelection.model ? <p>Child category: {item.lensSelection.model}</p> : null}
+                          {item.lensSelection.material ? <p>Material: {item.lensSelection.material}</p> : null}
+                          <p>Coatings: {item.lensSelection.coatings.length ? item.lensSelection.coatings.join(', ') : 'None selected'}</p>
+                          {item.lensOptions?.map((option) => <p key={option.code}>{option.name}: {option.additionalCost == null || option.additionalCost === 0 ? 'Included' : `+${formatINR(option.additionalCost)}`}</p>)}
+                          {item.lensOptions?.some((option) => option.preparationDays) ? <p>Preparation: {Math.max(...item.lensOptions.map((option) => option.preparationDays ?? 0))} days</p> : null}
+                        </div> : null}
+                      </div>
+                    </div>
+                  ))}
+                  {cart.length > 1 ? (
+                    <button type="button" aria-expanded={orderSummaryExpanded} onClick={() => setOrderSummaryExpanded((expanded) => !expanded)} className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[var(--brand-green-dark)] hover:bg-[#f6faef]">
+                      {orderSummaryExpanded ? <>Show less <ChevronUp aria-hidden="true" className="h-4 w-4" /></> : <>View {cart.length - 1} more {cart.length - 1 === 1 ? 'item' : 'items'} <ChevronDown aria-hidden="true" className="h-4 w-4" /></>}
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="mt-4 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#fbfcfa]">
+                  <button type="button" aria-expanded={loyaltyExpanded} onClick={() => setLoyaltyExpanded((expanded) => !expanded)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left">
+                    <span>
+                      <span className="block text-sm font-semibold">Loyalty points</span>
+                      <span className="mt-0.5 block text-xs text-[var(--text-secondary)]">{availableLoyaltyPoints} points available</span>
+                    </span>
+                    {loyaltyExpanded ? <ChevronUp aria-hidden="true" className="h-4 w-4" /> : <ChevronDown aria-hidden="true" className="h-4 w-4" />}
+                  </button>
+                  {loyaltyExpanded ? (
+                    <div className="border-t border-[var(--border-subtle)] px-4 pb-4 pt-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label htmlFor="loyalty-points" className="text-xs font-medium text-[var(--text-secondary)]">Points to redeem</label>
+                        <button type="button" disabled={quoteLoading || !loyaltySettings || !loyaltySettings.enabled
+                          || maximumRedeemablePoints < (loyaltySettings?.minimumRedemptionPoints ?? 1)} onClick={() => {
+                            setLoyaltyPointsInput(String(maximumRedeemablePoints));
+                            setPaymentError('');
+                          }} className="min-h-9 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--brand-green-dark)] disabled:opacity-50">
+                          Use maximum
+                        </button>
+                      </div>
+                      <input id="loyalty-points" type="text" inputMode="numeric" pattern="[0-9]*" value={loyaltyPointsInput} onChange={(event) => {
+                        setLoyaltyPointsInput(event.target.value);
+                        setPaymentError('');
+                      }} className={checkoutFieldClassName} />
+                      {loyaltyPointsInput ? <button type="button" onClick={() => {
+                        setLoyaltyPointsInput('');
+                        setPaymentError('');
+                      }} className="mt-2 text-xs font-medium text-[var(--brand-green-dark)] underline">Remove points</button> : null}
+                      {loyaltyValidation.error ? <p className="mt-2 text-xs text-rose-700" role="alert">{loyaltyValidation.error}</p> : null}
+                      {loyaltySettingsError && loyaltyPointsInput ? <p className="mt-2 text-xs text-rose-700" role="alert">{loyaltySettingsError}</p> : null}
+                      {redemptionPreviewLoading ? <p className="mt-2 text-xs text-[var(--text-secondary)]" role="status">Validating points…</p> : null}
+                      {redemptionPreviewError ? <div className="mt-2 flex items-center justify-between gap-3 text-xs text-rose-700" role="alert">
+                        <span>{redemptionPreviewError}</span>
+                        <button type="button" onClick={() => setRedemptionPreviewRetry((attempt) => attempt + 1)} className="underline">Retry</button>
+                      </div> : null}
+                      {loyaltyValidation.points > 0 && !loyaltyValidation.error && loyaltyDiscount > 0
+                        ? <p className="mt-2 text-xs text-emerald-700">{currentRedemptionPreview ? 'Loyalty discount' : 'Estimated loyalty discount'}: {formatINR(loyaltyDiscount)}</p> : null}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="mt-3 rounded-2xl border border-[var(--border-subtle)] bg-[#fbfcfa] p-4">
+                  <label htmlFor="checkout-coupon" className="text-sm font-semibold">Coupon code</label>
+                  <div className="mt-2 flex gap-2">
+                    <input id="checkout-coupon" value={couponCode} onChange={(event) => setCouponCode(event.target.value)} placeholder="Enter coupon code" className={`${checkoutFieldClassName} mt-0 min-w-0 flex-1`} />
+                    <button type="button" disabled={couponLoading || !couponCode.trim()} onClick={handleApplyCoupon} className="min-h-12 shrink-0 rounded-xl bg-[var(--brand-green)] px-4 text-sm font-semibold text-white hover:bg-[var(--brand-green-dark)] disabled:cursor-not-allowed disabled:opacity-50">{couponLoading ? 'Applying…' : 'Apply'}</button>
+                  </div>
+                  {couponError ? <p className="mt-2 text-xs text-rose-700" role="alert">{couponError}</p> : null}
+                  {appliedCoupon ? <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#eef5e7] p-3 text-xs text-[var(--brand-green-dark)]">
+                    <span>Coupon {appliedCoupon.code} applied · You saved {formatINR(checkoutQuote?.discount ?? discount)}</span>
+                    <button type="button" onClick={removeCoupon} className="shrink-0 font-semibold underline">Remove</button>
+                  </div> : null}
+                </div>
+
+                <div className="mt-4 grid gap-2 border-t border-[var(--border-subtle)] pt-4 text-sm">
+                  <div className="flex justify-between gap-3 text-[var(--text-secondary)]"><span>Subtotal</span><span>{formatINR(checkoutQuote?.subtotal ?? subtotal)}</span></div>
+                  {checkoutQuote?.couponDiscount ? <div className="flex justify-between gap-3 text-[var(--brand-green-dark)]"><span>{appliedCoupon?.code ?? 'Coupon'} discount</span><span>-{formatINR(checkoutQuote.couponDiscount)}</span></div> : null}
+                  {checkoutQuote?.membershipDiscount ? <div className="flex justify-between gap-3 text-[var(--brand-green-dark)]"><span>Membership discount</span><span>-{formatINR(checkoutQuote.membershipDiscount)}</span></div> : null}
+                  {loyaltyDiscount > 0 ? <div className="flex justify-between gap-3 text-[var(--brand-green-dark)]"><span>Loyalty points ({loyaltyValidation.points})</span><span>-{formatINR(loyaltyDiscount)}</span></div> : null}
+                  <div className="border-t border-[var(--border-subtle)] pt-2"><GstBreakdown breakdown={checkoutGst} /></div>
+                  <div className="flex justify-between gap-3 text-[var(--text-secondary)]"><span>Delivery</span><span>{checkoutQuote ? checkoutQuote.shipping === 0 ? 'FREE' : formatINR(checkoutQuote.shipping) : quoteLoading ? 'Calculating…' : '—'}</span></div>
+                  <div className="flex justify-between gap-3 border-t border-[var(--border-subtle)] pt-3 text-lg font-semibold text-[var(--text-primary)]">
+                    <span>Total payable</span><span>{checkoutQuote ? formatINR(payableTotal) : quoteLoading ? 'Calculating…' : '—'}</span>
+                  </div>
+                  {quoteError ? <p className="text-xs text-rose-700" role="alert">{quoteError}</p> : null}
+                </div>
+
+                <label className="mt-4 block rounded-2xl border border-[var(--border-subtle)] bg-[#fbfcfa] p-4 text-sm text-[var(--text-secondary)]">
+                  <span className="block font-semibold text-[var(--text-primary)]">Delivery preference</span>
+                  <select value={shippingOption} onChange={(event) => setShippingOption(event.target.value)} className={checkoutFieldClassName}>
                     {fulfillmentType === 'PICKUP' ? <option value="pickup">Store pickup</option> : <>
                       <option value="standard">Standard delivery</option>
                       <option value="express">Express delivery</option>
@@ -944,36 +1165,34 @@ export default function CheckoutPage() {
                     </>}
                   </select>
                 </label>
-              </div>
-              {paymentError ? <p className="mt-4 text-sm text-rose-300" role="alert">{paymentError}</p> : null}
-              {paymentState ? <p className="mt-4 text-sm text-amber-300" role="status">{paymentState}</p> : null}
-              <button
-                type="submit"
-                form="checkout-form"
-                disabled={paymentDisabled}
-                aria-busy={paymentLoading}
-                className="mt-4 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[var(--brand-green)] px-5 py-4 text-base font-semibold text-[var(--text-primary)] shadow-lg shadow-black/10 transition hover:bg-[var(--brand-green-light)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {paymentLoading ? <>
-                  <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" />
-                  <span role="status">Opening Razorpay…</span>
-                </> : <>
-                  <span>Pay {checkoutQuote ? formatINR(payableTotal) : '—'} Securely</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2 py-1 text-xs font-bold text-[#0b1f3a]" aria-label="Razorpay">
-                    <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4">
-                      <path d="M3 2h7.6L5 18H1.5L7 5H3z" fill="#3395ff" />
-                      <path d="M10.8 2H18L12.5 18H9l3.6-10.4H9.2z" fill="#072654" />
-                    </svg>
-                    <span>Razorpay</span>
-                  </span>
-                </>}
-              </button>
-              <p className="mt-3 flex items-center justify-center gap-2 text-xs text-[var(--text-secondary)]">
-                <LockKeyhole aria-hidden="true" className="h-4 w-4 text-[var(--brand-green)]" />
-                Secure payment powered by Razorpay
-              </p>
+
+                {paymentError ? <p className="mt-4 text-sm text-rose-700" role="alert">{paymentError}</p> : null}
+                {paymentState ? <p className="mt-3 text-sm text-amber-700" role="status">{paymentState}</p> : null}
+
+                <button type="submit" form="checkout-form" disabled={paymentDisabled || !user?.accessToken} aria-busy={paymentLoading} className="mt-4 hidden min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--brand-green)] px-5 py-4 text-base font-semibold text-white shadow-sm transition hover:bg-[var(--brand-green-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50 md:flex">
+                  {paymentLoading ? <><LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" /><span role="status">Opening Razorpay…</span></> : <>Place Order · {checkoutQuote ? formatINR(payableTotal) : '—'} <LockKeyhole aria-hidden="true" className="h-4 w-4" /></>}
+                </button>
+                <p className="mt-3 hidden items-center justify-center gap-2 text-xs text-[var(--text-secondary)] md:flex">
+                  <ShieldCheck aria-hidden="true" className="h-4 w-4 text-[var(--brand-green-dark)]" />
+                  Secure payment powered by Razorpay
+                </p>
+              </aside>
             </div>
-          </div>
+
+            <div className="checkout-mobile-bar md:hidden">
+              <div className="mx-auto flex max-w-7xl items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-secondary)]">Total payable</p>
+                  <p className="truncate text-base font-bold text-[var(--text-primary)]">{checkoutQuote ? formatINR(payableTotal) : quoteLoading ? 'Calculating…' : '—'}</p>
+                </div>
+                <button type="submit" form="checkout-form" disabled={paymentDisabled || !user?.accessToken} aria-busy={paymentLoading} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-green)] px-5 text-sm font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50">
+                  {paymentLoading ? <><LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" /><span>Opening…</span></> : <>Place Order <LockKeyhole aria-hidden="true" className="h-4 w-4" /></>}
+                </button>
+              </div>
+              {paymentError ? <p className="mx-auto mt-2 max-w-7xl text-xs text-rose-700" role="alert">{paymentError}</p> : null}
+              {paymentState ? <p className="mx-auto mt-2 max-w-7xl text-xs text-amber-700" role="status">{paymentState}</p> : null}
+            </div>
+          </>
         )}
       </main>
       <Footer />

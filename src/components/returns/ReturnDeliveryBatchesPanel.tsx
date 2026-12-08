@@ -212,10 +212,10 @@ function ReturnDeliveryBatchSection({
       <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold">Secure link ready · {created.batch.routeName}</p><p className="mt-1 break-all text-xs">{linkPath}</p></div>
         <div className="flex flex-wrap gap-2"><Button type="button" className="px-3 py-2 text-xs" onClick={() => share(linkPath)}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp Share</Button><Button type="button" variant="ghost" className="px-3 py-2 text-xs" onClick={() => void copy(linkPath, 'Link')}><Copy className="mr-1 h-4 w-4" />Copy Link</Button><Button type="button" variant="ghost" className="px-2 py-2" onClick={() => setCreated(null)} aria-label="Close generated link and OTPs"><X className="h-4 w-4" /></Button></div>
       </div>
-      <p className="mt-3 text-xs text-amber-200">Share the route link with the delivery person. Send each request’s OTP separately to its customer.</p>
+      <p className="mt-3 text-xs text-amber-200">Share only the route link with the delivery person. Each request’s OTP is sent to the contact saved on its order when pickup or delivery is triggered.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{created.deliveryOtps.map((entry) => <div key={entry.orderId} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-        <p className="text-xs text-[var(--text-secondary)]">{entry.requestNumber ?? entry.orderNumber} · {entry.recipientName}</p><p className="mt-1 font-mono text-lg tracking-[0.2em]">{entry.otp}</p>
-        <Button type="button" variant="ghost" className="mt-2 px-2 py-1 text-xs" onClick={() => void copy(entry.otp, `${entry.requestNumber ?? entry.orderNumber} OTP`)}><Copy className="mr-1 h-3 w-3" />Copy OTP</Button>
+        <p className="text-xs text-[var(--text-secondary)]">{entry.requestNumber ?? entry.orderNumber} · {entry.recipientName}</p>
+        <p className="mt-1 text-xs">Saved delivery contact · {entry.phone}</p>
       </div>)}</div>
     </div> : null}
 

@@ -259,6 +259,8 @@ public class AuthService {
             user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString() + UUID.randomUUID()));
             user.setStatus("ACTIVE");
             user.setEmailVerifiedAt(Instant.now());
+            user.setGoogleOAuthEnabled(true);
+            user.setGoogleProfilePictureUrl(identity.pictureUrl());
             user.getRoles().add(roles.findByCode("CUSTOMER").orElseThrow());
             users.save(user);
 
@@ -278,6 +280,10 @@ public class AuthService {
                         "This Google account cannot be used to sign in.");
             }
             user.setEmailVerifiedAt(user.getEmailVerifiedAt() == null ? Instant.now() : user.getEmailVerifiedAt());
+            user.setGoogleOAuthEnabled(true);
+            if (identity.pictureUrl() != null && !identity.pictureUrl().isBlank()) {
+                user.setGoogleProfilePictureUrl(identity.pictureUrl());
+            }
             user.setStatus("ACTIVE");
             user.setLastLoginAt(Instant.now());
             auditLogs.record(user, "AUTH_GOOGLE_LOGIN");

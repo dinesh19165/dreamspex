@@ -19,8 +19,6 @@ import com.dreamspex.franchise.FranchiseService;
 import com.dreamspex.delivery.DeliveryFeeService;
 import com.fasterxml.jackson.core.JsonProcessingException; import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired; import org.springframework.boot.context.properties.EnableConfigurationProperties; import org.springframework.http.HttpStatus; import org.springframework.stereotype.Service; import org.springframework.transaction.annotation.Transactional;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.data.domain.PageRequest;
 import java.io.IOException; import java.io.InputStream; import java.math.*; import java.time.Instant; import java.util.*; import static com.dreamspex.order.OrderDtos.*;
 import static com.dreamspex.catalog.dto.CatalogDtos.*;
 
@@ -93,7 +91,6 @@ public class OrderService {
      order.setUser(user);
      order.setFulfillmentStore(serviceability.store());
      order.setFulfillmentType(fulfillmentType);
-     order.setReservationExpiresAt(Instant.now().plusSeconds(30 * 60));
      order.setAddressId(address == null ? null : address.getId());
      order.setAddressSnapshot(address == null ? null : snapshot(address));
      order.setGstSnapshot(writeGstSnapshot(gst));
@@ -168,30 +165,6 @@ public class OrderService {
      return response(order);
  }
 
- @Scheduled(fixedDelayString = "${DREAMSPEX_ORDER_RESERVATION_EXPIRY_POLL_MS:60000}")
- @Transactional
- public void expirePendingReservations() {
-     for (Order order : orders.findExpiredReservationsForUpdate(Instant.now(), PageRequest.of(0, 100))) {
-         order.setStatus("CANCELLED");
-         order.setPaymentStatus("EXPIRED");
-         order.setReservationExpiresAt(null);
-         addHistory(order, "CANCELLED", "Payment reservation expired.", order.getUser());
-         if (franchiseService != null) franchiseService.releaseOrder(order, false);
-         if (!isFranchiseManaged(order)) {
-             for (OrderItem item : order.getItems()) {
-                 ProductVariant variant = variants.findWithLockByIdAndStatus(item.getVariant().getId(), "ACTIVE")
-                         .orElse(null);
-                 if (variant != null) {
-                     variant.setReservedQuantity(Math.max(0, variant.getReservedQuantity() - item.getQuantity()));
-                 }
-             }
-         }
-         notifications.create(order.getUser(), "ORDER_CANCELLED", "Order expired",
-                 "Your order " + order.getOrderNumber() + " expired because payment was not completed.");
-         notifications.enqueueSms("order:" + order.getId() + ":ORDER_EXPIRED", "ORDER_CANCELLED",
-                 order, Map.of("VAR1", order.getOrderNumber()));
-     }
- }
  @Transactional(readOnly=true) public List<AdminOrderResponse> adminOrders(){return orders.findAllByOrderByCreatedAtDesc().stream().map(order->adminResponse(order,false)).toList();}
  @Transactional(readOnly=true) public List<AdminOrderResponse> adminOrderReports(){
   List<Order> reportOrders=orders.findAllForAdminReport();

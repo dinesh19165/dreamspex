@@ -302,10 +302,10 @@ public class DeliveryBatchService {
         List<DeliveryBatchOrder> batchItems = batchOrders.findByBatchIdOrderByCreatedAtAsc(batchId);
         String code = rotateOtp(item, batchItems, Instant.now().plus(LINK_LIFETIME));
         Order deliveryOrder = item.getOrder();
+        DriverOrder order = driverOrder(item);
         notifications.enqueueDeliveryOtp(otpEventKey(deliveryOrder.getId(), code),
                 deliveryOrder.getUser(), deliveryOrder.getId(), deliveryOrder.getOrderNumber(),
-                java.util.Map.of("number", code), item.getOtpExpiresAt());
-        DriverOrder order = driverOrder(item);
+                order.phone(), java.util.Map.of("number", code), item.getOtpExpiresAt());
         return new OneTimeOtp(orderId, order.orderNumber(), order.recipientName(), order.phone(), code, null);
     }
 
@@ -386,7 +386,7 @@ public class DeliveryBatchService {
                     Instant.now().plus(LINK_LIFETIME));
             CustomerSmsNotificationService.EnqueueResult smsResult = notifications.enqueueDeliveryOtp(
                     otpEventKey(order.getId(), code), order.getUser(), order.getId(), order.getOrderNumber(),
-                    java.util.Map.of("number", code), item.getOtpExpiresAt());
+                    driverOrder(item).phone(), java.util.Map.of("number", code), item.getOtpExpiresAt());
             otpSmsStatus = smsResult.status();
             otpSmsMessage = smsResult.message();
             notifications.enqueueSms("order:" + order.getId() + ":OUT_FOR_DELIVERY",
@@ -539,7 +539,7 @@ public class DeliveryBatchService {
                 Order deliveryOrder = item.getOrder();
                 notifications.enqueueDeliveryOtp(otpEventKey(deliveryOrder.getId(), code),
                         deliveryOrder.getUser(), deliveryOrder.getId(), deliveryOrder.getOrderNumber(),
-                        java.util.Map.of("number", code), expiry);
+                        order.phone(), java.util.Map.of("number", code), expiry);
             }
             codes.add(new OneTimeOtp(item.getOrder() == null ? item.getReturnRequest().getId() : item.getOrder().getId(),
                     item.getOrder() == null ? item.getReturnRequest().getRequestNumber() : item.getOrder().getOrderNumber(),

@@ -72,16 +72,59 @@ import MaintenancePage from './pages/MaintenancePage';
 import AdminMaintenancePage from './pages/AdminMaintenancePage';
 import AdminActivityLogsPage from './pages/AdminActivityLogsPage';
 import { useMaintenance } from './context/MaintenanceContext';
+import ProfileCompletionPage from './pages/ProfileCompletionPage';
+import { profileService } from './services/profileService';
 
 function RootEntry({ onReady, onTaglineChange }: { onReady: () => void; onTaglineChange: (tagline: string | null) => void }) {
   return <HomePage onInitialDataReady={onReady} onTaglineChange={onTaglineChange} />;
 }
 
-function CustomerRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, role } = useAuth();
+function CustomerRoute({ children, allowGuest = false }: { children: React.ReactNode; allowGuest?: boolean }) {
+  const { isAuthenticated, role, user } = useAuth();
   const location = useLocation();
-  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />;
+  const [profileStatus, setProfileStatus] = useState<{
+    token: string;
+    state: 'loading' | 'ready' | 'error';
+    required: boolean;
+    message?: string;
+  } | null>(null);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    if (!isAuthenticated || role !== 'CUSTOMER') return;
+    const token = user?.accessToken;
+    if (!token) {
+      setProfileStatus({ token: '', state: 'error', required: true, message: 'Your session needs to be refreshed. Sign in again to continue.' });
+      return;
+    }
+    let active = true;
+    setProfileStatus({ token, state: 'loading', required: false });
+    profileService.get(token).then((profile) => {
+      if (active) setProfileStatus({ token, state: 'ready', required: profile.profileCompletionRequired });
+    }).catch((reason: unknown) => {
+      if (active) setProfileStatus({
+        token, state: 'error', required: false,
+        message: reason instanceof Error ? reason.message : 'Unable to verify your profile.',
+      });
+    });
+    return () => { active = false; };
+  }, [isAuthenticated, retry, role, user?.accessToken]);
+
+  if (!isAuthenticated) return allowGuest ? <>{children}</> : <Navigate to="/login" replace state={{ from: location }} />;
   if (role !== 'CUSTOMER') return <Navigate to={role === 'FRANCHISE_ADMIN' ? '/franchise/dashboard' : role === 'SUPER_ADMIN' ? '/admin/dashboard' : '/login'} replace />;
+  if (!profileStatus || profileStatus.token !== (user?.accessToken ?? '') || profileStatus.state === 'loading') {
+    return <div className="grid min-h-[50vh] place-items-center px-5 text-center text-sm text-[var(--text-secondary)]">Checking your account details…</div>;
+  }
+  if (profileStatus.state === 'error') {
+    return <div className="grid min-h-[50vh] place-items-center px-5">
+      <div className="max-w-md text-center">
+        <p role="alert" className="text-sm text-rose-700">{profileStatus.message}</p>
+        <button type="button" onClick={() => setRetry((value) => value + 1)}
+          className="mt-4 rounded-full bg-[var(--brand-green)] px-5 py-2 text-sm font-semibold text-white">Try again</button>
+      </div>
+    </div>;
+  }
+  if (profileStatus.required) return <Navigate to="/complete-profile" replace state={{ from: location }} />;
   return <>{children}</>;
 }
 
@@ -179,10 +222,11 @@ function App() {
             <Route path="/return-policy" element={<OtherPages />} />
             <Route path="/login" element={<CustomerLoginPage />} />
             <Route path="/register" element={<AuthPage mode="register" />} />
+            <Route path="/complete-profile" element={<ProfileCompletionPage />} />
             <Route path="/forgot-password" element={<AuthPage mode="forgot" />} />
             <Route path="/reset-password" element={<AuthPage mode="forgot" />} />
             <Route path="/cart" element={<CartPage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/checkout" element={<CustomerRoute allowGuest><CheckoutPage /></CustomerRoute>} />
             <Route path="/payment" element={<PaymentPage />} />
             <Route path="/delivery/batch/:token" element={<DeliveryBatchPage />} />
             <Route path="/virtual-try-on" element={<VirtualTryOnPage />} />

@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.net.URI;
 import java.security.GeneralSecurityException;
 import java.util.List;
 
@@ -52,7 +53,21 @@ public class GoogleIdentityVerifier {
             throw invalidGoogleCredential();
         }
         String name = payload.get("name") instanceof String value ? value : "";
-        return new GoogleIdentity(subject, email, name);
+        String picture = safeGooglePicture(payload.get("picture"));
+        return new GoogleIdentity(subject, email, name, picture);
+    }
+
+    private String safeGooglePicture(Object claim) {
+        if (!(claim instanceof String value) || value.isBlank()) return null;
+        try {
+            URI uri = URI.create(value);
+            String host = uri.getHost();
+            return "https".equalsIgnoreCase(uri.getScheme()) && host != null
+                    && (host.equals("googleusercontent.com") || host.endsWith(".googleusercontent.com"))
+                    ? uri.toString() : null;
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     private ApiException invalidGoogleCredential() {
@@ -60,5 +75,9 @@ public class GoogleIdentityVerifier {
                 "Google sign-in could not be verified. Please try again.");
     }
 
-    public record GoogleIdentity(String subject, String email, String name) {}
+    public record GoogleIdentity(String subject, String email, String name, String pictureUrl) {
+        public GoogleIdentity(String subject, String email, String name) {
+            this(subject, email, name, null);
+        }
+    }
 }

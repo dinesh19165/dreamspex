@@ -46,7 +46,6 @@ export type DeliveryOtp = {
   orderNumber: string;
   recipientName: string;
   phone: string;
-  otp: string;
   requestNumber: string | null;
 };
 export type CreatedDeliveryBatch = {

@@ -45,10 +45,10 @@ public class NotificationService {
     }
 
     public CustomerSmsNotificationService.EnqueueResult enqueueDeliveryOtp(
-            String eventKey, User user, String orderId, String orderNumber,
+            String eventKey, User user, String orderId, String orderNumber, String deliveryPhone,
             Map<String, String> variables, Instant expiresAt) {
-        return smsNotifications.enqueueWithResult(eventKey, "DELIVERY_OTP", user, orderId,
-                orderNumber, variables, expiresAt);
+        return smsNotifications.enqueueDeliveryOtp(eventKey, user, orderId,
+                orderNumber, deliveryPhone, variables, expiresAt);
     }
 
     @Transactional(readOnly = true)

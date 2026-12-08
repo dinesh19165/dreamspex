@@ -13,9 +13,9 @@ import { returnService, type AdminReturn } from '../services/returnService';
 import type { LensCategory as ProductLensCategory, LensOption } from '../services/prescriptionService';
 import { formatINR } from '../utils/currency';
 import { DashboardShell } from './FranchiseSystemPages';
-import { deliveryBatchService, type ActiveDeliveryBatchLink, type AdminDeliveryBatchDetails, type CreatedDeliveryBatch, type DeliveryBatchSummary, type DeliveryOtp, type EligibleDeliveryOrder } from '../services/deliveryBatchService';
+import { deliveryBatchService, type ActiveDeliveryBatchLink, type AdminDeliveryBatchDetails, type CreatedDeliveryBatch, type DeliveryBatchSummary, type EligibleDeliveryOrder } from '../services/deliveryBatchService';
 import { getDeliveryBatchFormState } from '../utils/deliveryBatchForm';
-import { canRegenerateDeliveryOtp, getDeliveryOtpWhatsAppMessage, getDeliveryOtpWhatsAppUrl } from '../utils/deliveryOtp';
+import { canRegenerateDeliveryOtp } from '../utils/deliveryOtp';
 import GstBreakdown from '../components/ui/GstBreakdown';
 import { AdminOrderFulfillmentDetails } from '../components/admin/AdminOrderFulfillmentDetails';
 import { toGstBreakdown } from '../utils/gst';
@@ -437,7 +437,6 @@ function DeliveryBatchesPanel() {
   const [created, setCreated] = useState<CreatedDeliveryBatch | null>(null);
   const [selectedBatch, setSelectedBatch] = useState<AdminDeliveryBatchDetails | null>(null);
   const [selectedBatchLink, setSelectedBatchLink] = useState<ActiveDeliveryBatchLink | null>(null);
-  const [batchOtpReveal, setBatchOtpReveal] = useState<{ batchId: string; otps: DeliveryOtp[] } | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
@@ -539,7 +538,6 @@ function DeliveryBatchesPanel() {
         expiresAt: result.linkExpiresAt,
         available: true,
       });
-      setBatchOtpReveal({ batchId, otps: result.deliveryOtps });
       await loadBatches();
     } catch (reason) {
       setError(adminOrderErrorMessage(reason, 'Unable to regenerate the delivery link.'));
@@ -552,12 +550,8 @@ function DeliveryBatchesPanel() {
     setBusy(orderId);
     setError('');
     try {
-      const otp = await request((token) => deliveryBatchService.regenerateOrderOtp(token, batchId, orderId));
-      setBatchOtpReveal((current) => ({
-        batchId,
-        otps: [...(current?.batchId === batchId ? current.otps.filter((entry) => entry.orderId !== orderId) : []), otp],
-      }));
-      setNotice(`A fresh delivery OTP is ready for ${otp.orderNumber}. The previous OTP is invalid.`);
+      const result = await request((token) => deliveryBatchService.regenerateOrderOtp(token, batchId, orderId));
+      setNotice(`A fresh OTP for ${result.orderNumber} was sent to its saved delivery contact. The previous OTP is invalid.`);
     } catch (reason) {
       setError(adminOrderErrorMessage(reason, 'Unable to regenerate the delivery OTP.'));
     } finally {
@@ -570,7 +564,6 @@ function DeliveryBatchesPanel() {
     setError('');
     setNotice('');
     setCreated(null);
-    setBatchOtpReveal(null);
     setSelectedBatch(null);
     setSelectedBatchLink(null);
     try {
@@ -635,21 +628,6 @@ function DeliveryBatchesPanel() {
       setError('Clipboard access is unavailable. Select and copy the displayed value manually.');
     }
   };
-  const shareOtp = async (phone: string, orderNumber: string, otp: string) => {
-    const url = getDeliveryOtpWhatsAppUrl(phone);
-    if (!url) {
-      setError(`No valid customer phone number is available for ${orderNumber}.`);
-      return;
-    }
-    window.open(url, '_blank', 'noopener,noreferrer');
-    try {
-      await navigator.clipboard.writeText(getDeliveryOtpWhatsAppMessage(orderNumber, otp));
-      setNotice(`OTP for ${orderNumber} copied. Paste it into the customer’s WhatsApp chat to send it.`);
-    } catch {
-      setError(`WhatsApp opened for ${orderNumber}. Clipboard access is unavailable; copy the displayed OTP and paste it into the chat.`);
-    }
-  };
-
   return <section className="mt-6 rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
@@ -677,14 +655,10 @@ function DeliveryBatchesPanel() {
           <Button type="button" variant="ghost" className="px-3 py-2 text-xs" onClick={() => setCreated(null)} aria-label="Close link and OTP details"><X className="h-4 w-4" /></Button>
         </div>
       </div>
-      <p className="mt-3 text-xs text-amber-200">Link expires {new Date(created.linkExpiresAt).toLocaleString('en-IN')}. The customer’s delivery OTP is sent automatically when the order moves Out for Delivery. Share only the driver link; never send an OTP to the driver.</p>
+      <p className="mt-3 text-xs text-amber-200">Link expires {new Date(created.linkExpiresAt).toLocaleString('en-IN')}. Each delivery OTP is sent to the contact saved on its order when the order moves Out for Delivery. Share only the driver link; never send an OTP to the driver.</p>
       <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {created.deliveryOtps.map((entry) => <div key={entry.orderId} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
-          <div className="min-w-0"><p className="truncate text-sm font-medium">{entry.orderNumber} · {entry.recipientName}</p><p className="font-mono text-lg tracking-[0.2em]">{entry.otp}</p></div>
-          <div className="flex shrink-0 gap-1">
-            <Button type="button" variant="ghost" className="px-2 py-2 text-xs" onClick={() => void copyText(entry.otp, `OTP copied for ${entry.orderNumber}.`)}><Copy className="mr-1 h-3 w-3" />Copy OTP</Button>
-            <Button type="button" variant="ghost" className="px-2 py-2 text-xs" onClick={() => shareOtp(entry.phone, entry.orderNumber, entry.otp)}><MessageCircle className="mr-1 h-3 w-3" />WhatsApp customer</Button>
-          </div>
+          <div className="min-w-0"><p className="truncate text-sm font-medium">{entry.orderNumber} · {entry.recipientName}</p><p className="mt-1 text-xs text-[var(--text-secondary)]">Saved delivery contact · {entry.phone}</p></div>
         </div>)}
       </div>
     </div> : null}
@@ -734,27 +708,24 @@ function DeliveryBatchesPanel() {
     {selectedBatch ? <DeliveryBatchDetailsModal
       details={selectedBatch}
       activeLink={selectedBatchLink}
-      revealedOtps={batchOtpReveal?.batchId === selectedBatch.batch.id ? batchOtpReveal.otps : []}
       error={error}
       notice={notice}
       busy={busy === selectedBatch.batch.id}
       otpBusyOrderId={busy}
-      onClose={() => { setSelectedBatch(null); setSelectedBatchLink(null); setBatchOtpReveal(null); }}
+      onClose={() => { setSelectedBatch(null); setSelectedBatchLink(null); }}
       onCopy={(value, message) => void copyText(value, message)}
       onShare={(url) => window.open(`https://wa.me/?text=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer')}
       onRegenerate={() => void regenerateLink(selectedBatch.batch.id)}
       onRegenerateOtp={(orderId) => void regenerateOrderOtp(selectedBatch.batch.id, orderId)}
-      onShareOtp={shareOtp}
     /> : null}
   </section>;
 }
 
 function DeliveryBatchDetailsModal({
-  details, activeLink, revealedOtps, error, notice, busy, otpBusyOrderId, onClose, onCopy, onShare, onRegenerate, onRegenerateOtp, onShareOtp,
+  details, activeLink, error, notice, busy, otpBusyOrderId, onClose, onCopy, onShare, onRegenerate, onRegenerateOtp,
 }: {
   details: AdminDeliveryBatchDetails;
   activeLink: ActiveDeliveryBatchLink | null;
-  revealedOtps: DeliveryOtp[];
   error: string;
   notice: string;
   busy: boolean;
@@ -764,16 +735,12 @@ function DeliveryBatchDetailsModal({
   onShare: (url: string) => void;
   onRegenerate: () => void;
   onRegenerateOtp: (orderId: string) => void;
-  onShareOtp: (phone: string, orderNumber: string, otp: string) => void;
 }) {
   const [activeOrderIndex, setActiveOrderIndex] = useState(0);
   const batch = details.batch;
   const linkUrl = activeLink?.linkPath ? `${window.location.origin}${activeLink.linkPath}` : '';
   const canRegenerate = batch.status === 'OPEN' && (!details.activeLinkAvailable || !details.activeLinkRecoverable);
   const order = details.orders[activeOrderIndex];
-  const revealedOtp = order && !['DELIVERED', 'REASSIGNED'].includes(order.status)
-    ? revealedOtps.find((entry) => entry.orderId === order.id)
-    : undefined;
   const canRegenerateOtp = order && canRegenerateDeliveryOtp(batch.status, order.status);
 
   return <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-black/75 p-3 sm:p-6" role="presentation" onMouseDown={(event) => {
@@ -820,20 +787,10 @@ function DeliveryBatchDetailsModal({
             <div><p className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">Delivery address</p><p className="mt-1">{order.address}, {order.city}, {order.state} {order.postalCode}</p></div>
           </div>
           <div className="mt-3 rounded-xl border border-[var(--border-subtle)] p-3">
-            {revealedOtp ? <>
-              <p className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">One-time delivery OTP</p>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-lg tracking-[0.2em]" aria-label={`Delivery OTP for ${order.orderNumber}`}>{revealedOtp.otp}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant="ghost" className="px-3 py-2 text-xs" onClick={() => onCopy(revealedOtp.otp, `OTP copied for ${order.orderNumber}.`)}><Copy className="mr-1 h-3 w-3" />Copy OTP</Button>
-                  <Button type="button" variant="ghost" disabled={!order.phone} className="px-3 py-2 text-xs" onClick={() => onShareOtp(order.phone, order.orderNumber, revealedOtp.otp)}><MessageCircle className="mr-1 h-3 w-3" />WhatsApp customer</Button>
-                </div>
-              </div>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">Send only to this customer. They can share it with the delivery person when the order arrives.</p>
-            </> : canRegenerateOtp ? <>
+            {canRegenerateOtp ? <>
               <p className="text-sm text-[var(--text-secondary)]">Existing OTPs cannot be recovered. Generate a fresh OTP if this order’s code was lost.</p>
               <Button type="button" disabled={otpBusyOrderId === order.id} className="mt-2 px-3 py-2 text-xs" onClick={() => onRegenerateOtp(order.id)}><RefreshCw className="mr-2 h-4 w-4" />{otpBusyOrderId === order.id ? 'Generating…' : 'Generate fresh OTP'}</Button>
-            </> : <p className="text-sm text-[var(--text-secondary)]">No OTP is available for this completed order.</p>}
+            </> : <p className="text-sm text-[var(--text-secondary)]">{order.status === 'DELIVERED' ? 'This order is complete.' : 'The delivery OTP is sent to this order’s saved delivery contact and is not displayed here.'}</p>}
           </div>
           <details className="mt-3 border-t border-[var(--border-subtle)] pt-3">
             <summary className="cursor-pointer text-xs text-[var(--text-secondary)]">Status history ({order.history.length})</summary>

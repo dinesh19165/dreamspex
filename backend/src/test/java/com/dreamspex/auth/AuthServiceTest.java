@@ -246,7 +246,8 @@ class AuthServiceTest {
     @Test
     void googleLoginCreatesVerifiedCustomerAndReturnsApiTokens() {
         when(googleIdentityVerifier.verify("google-id-token")).thenReturn(
-                new GoogleIdentityVerifier.GoogleIdentity("google-subject", " NewCustomer@Example.com ", "New Customer"));
+                new GoogleIdentityVerifier.GoogleIdentity("google-subject", " NewCustomer@Example.com ",
+                        "New Customer", "https://lh3.googleusercontent.com/profile"));
         when(users.findByEmailIgnoreCaseAndDeletedAtIsNull("newcustomer@example.com")).thenReturn(Optional.empty());
         when(roles.findByCode("CUSTOMER")).thenReturn(Optional.of(role("CUSTOMER")));
         when(passwordEncoder.encode(anyString())).thenReturn("unusable-random-password-hash");
@@ -262,6 +263,10 @@ class AuthServiceTest {
         assertEquals("New Customer", response.user().displayName());
         assertEquals("ACTIVE", user.getValue().getStatus());
         assertTrue(user.getValue().getEmailVerifiedAt() != null);
+        assertTrue(user.getValue().isGoogleOAuthEnabled());
+        assertEquals("https://lh3.googleusercontent.com/profile", user.getValue().getGoogleProfilePictureUrl());
+        assertTrue(response.user().googleOAuthEnabled());
+        assertEquals("https://lh3.googleusercontent.com/profile", response.user().profilePictureUrl());
         assertEquals(Set.of("CUSTOMER"), response.user().roles());
         assertEquals("access-token", response.accessToken());
     }

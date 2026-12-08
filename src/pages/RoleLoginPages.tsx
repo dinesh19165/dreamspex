@@ -2,15 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Camera, Eye, EyeOff, Lock, Mail, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import BrandLogo from '../components/ui/BrandLogo';
-import OtpVerification from '../components/auth/OtpVerification';
 import { useAuth } from '../context/useAuth';
 import { adminLogin } from '../services/adminProductService';
-import { authService, AuthApiError, type RegistrationWidgetConfig } from '../services/authService';
+import { authService } from '../services/authService';
 import { googleLogin } from '../services/googleAuthService';
 import { intendedPath } from '../utils/authNavigation';
 import { getTokenExpiration } from '../utils/authExpiration';
 import { pendingProductActionPath } from '../utils/pendingProductAction';
-import { isValidEmailOrIndianPhone } from '../utils/authIdentifier';
+import { profileService } from '../services/profileService';
 
 const CUSTOMER_PROMO = 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1400&q=80';
 type GooglePromptNotification = {
@@ -36,13 +35,6 @@ declare global {
     };
   }
 }
-
-type LoginVerification = {
-  challengeId: string;
-  verificationChannel: 'EMAIL' | 'SMS';
-  identifier: string;
-};
-type LoginCredentials = { identifier: string; password: string };
 
 function CustomerPortalLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -170,16 +162,12 @@ function FranchisePortalLayout({ children }: { children: React.ReactNode }) {
 function RoleLoginForm({
   kind,
   onSubmit,
-  registerState,
-  onVerificationRequired,
   onGoogleSignIn,
   googleSignInLoading = false,
   googleSignInError = '',
 }: {
   kind: 'customer' | 'franchise' | 'admin';
-  onSubmit: (identifier: string, password: string) => void | Promise<void>;
-  registerState?: unknown;
-  onVerificationRequired?: (error: AuthApiError, identifier: string, password: string) => Promise<boolean>;
+  onSubmit?: (identifier: string, password: string) => void | Promise<void>;
   onGoogleSignIn?: () => void;
   googleSignInLoading?: boolean;
   googleSignInError?: string;
@@ -196,16 +184,15 @@ function RoleLoginForm({
     setError('');
 
     if (!identifier.trim() || !password.trim()) {
-      setError(kind === 'customer' ? 'Please enter an email or phone number and password.' : 'Please enter both email and password.');
-      return;
-    }
-    if (kind === 'customer' && !isValidEmailOrIndianPhone(identifier)) {
-      setError('Enter a valid email or 10-digit Indian mobile number.');
+      setError(kind === 'customer'
+        ? 'Please enter an email or phone number and password.'
+        : 'Please enter both email and password.');
       return;
     }
 
     setLoading(true);
     try {
+      if (!onSubmit) throw new Error('Sign-in is unavailable.');
       await onSubmit(identifier.trim(), password.trim());
       if (rememberMe) {
         window.localStorage.setItem('dream-spex-remember-me', identifier.trim());
@@ -213,29 +200,103 @@ function RoleLoginForm({
         window.localStorage.removeItem('dream-spex-remember-me');
       }
     } catch (reason) {
-      if (reason instanceof AuthApiError && reason.code === 'NEED_VERIFICATION'
-          && onVerificationRequired
-          && await onVerificationRequired(reason, identifier.trim(), password.trim())) {
-        return;
-      }
       setError(reason instanceof Error ? reason.message : 'Unable to sign in.');
     } finally {
       setLoading(false);
     }
   };
 
+  if (kind === 'customer') {
+    return <div className="space-y-4">
+      {onGoogleSignIn ? <button
+        type="button"
+        onClick={onGoogleSignIn}
+        disabled={googleSignInLoading}
+        className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-[#d1d5db] bg-white px-5 py-3 text-sm font-semibold text-[#30343b] shadow-sm transition hover:bg-[#f8f9fa] disabled:cursor-not-allowed disabled:opacity-70"
+      >
+        <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
+          <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z" />
+          <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z" />
+          <path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z" />
+          <path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12Z" />
+        </svg>
+        {googleSignInLoading ? 'Connecting to Google...' : 'Continue with Google'}
+      </button> : null}
+      {googleSignInError ? <p role="alert" className="rounded-2xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700">{googleSignInError}</p> : null}
+      <div className="flex items-center gap-3 py-1 text-xs text-[var(--text-secondary)]">
+        <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+        <span>OR SIGN IN WITH PASSWORD</span>
+        <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+      </div>
+      <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+        <label className="block text-sm text-[var(--text-secondary)]">
+          <span className="mb-2 inline-block">Email or phone number</span>
+          <div className="flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3">
+            <Mail className="h-4 w-4 text-[var(--brand-green-dark)]" />
+            <input
+              value={identifier}
+              onChange={(event) => setIdentifier(event.target.value)}
+              type="text"
+              autoComplete="username"
+              placeholder="Enter your email or phone number"
+              className="w-full bg-[var(--control-surface)] text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
+            />
+          </div>
+        </label>
+
+        <label className="block text-sm text-[var(--text-secondary)]">
+          <span className="mb-2 inline-block">Password</span>
+          <div className="flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3">
+            <Lock className="h-4 w-4 text-[var(--brand-green-dark)]" />
+            <input
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              className="w-full bg-[var(--control-surface)] text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
+            />
+            <button type="button" onClick={() => setShowPassword((current) => !current)} className="text-[var(--text-secondary)]" aria-label="Toggle password visibility">
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </label>
+
+        <div className="flex items-center justify-between gap-3 text-sm text-[var(--text-secondary)]">
+          <label className="inline-flex items-center gap-2">
+            <input type="checkbox" checked={rememberMe} onChange={() => setRememberMe((current) => !current)} className="h-4 w-4 accent-[var(--brand-green)]" />
+            <span>Remember Me</span>
+          </label>
+          <Link to="/forgot-password" className="font-medium text-[var(--brand-green-dark)]">Forgot Password?</Link>
+        </div>
+
+        {error ? <p className="rounded-2xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700">{error}</p> : null}
+        <button type="submit" disabled={loading} className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,#9ecf4d_0%,#7cae2e_100%)] px-5 py-3 text-base font-semibold text-[#172015] shadow-[0_18px_42px_rgba(131,188,58,0.28)] transition hover:-translate-y-0.5 hover:bg-[#90ca41] disabled:cursor-not-allowed disabled:opacity-75">
+          {loading ? 'Signing in...' : 'Sign in'}
+          {!loading ? <ArrowRight className="h-4 w-4" /> : null}
+        </button>
+      </form>
+      <p className="text-center text-sm text-[var(--text-secondary)]">
+        New to Dream Spex? <Link to="/register" className="font-semibold text-[var(--brand-green-dark)]">Create an account</Link>
+      </p>
+      <div className="pt-1 text-center text-sm text-[var(--text-secondary)]">
+        <Link to="/" className="font-medium text-[var(--text-secondary)]">Back to Dream Spex</Link>
+      </div>
+    </div>;
+  }
+
   return (
     <form className="space-y-4" onSubmit={handleSubmit} noValidate>
       <label className="block text-sm text-[var(--text-secondary)]">
-        <span className="mb-2 inline-block">{kind === 'customer' ? 'Email or Phone Number' : 'Email'}</span>
+        <span className="mb-2 inline-block">Email</span>
         <div className="flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3">
           <Mail className="h-4 w-4 text-[var(--brand-green-dark)]" />
           <input
             value={identifier}
             onChange={(event) => setIdentifier(event.target.value)}
-            type={kind === 'customer' ? 'text' : 'email'}
+            type="email"
             autoComplete="username"
-            placeholder={kind === 'customer' ? 'Enter email or 10-digit mobile number' : 'Enter your email'}
+            placeholder="Enter your email"
             className="w-full bg-[var(--control-surface)] text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
           />
         </div>
@@ -273,27 +334,8 @@ function RoleLoginForm({
         {!loading ? <ArrowRight className="h-4 w-4" /> : null}
       </button>
 
-      {kind === 'customer' && onGoogleSignIn ? <>
-        <button
-          type="button"
-          onClick={onGoogleSignIn}
-          disabled={googleSignInLoading}
-          className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-[#d1d5db] bg-white px-5 py-3 text-sm font-semibold text-[#30343b] shadow-sm transition hover:bg-[#f8f9fa] disabled:cursor-not-allowed disabled:opacity-70"
-        >
-          <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
-            <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z" />
-            <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z" />
-            <path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z" />
-            <path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12Z" />
-          </svg>
-          {googleSignInLoading ? 'Connecting to Google...' : 'Continue with Google'}
-        </button>
-        {googleSignInError ? <p role="alert" className="rounded-2xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700">{googleSignInError}</p> : null}
-      </> : null}
-
       <div className="flex items-center justify-between gap-3 pt-1 text-sm text-[var(--text-secondary)]">
         <Link to="/" className="font-medium text-[var(--text-secondary)]">Back to Dream Spex</Link>
-        {kind === 'customer' ? <Link to="/register" state={registerState} className="font-medium text-[var(--brand-green-dark)]">Create account</Link> : null}
       </div>
     </form>
   );
@@ -302,18 +344,13 @@ function RoleLoginForm({
 export function CustomerLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { setAuthenticated, isAuthenticated, role } = useAuth();
+  const { setAuthenticated, isAuthenticated, role, user } = useAuth();
   const [googleSignInLoading, setGoogleSignInLoading] = useState(false);
   const [googleSignInError, setGoogleSignInError] = useState('');
   const [googleIdentityReady, setGoogleIdentityReady] = useState(false);
   const googleCredentialReceived = useRef(false);
   const googleCredentialHandler = useRef<(credential: string) => Promise<void>>(async () => undefined);
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? '';
-  const [pendingVerification, setPendingVerification] = useState<LoginVerification | null>(null);
-  const [pendingCredentials, setPendingCredentials] = useState<LoginCredentials | null>(null);
-  const [widgetConfig, setWidgetConfig] = useState<RegistrationWidgetConfig | null>(null);
-  const [widgetConfigLoading, setWidgetConfigLoading] = useState(false);
-  const [verificationError, setVerificationError] = useState('');
 
   googleCredentialHandler.current = async (credential) => {
     setGoogleSignInLoading(true);
@@ -324,13 +361,25 @@ export function CustomerLoginPage() {
         id: login.user.id,
         name: login.user.displayName,
         email: login.user.email ?? '',
+        phone: login.user.phone,
+        profilePictureUrl: login.user.profilePictureUrl,
         role: 'CUSTOMER',
         accessToken: login.accessToken,
         accessTokenExpiresAt: getTokenExpiration(login.accessToken) ?? Date.now() + login.expiresIn * 1000,
         refreshToken: login.refreshToken,
       });
-      navigate(pendingProductActionPath() ?? intendedPath(location.state, '/'), { replace: true });
+      const destination = pendingProductActionPath() ?? intendedPath(location.state, '/');
+      const target = new URL(destination, window.location.origin);
+      const state = { from: { pathname: target.pathname, search: target.search, hash: target.hash } };
+      try {
+        const profile = await profileService.get(login.accessToken);
+        navigate(profile.profileCompletionRequired ? '/complete-profile' : destination,
+          { replace: true, state });
+      } catch {
+        navigate('/complete-profile', { replace: true, state });
+      }
     } catch (reason) {
+      googleCredentialReceived.current = false;
       setGoogleSignInError(reason instanceof Error ? reason.message : 'Google sign-in failed. Please try again.');
     } finally {
       setGoogleSignInLoading(false);
@@ -387,7 +436,7 @@ export function CustomerLoginPage() {
   const beginGoogleSignIn = () => {
     setGoogleSignInError('');
     if (!googleClientId) {
-      setGoogleSignInError('Google sign-in is not configured. Please use email or phone login.');
+      setGoogleSignInError('Google sign-in is not configured. Please contact support.');
       return;
     }
     if (!googleIdentityReady || !window.google?.accounts.id) {
@@ -400,10 +449,10 @@ export function CustomerLoginPage() {
       window.google.accounts.id.prompt((notification) => {
         if (googleCredentialReceived.current) return;
         if (notification.isNotDisplayed()) {
-          setGoogleSignInError('Google sign-in could not be displayed. Please try again or use email/phone login.');
+          setGoogleSignInError('Google sign-in could not be displayed. Please try again.');
           setGoogleSignInLoading(false);
         } else if (notification.isSkippedMoment() || notification.isDismissedMoment()) {
-          setGoogleSignInError('Google sign-in was cancelled. You can try again or use email/phone login.');
+          setGoogleSignInError('Google sign-in was cancelled. You can try again.');
           setGoogleSignInLoading(false);
         }
       });
@@ -413,142 +462,47 @@ export function CustomerLoginPage() {
     }
   };
 
-  const beginVerification = async (error: AuthApiError, identifier: string, password: string) => {
-    const details = error.details;
-    const challengeId = details?.challengeId;
-    const channel = details?.verificationChannel;
-    const challengeIdentifier = details?.identifier;
-    if (typeof challengeId !== 'string' || typeof challengeIdentifier !== 'string'
-        || (channel !== 'EMAIL' && channel !== 'SMS')) {
-      return false;
-    }
-    setPendingVerification({
-      challengeId,
-      verificationChannel: channel,
-      identifier: challengeIdentifier,
-    });
-    setPendingCredentials({ identifier, password });
-    setVerificationError('');
-    setWidgetConfig(null);
-    if (channel === 'SMS') {
-      setWidgetConfigLoading(true);
-      try {
-        setWidgetConfig(await authService.registrationWidgetConfig());
-      } catch (reason) {
-        setVerificationError(reason instanceof Error ? reason.message : 'Mobile verification is unavailable.');
-      } finally {
-        setWidgetConfigLoading(false);
-      }
-    }
-    return true;
-  };
-
-  const completeVerifiedLogin = async () => {
-    if (!pendingCredentials) {
-      throw new Error('Please sign in again to continue.');
-    }
-    const login = await authService.login(pendingCredentials);
-    setAuthenticated('CUSTOMER', {
-      id: login.user.id,
-      name: login.user.displayName,
-      email: login.user.email ?? pendingCredentials.identifier,
-      role: 'CUSTOMER',
-      accessToken: login.accessToken,
-      accessTokenExpiresAt: getTokenExpiration(login.accessToken) ?? Date.now() + login.expiresIn * 1000,
-      refreshToken: login.refreshToken,
-    });
-    navigate(pendingProductActionPath() ?? intendedPath(location.state, '/'), { replace: true });
-  };
-
   useEffect(() => {
-    if (isAuthenticated && role === 'CUSTOMER') {
-      navigate('/', { replace: true });
+    if (!isAuthenticated || role !== 'CUSTOMER' || googleCredentialReceived.current) return;
+    let active = true;
+    const destination = pendingProductActionPath() ?? intendedPath(location.state, '/');
+    const target = new URL(destination, window.location.origin);
+    const state = { from: { pathname: target.pathname, search: target.search, hash: target.hash } };
+    const token = user?.accessToken;
+    if (!token) {
+      navigate('/complete-profile', { replace: true, state });
+      return () => { active = false; };
     }
-  }, [isAuthenticated, navigate, role]);
-
-  if (pendingVerification) {
-    if (pendingVerification.verificationChannel === 'SMS' && !widgetConfig) {
-      return <CustomerPortalLayout>
-        <div className="space-y-4 text-center">
-          <p role={verificationError ? 'alert' : 'status'} className="text-sm text-[var(--text-secondary)]">
-            {verificationError || (widgetConfigLoading ? 'Loading mobile verification...' : 'Mobile verification is unavailable.')}
-          </p>
-          <button type="button" onClick={() => setPendingVerification(null)}
-            className="font-medium text-[var(--brand-green-dark)]">Back to sign in</button>
-        </div>
-      </CustomerPortalLayout>;
-    }
-    const maskedIdentifier = pendingVerification.identifier.includes('@')
-      ? `${pendingVerification.identifier[0]}****${pendingVerification.identifier.slice(pendingVerification.identifier.indexOf('@'))}`
-      : `******${pendingVerification.identifier.replace(/\D/g, '').slice(-4)}`;
-    const updateChallengeId = (challengeId: string) => {
-      setPendingVerification((current) => current ? { ...current, challengeId } : current);
-    };
-    return <CustomerPortalLayout>
-      <OtpVerification
-        identifier={maskedIdentifier}
-        onBack={() => {
-          setPendingVerification(null);
-          setPendingCredentials(null);
-        }}
-        onVerified={async (otp) => {
-          await authService.verifyOtp(pendingVerification.challengeId, otp);
-          await completeVerifiedLogin();
-        }}
-        onResend={async () => {
-          const response = await authService.resendOtp(pendingVerification.challengeId);
-          if (!response.accepted || !response.challengeId) {
-            throw new Error('We could not resend the code. Please try again.');
-          }
-          updateChallengeId(response.challengeId);
-        }}
-        msg91Widget={pendingVerification.verificationChannel === 'SMS' && widgetConfig ? {
-          challengeId: pendingVerification.challengeId,
-          config: widgetConfig,
-          phoneNumber: pendingVerification.identifier,
-          onVerified: async (accessToken) => {
-            await authService.verifyWidgetAccessToken(pendingVerification.challengeId, accessToken);
-            await completeVerifiedLogin();
-          },
-          onSent: async (requestId, sentChallengeId) => {
-            const response = await authService.registrationWidgetSent(sentChallengeId, requestId);
-            if (!response.accepted) throw new Error('We could not start mobile verification. Please try again.');
-          },
-          onResendPermit: async () => {
-            const response = await authService.resendWidgetOtp(pendingVerification.challengeId);
-            if (!response.accepted || !response.challengeId) {
-              throw new Error('Please wait before requesting another verification code.');
-            }
-            updateChallengeId(response.challengeId);
-            return response.challengeId;
-          },
-        } : undefined}
-      />
-    </CustomerPortalLayout>;
-  }
+    profileService.get(token).then((profile) => {
+      if (active) navigate(profile.profileCompletionRequired ? '/complete-profile' : destination,
+        { replace: true, state });
+    }).catch(() => {
+      if (active) navigate('/complete-profile', { replace: true, state });
+    });
+    return () => { active = false; };
+  }, [isAuthenticated, location.state, navigate, role, user?.accessToken]);
 
   return (
     <CustomerPortalLayout>
       <RoleLoginForm
         kind="customer"
-        registerState={location.state}
-        onGoogleSignIn={beginGoogleSignIn}
-        googleSignInLoading={googleSignInLoading}
-        googleSignInError={googleSignInError}
-        onSubmit={async (email, password) => {
-          const login = await authService.login({ identifier: email, password });
+        onSubmit={async (identifier, password) => {
+          const login = await authService.login({ identifier, password });
           setAuthenticated('CUSTOMER', {
             id: login.user.id,
             name: login.user.displayName,
-            email: login.user.email ?? email,
+            email: login.user.email ?? identifier,
+            phone: login.user.phone,
+            profilePictureUrl: login.user.profilePictureUrl,
             role: 'CUSTOMER',
             accessToken: login.accessToken,
             accessTokenExpiresAt: getTokenExpiration(login.accessToken) ?? Date.now() + login.expiresIn * 1000,
             refreshToken: login.refreshToken,
           });
-          navigate(pendingProductActionPath() ?? intendedPath(location.state, '/'), { replace: true });
         }}
-        onVerificationRequired={beginVerification}
+        onGoogleSignIn={beginGoogleSignIn}
+        googleSignInLoading={googleSignInLoading}
+        googleSignInError={googleSignInError}
       />
     </CustomerPortalLayout>
   );

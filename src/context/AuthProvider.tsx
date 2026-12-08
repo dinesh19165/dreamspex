@@ -191,6 +191,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: response.user.id,
         name: response.user.displayName,
         email: response.user.email ?? '',
+        phone: response.user.phone,
+        profilePictureUrl: response.user.profilePictureUrl,
         role,
         accessToken: response.accessToken,
         accessTokenExpiresAt: getTokenExpiration(response.accessToken) ?? Date.now() + response.expiresIn * 1000,

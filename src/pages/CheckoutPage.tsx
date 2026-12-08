@@ -27,6 +27,8 @@ import { toGstBreakdown } from '../utils/gst';
 import { useFranchiseLocation } from '../context/FranchiseLocationContext';
 import { franchiseStoreService, type StorefrontAvailability } from '../services/franchiseStoreService';
 import { useMaintenance } from '../context/MaintenanceContext';
+import { profileService } from '../services/profileService';
+import { formatPhoneInput, phoneCountries, phoneInputFromSavedPhone } from '../utils/customerAddressPhone';
 
 const CHECKOUT_ATTEMPT_STORAGE_KEY = 'dream-spex-checkout-attempt';
 
@@ -156,6 +158,11 @@ export default function CheckoutPage() {
   const [addressEditorOpen, setAddressEditorOpen] = useState(false);
   const [addressDeletingId, setAddressDeletingId] = useState<string | null>(null);
   const [addressDraft, setAddressDraft] = useState<CustomerAddressRequest>(emptyAddressDraft);
+  const [registeredPhone, setRegisteredPhone] = useState<string | null>(user?.phone ?? null);
+  const [registeredPhoneError, setRegisteredPhoneError] = useState('');
+  const [deliveryPhoneCountry, setDeliveryPhoneCountry] = useState('IN');
+  const [deliveryPhoneNational, setDeliveryPhoneNational] = useState('');
+  const [useRegisteredPhone, setUseRegisteredPhone] = useState(false);
   const [locationDraft, setLocationDraft] = useState<Coordinates | null>(null);
   const [locationSaving, setLocationSaving] = useState(false);
   const [reverseGeocoding, setReverseGeocoding] = useState(false);
@@ -188,6 +195,26 @@ export default function CheckoutPage() {
   const [loyaltyExpanded, setLoyaltyExpanded] = useState(false);
   const checkoutGst = toGstBreakdown(checkoutQuote?.gstSnapshot);
   const currentCartFingerprint = useMemo(() => getCartFingerprint(cart), [cart]);
+
+  useEffect(() => {
+    if (!user?.accessToken) {
+      setRegisteredPhone(user?.phone ?? null);
+      setRegisteredPhoneError('');
+      return;
+    }
+    let active = true;
+    profileService.get(user.accessToken).then((profile) => {
+      if (active) {
+        setRegisteredPhone(profile.phone);
+        setRegisteredPhoneError('');
+      }
+    }).catch(() => {
+      if (!active) return;
+      setRegisteredPhone(user.phone ?? null);
+      setRegisteredPhoneError('Account mobile number could not be loaded. You can still enter a delivery number.');
+    });
+    return () => { active = false; };
+  }, [user?.accessToken, user?.phone]);
 
   useEffect(() => {
     if (!user?.id || cartLoading || !cartReady || checkoutAttemptRestored.current) return;
@@ -309,12 +336,19 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     setAddressDraft(selectedAddress ? addressDraftFrom(selectedAddress) : emptyAddressDraft());
+    const savedPhone = phoneInputFromSavedPhone(selectedAddress?.phone ?? '');
+    setDeliveryPhoneCountry(savedPhone.countryCode);
+    setDeliveryPhoneNational(savedPhone.phone);
     setLocationDraft(selectedAddress?.latitude != null && selectedAddress.longitude != null
       ? { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude }
       : null);
     setLocationError('');
     setLocationNotice('');
   }, [addressId, addresses, selectedAddress, selectedAddress?.latitude, selectedAddress?.longitude]);
+
+  useEffect(() => {
+    setUseRegisteredPhone(Boolean(registeredPhone && selectedAddress?.phone === registeredPhone));
+  }, [registeredPhone, selectedAddress?.phone]);
 
   const selectAddress = (id: string) => {
     setAddressId(id);
@@ -332,6 +366,27 @@ export default function CheckoutPage() {
     if (!['line1', 'line2', 'city', 'state', 'postalCode', 'countryCode'].includes(field)) {
       setLocationNotice('');
     }
+  };
+
+  const updateDeliveryPhone = (country: string, nationalNumber: string) => {
+    setDeliveryPhoneCountry(country);
+    setDeliveryPhoneNational(nationalNumber);
+    const parsed = formatPhoneInput(nationalNumber, country);
+    setAddressDraft((current) => ({ ...current, phone: parsed?.phone ?? '' }));
+    setUseRegisteredPhone(Boolean(parsed?.phone && registeredPhone && parsed.phone === registeredPhone));
+    setCheckoutQuote(null);
+    setLocationError('');
+  };
+
+  const selectRegisteredPhone = (selected: boolean) => {
+    setUseRegisteredPhone(selected);
+    if (!selected || !registeredPhone) return;
+    const parsed = phoneInputFromSavedPhone(registeredPhone);
+    setDeliveryPhoneCountry(parsed.countryCode);
+    setDeliveryPhoneNational(parsed.phone);
+    setAddressDraft((current) => ({ ...current, phone: registeredPhone }));
+    setCheckoutQuote(null);
+    setLocationError('');
   };
 
   const handleCurrentLocation = async (coordinates: Coordinates) => {
@@ -362,7 +417,7 @@ export default function CheckoutPage() {
       return;
     }
     if (!/^\+[1-9]\d{7,14}$/.test(addressDraft.phone)) {
-      setLocationError('Phone must use international format, for example +919876543210.');
+      setLocationError('Enter a valid delivery contact number with its country calling code.');
       return;
     }
     if (!/^[A-Za-z]{2}$/.test(addressDraft.countryCode)) {
@@ -847,6 +902,9 @@ export default function CheckoutPage() {
                     <button type="button" onClick={() => {
                       setAddressId('');
                       setAddressDraft(emptyAddressDraft());
+                      setDeliveryPhoneCountry('IN');
+                      setDeliveryPhoneNational('');
+                      setUseRegisteredPhone(false);
                       setLocationDraft(null);
                       setCheckoutQuote(null);
                       setLocationError('');
@@ -889,7 +947,28 @@ export default function CheckoutPage() {
                       <div className="grid gap-x-3 gap-y-3 sm:grid-cols-2">
                         <label className="text-sm text-[var(--text-secondary)]">Address label<input value={addressDraft.label} onChange={(event) => updateAddressField('label', event.target.value)} className={checkoutFieldClassName} placeholder="Home" /></label>
                         <label className="text-sm text-[var(--text-secondary)]">Recipient name<input required autoComplete="name" value={addressDraft.recipientName} onChange={(event) => updateAddressField('recipientName', event.target.value)} className={checkoutFieldClassName} /></label>
-                        <label className="text-sm text-[var(--text-secondary)]">Phone number<input required type="tel" autoComplete="tel" value={addressDraft.phone} onChange={(event) => updateAddressField('phone', event.target.value)} className={checkoutFieldClassName} placeholder="+919876543210" /></label>
+                        <div className="sm:col-span-2">
+                          <label className="block text-sm text-[var(--text-secondary)]">Delivery Contact Number</label>
+                          <div className="mt-1 grid grid-cols-[minmax(108px,0.38fr)_minmax(0,1fr)] gap-2">
+                            <select aria-label="Delivery contact country calling code" value={deliveryPhoneCountry}
+                              onChange={(event) => updateDeliveryPhone(event.target.value, deliveryPhoneNational)}
+                              className={`${checkoutFieldClassName} min-w-0`}>
+                              {phoneCountries.map((country) => <option key={country.code} value={country.code}>+{country.callingCode} {country.code}</option>)}
+                            </select>
+                            <input required type="tel" inputMode="tel" autoComplete="tel-national"
+                              aria-label="Delivery contact number" value={deliveryPhoneNational}
+                              onChange={(event) => updateDeliveryPhone(deliveryPhoneCountry, event.target.value)}
+                              className={`${checkoutFieldClassName} min-w-0`} placeholder="Mobile number" />
+                          </div>
+                          <p className="mt-1.5 text-xs leading-5 text-[var(--text-secondary)]">Delivery updates and order verification OTP will be sent to this number.</p>
+                          {registeredPhone ? <label className="mt-2 inline-flex min-h-8 items-center gap-2 text-xs text-[var(--text-secondary)]">
+                            <input type="checkbox" checked={useRegisteredPhone} onChange={(event) => selectRegisteredPhone(event.target.checked)}
+                              className="h-4 w-4 accent-[var(--brand-green)]" />
+                            Use my registered mobile number <span className="font-medium text-[var(--text-primary)]">{registeredPhone}</span>
+                          </label> : null}
+                          {registeredPhoneError ? <p className="mt-1 text-xs text-amber-700">{registeredPhoneError}</p> : null}
+                          {registeredPhone ? <p className="mt-1 text-xs text-[var(--text-secondary)]">Account Mobile Number: {registeredPhone}. Changing the delivery contact does not change your account number.</p> : null}
+                        </div>
                         <label className="text-sm text-[var(--text-secondary)] sm:col-span-2">Street address<input required autoComplete="address-line1" value={addressDraft.line1} onChange={(event) => updateAddressField('line1', event.target.value)} className={checkoutFieldClassName} /></label>
                         <label className="text-sm text-[var(--text-secondary)] sm:col-span-2">Area / apartment / landmark<input autoComplete="address-line2" value={addressDraft.line2} onChange={(event) => updateAddressField('line2', event.target.value)} className={checkoutFieldClassName} /></label>
                         <label className="text-sm text-[var(--text-secondary)]">City<input required autoComplete="address-level2" value={addressDraft.city} onChange={(event) => updateAddressField('city', event.target.value)} className={checkoutFieldClassName} /></label>

@@ -25,6 +25,10 @@ public class User {
     private Instant emailVerifiedAt;
     @Column(name = "phone_verified_at")
     private Instant phoneVerifiedAt;
+    @Column(name = "google_oauth_enabled", nullable = false)
+    private boolean googleOAuthEnabled;
+    @Column(name = "google_profile_picture_url", length = 2048)
+    private String googleProfilePictureUrl;
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
     @Column(name = "failed_login_count", nullable = false)
@@ -58,6 +62,14 @@ public class User {
     public void setEmailVerifiedAt(Instant emailVerifiedAt) { this.emailVerifiedAt = emailVerifiedAt; }
     public Instant getPhoneVerifiedAt() { return phoneVerifiedAt; }
     public void setPhoneVerifiedAt(Instant phoneVerifiedAt) { this.phoneVerifiedAt = phoneVerifiedAt; }
+    public boolean isGoogleOAuthEnabled() { return googleOAuthEnabled; }
+    public void setGoogleOAuthEnabled(boolean googleOAuthEnabled) { this.googleOAuthEnabled = googleOAuthEnabled; }
+    public String getGoogleProfilePictureUrl() { return googleProfilePictureUrl; }
+    public void setGoogleProfilePictureUrl(String googleProfilePictureUrl) { this.googleProfilePictureUrl = googleProfilePictureUrl; }
+    public boolean isGoogleProfileCompletionRequired() {
+        return googleOAuthEnabled && (displayName == null || displayName.trim().length() < 2
+                || phone == null || phone.isBlank());
+    }
     public Instant getLastLoginAt() { return lastLoginAt; }
     public Instant getCreatedAt() { return createdAt; }
     public void setLastLoginAt(Instant lastLoginAt) { this.lastLoginAt = lastLoginAt; }

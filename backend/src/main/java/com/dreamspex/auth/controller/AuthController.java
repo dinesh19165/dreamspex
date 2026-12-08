@@ -32,7 +32,9 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    RegisterResponse register(@Valid @RequestBody RegisterRequest request) { return authService.register(request); }
+    RegisterResponse register(@Valid @RequestBody RegisterRequest request) {
+        return authService.register(request);
+    }
 
     @PostMapping("/registration/contact")
     RegisterResponse changeRegistrationContact(@Valid @RequestBody ChangeRegistrationRequest request) {
@@ -40,7 +42,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    TokenResponse login(@Valid @RequestBody LoginRequest request) { return authService.login(request); }
+    TokenResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
+    }
 
     @PostMapping("/google")
     TokenResponse googleLogin(@Valid @RequestBody GoogleLoginRequest request) {

@@ -27,6 +27,8 @@ export type AuthUserResponse = {
   displayName: string;
   email: string | null;
   phone: string | null;
+  profilePictureUrl: string | null;
+  googleOAuthEnabled: boolean;
   roles: string[];
 };
 

@@ -2,6 +2,7 @@ package com.dreamspex.auth.controller;
 
 
 import com.dreamspex.auth.service.AccountService;
+import com.dreamspex.auth.service.ProfilePhoneVerificationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,8 +18,12 @@ import static com.dreamspex.auth.dto.AuthDtos.*;
 @PreAuthorize("hasRole('CUSTOMER')")
 public class AccountController {
     private final AccountService service;
+    private final ProfilePhoneVerificationService phoneVerification;
 
-    public AccountController(AccountService service) { this.service = service; }
+    public AccountController(AccountService service, ProfilePhoneVerificationService phoneVerification) {
+        this.service = service;
+        this.phoneVerification = phoneVerification;
+    }
 
     @GetMapping
     ProfileResponse getProfile(Authentication authentication) { return service.getProfile(authentication); }
@@ -48,6 +53,38 @@ public class AccountController {
     AddressResponse createAddress(Authentication authentication, @Valid @RequestBody AddressRequest request) {
         return service.createAddress(authentication, request);
     }
+
+    @GetMapping("/phone-verification/widget-config")
+    RegistrationWidgetConfig phoneVerificationWidgetConfig() {
+        return phoneVerification.widgetConfig();
+    }
+
+    @PostMapping("/phone-verification")
+    @ResponseStatus(HttpStatus.CREATED)
+    ProfilePhoneVerificationChallengeResponse startPhoneVerification(
+            Authentication authentication, @Valid @RequestBody ProfilePhoneVerificationStartRequest request) {
+        return phoneVerification.start(authentication, request);
+    }
+
+    @PostMapping("/phone-verification/widget-sent")
+    SimpleResponse profilePhoneWidgetSent(Authentication authentication,
+                                          @Valid @RequestBody ProfilePhoneWidgetSentRequest request) {
+        return new SimpleResponse(phoneVerification.widgetSent(authentication, request));
+    }
+
+    @PostMapping("/phone-verification/{challengeId}/resend")
+    ProfilePhoneVerificationChallengeResponse resendPhoneVerification(
+            Authentication authentication, @PathVariable String challengeId) {
+        return phoneVerification.resend(authentication, challengeId);
+    }
+
+    @PostMapping("/phone-verification/verify")
+    OtpVerificationResponse verifyPhone(Authentication authentication,
+                                        @Valid @RequestBody ProfilePhoneWidgetAccessTokenRequest request) {
+        return phoneVerification.verify(authentication, request);
+    }
+
+
 
     @PatchMapping("/addresses/{id}")
     AddressResponse updateAddress(Authentication authentication, @PathVariable String id,

@@ -49,7 +49,7 @@ public class AccountService {
         User user = currentUser.require(authentication);
         if (request.displayName() != null) {
             String name = request.displayName().trim();
-            if (name.isBlank()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_ERROR", "Display name is required.");
+            if (name.length() < 2) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_ERROR", "Enter your full name.");
             user.setDisplayName(name);
         }
         if (request.phone() != null && !request.phone().isBlank()) {
@@ -195,6 +195,8 @@ public class AccountService {
                 profile != null && profile.isWhatsappMarketingOptOut(),
                 profile == null ? null : profile.getWhatsappConsentAt(),
                 profile == null ? null : profile.getWhatsappConsentSource(),
+                user.getPhoneVerifiedAt() != null, user.isGoogleOAuthEnabled(),
+                user.isGoogleProfileCompletionRequired(), user.getGoogleProfilePictureUrl(),
                 user.getRoles().stream().map(Role::getCode).collect(java.util.stream.Collectors.toSet()));
     }
 

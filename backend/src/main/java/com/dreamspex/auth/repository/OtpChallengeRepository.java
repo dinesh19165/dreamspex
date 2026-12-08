@@ -29,6 +29,7 @@ public interface OtpChallengeRepository extends JpaRepository<OtpChallenge, Stri
     Optional<OtpChallenge> findFirstByIdentifierAndPurposeAndLockedUntilAfterOrderByCreatedAtDesc(
             String identifier, String purpose, Instant now);
     long countByIdentifierAndPurposeAndCreatedAtAfter(String identifier, String purpose, Instant after);
+    long countByUserIdAndPurposeAndCreatedAtAfter(String userId, String purpose, Instant after);
     boolean existsByIdAndVerifiedAtIsNotNull(String id);
 
     @Modifying
@@ -69,6 +70,15 @@ public interface OtpChallengeRepository extends JpaRepository<OtpChallenge, Stri
 
     @Modifying
     @Query("update OtpChallenge challenge set challenge.verifiedAt = :now " +
+            "where challenge.id = :id and challenge.userId = :userId " +
+            "and challenge.purpose = 'PROFILE_PHONE_VERIFICATION' " +
+            "and challenge.deliveryChannel = 'SMS' and challenge.providerRequestId = :requestId " +
+            "and challenge.verifiedAt is null and challenge.expiresAt > :now and challenge.attempts < 5")
+    int consumeProfilePhoneWidgetIfValid(@Param("id") String id, @Param("userId") String userId,
+                                         @Param("requestId") String requestId, @Param("now") Instant now);
+
+    @Modifying
+    @Query("update OtpChallenge challenge set challenge.verifiedAt = :now " +
             "where challenge.id = :id and challenge.purpose = 'PASSWORD_RESET' " +
             "and challenge.deliveryChannel = 'SMS' and challenge.providerRequestId = :requestId " +
             "and challenge.verifiedAt is null and challenge.expiresAt > :now and challenge.attempts < 5")
@@ -82,6 +92,13 @@ public interface OtpChallengeRepository extends JpaRepository<OtpChallenge, Stri
     int expirePendingByIdentifierAndPurpose(@Param("identifier") String identifier,
                                             @Param("purpose") String purpose,
                                             @Param("now") Instant now);
+
+    @Modifying
+    @Query("update OtpChallenge challenge set challenge.expiresAt = :now, challenge.updatedAt = :now " +
+            "where challenge.userId = :userId and challenge.purpose = :purpose " +
+            "and challenge.verifiedAt is null and challenge.expiresAt > :now")
+    int expirePendingByUserIdAndPurpose(@Param("userId") String userId, @Param("purpose") String purpose,
+                                        @Param("now") Instant now);
 
     @Modifying
     @Query("update OtpChallenge challenge set challenge.expiresAt = :now, " +

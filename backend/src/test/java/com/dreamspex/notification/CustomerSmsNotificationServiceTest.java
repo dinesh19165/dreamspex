@@ -100,6 +100,20 @@ class CustomerSmsNotificationServiceTest {
     }
 
     @Test
+    void deliveryOtpUsesTheOrderContactInsteadOfTheRegisteredAccountPhone() {
+        User user = verifiedUser("+919876543210");
+        when(notifications.existsByEventKey("delivery-otp-alternate")).thenReturn(false);
+
+        service.enqueueDeliveryOtp("delivery-otp-alternate", user, "order-1", "DS-1",
+                "+919900000000", Map.of("number", "143209"), Instant.now().plusSeconds(120));
+
+        ArgumentCaptor<CustomerSmsNotification> captor = ArgumentCaptor.forClass(CustomerSmsNotification.class);
+        verify(notifications).save(captor.capture());
+        assertEquals("+919900000000", captor.getValue().getPhoneNumber());
+        assertEquals(user.getPhone(), "+919876543210");
+    }
+
+    @Test
     void recordsProviderFailureForRetryAndStopsRetryingWhenPermanent() {
         CustomerSmsNotification notification = new CustomerSmsNotification();
         notification.setStatus("PROCESSING");

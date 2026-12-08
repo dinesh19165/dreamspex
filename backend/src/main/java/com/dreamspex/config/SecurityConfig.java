@@ -4,6 +4,8 @@ package com.dreamspex.config;
 import com.dreamspex.auth.entity.User;
 import com.dreamspex.auth.repository.UserRepository;
 import com.dreamspex.security.JwtAuthenticationFilter;import org.springframework.security.core.userdetails.UserDetailsService;
+import com.dreamspex.security.CustomerProfileCompletionFilter;
+
 import com.dreamspex.maintenance.MaintenanceRequestFilter;import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.context.annotation.Bean;
@@ -31,6 +33,7 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter,
                                              MaintenanceRequestFilter maintenanceFilter,
+                                             CustomerProfileCompletionFilter profileCompletionFilter,
                                              CorsProperties corsProperties) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -56,6 +59,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(maintenanceFilter, JwtAuthenticationFilter.class)
+                .addFilterAfter(profileCompletionFilter, MaintenanceRequestFilter.class)
                 .build();
     }
 

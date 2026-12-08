@@ -136,8 +136,8 @@ export default function AuthPage({ mode }: { mode: Mode }) {
         next.referralCode = 'Enter a valid referral code.';
       }
     }
-    if ((mode === 'login' || mode === 'register') && form.password.length < 8) {
-      next.password = 'Use at least 8 characters.';
+    if ((mode === 'login' || mode === 'register') && form.password.length < 12) {
+      next.password = 'Use at least 12 characters.';
     }
     if (mode === 'register' && form.confirmPassword !== form.password) {
       next.confirmPassword = 'Passwords do not match.';
@@ -294,7 +294,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
       <form onSubmit={async (event) => {
         event.preventDefault();
         const next: Errors = {};
-        if (form.password.length < 8) next.password = 'Use at least 8 characters.';
+        if (form.password.length < 12) next.password = 'Use at least 12 characters.';
         if (form.confirmPassword !== form.password) next.confirmPassword = 'Passwords do not match.';
         setErrors(next);
         if (Object.keys(next).length) return;

@@ -6,6 +6,8 @@ export type AuthUser = {
   id: string;
   name: string;
   email: string;
+  phone?: string | null;
+  profilePictureUrl?: string | null;
   role: AuthRole;
   franchiseId?: string;
   franchiseName?: string;

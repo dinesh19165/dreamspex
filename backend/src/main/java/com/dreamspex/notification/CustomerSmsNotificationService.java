@@ -49,13 +49,32 @@ public class CustomerSmsNotificationService {
     @Transactional
     public EnqueueResult enqueueWithResult(String eventKey, String notificationType, User user, String orderId,
                                            String orderNumber, Map<String, String> variables, Instant expiresAt) {
-        if (notifications.existsByEventKey(eventKey)) {
-            return new EnqueueResult("PENDING", "This SMS event has already been queued.");
-        }
         String phoneNumber = user.getPhoneVerifiedAt() == null
                 ? null : PhoneNumberNormalizer.normalize(user.getPhone());
         if (phoneNumber == null || !phoneNumber.startsWith("+91")) {
             return new EnqueueResult("FAILED", "No verified Indian mobile number is available for this customer.");
+        }
+        return enqueueWithPhone(eventKey, notificationType, user, orderId, orderNumber,
+                phoneNumber, variables, expiresAt);
+    }
+
+    @Transactional
+    public EnqueueResult enqueueDeliveryOtp(String eventKey, User user, String orderId,
+                                            String orderNumber, String deliveryPhone,
+                                            Map<String, String> variables, Instant expiresAt) {
+        String phoneNumber = PhoneNumberNormalizer.normalize(deliveryPhone);
+        if (phoneNumber == null) {
+            return new EnqueueResult("FAILED", "The order has no valid delivery contact number.");
+        }
+        return enqueueWithPhone(eventKey, "DELIVERY_OTP", user, orderId, orderNumber,
+                phoneNumber, variables, expiresAt);
+    }
+
+    private EnqueueResult enqueueWithPhone(String eventKey, String notificationType, User user, String orderId,
+                                           String orderNumber, String phoneNumber,
+                                           Map<String, String> variables, Instant expiresAt) {
+        if (notifications.existsByEventKey(eventKey)) {
+            return new EnqueueResult("PENDING", "This SMS event has already been queued.");
         }
 
         CustomerSmsNotification notification = new CustomerSmsNotification();

@@ -41,6 +41,14 @@ public final class AuthDtos {
                                       @NotBlank @Size(max = 256) String requestId) {}
     public record WidgetAccessTokenRequest(@NotBlank String challengeId,
                                            @NotBlank @Size(max = 8192) String accessToken) {}
+    public record ProfilePhoneVerificationStartRequest(
+            @NotBlank @Pattern(regexp = "^\\+[1-9]\\d{7,14}$") String phone) {}
+    public record ProfilePhoneVerificationChallengeResponse(String challengeId, String phone,
+                                                             boolean alreadyVerified) {}
+    public record ProfilePhoneWidgetSentRequest(@NotBlank String challengeId,
+                                                @NotBlank @Size(max = 256) String requestId) {}
+    public record ProfilePhoneWidgetAccessTokenRequest(@NotBlank String challengeId,
+                                                       @NotBlank @Size(max = 8192) String accessToken) {}
     public record OtpVerificationResponse(boolean success, String code, String message) {}
     public record ResendOtpResponse(boolean accepted, String challengeId) {}
     public record VerifyOtpRequest(@NotBlank String challengeId, @NotBlank @Pattern(regexp = "^\\d{6}$") String otp) {}
@@ -59,10 +67,12 @@ public final class AuthDtos {
     public record RefreshRequest(@NotBlank String refreshToken) {}
     public record RegisterResponse(String userId, boolean verificationRequired, Set<String> channels, String challengeId) {}
     public record TokenResponse(String accessToken, String refreshToken, long expiresIn, UserResponse user) {}
-    public record UserResponse(String id, String displayName, String email, String phone, Set<String> roles) {
+    public record UserResponse(String id, String displayName, String email, String phone,
+                               String profilePictureUrl, boolean googleOAuthEnabled, Set<String> roles) {
         public static UserResponse from(User user) {
             return new UserResponse(user.getId(), user.getDisplayName(), user.getEmail(),
                     PhoneNumberNormalizer.normalizeOrOriginal(user.getPhone()),
+                    user.getGoogleProfilePictureUrl(), user.isGoogleOAuthEnabled(),
                     user.getRoles().stream().map(Role::getCode).collect(java.util.stream.Collectors.toSet()));
         }
     }
@@ -76,7 +86,9 @@ public final class AuthDtos {
                                   String gender, boolean marketingOptIn, boolean promotionalSmsOptIn,
                                   java.time.Instant promotionalSmsConsentAt, boolean whatsappMarketingOptIn,
                                   boolean whatsappMarketingOptOut,
-                                  java.time.Instant whatsappConsentAt, String whatsappConsentSource, Set<String> roles) {}
+                                  java.time.Instant whatsappConsentAt, String whatsappConsentSource,
+                                  boolean phoneVerified, boolean googleOAuthEnabled,
+                                  boolean profileCompletionRequired, String profilePictureUrl, Set<String> roles) {}
     public record ProfileUpdateRequest(@Size(max = 160) String displayName, @Size(max = 80) String firstName,
                                        @Size(max = 80) String lastName, java.time.LocalDate dateOfBirth,
                                        @Size(max = 32) String gender, Boolean marketingOptIn,

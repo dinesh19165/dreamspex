@@ -137,6 +137,15 @@ class DeliveryBatchServiceIntegrationTest {
     }
 
     @Test
+    void deliveryOtpJsonDoesNotExposeTheCode() {
+        var json = mapper.valueToTree(new OneTimeOtp(
+                "order-id", "DS-123", "Recipient", "+919900000000", "143209", null));
+
+        assertFalse(json.has("otp"));
+        assertFalse(json.toString().contains("143209"));
+    }
+
+    @Test
     void revokedLinksStopWorkingAndCanBeRegeneratedWithoutClosingBatch() {
         User admin = user("admin");
         Order order = order(user("customer"), "500001");
@@ -475,6 +484,9 @@ class DeliveryBatchServiceIntegrationTest {
                     smsTemplateDataCipher.decrypt(notification.getTemplateVariablesEncrypted()),
                     new TypeReference<>() {});
             if (Map.of("number", otp).equals(variables)) {
+                Order order = orders.findById(orderId).orElseThrow();
+                String deliveryPhone = mapper.readTree(order.getAddressSnapshot()).path("phone").asText();
+                assertEquals(deliveryPhone, notification.getPhoneNumber());
                 return;
             }
         }

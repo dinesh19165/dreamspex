@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 public final class DeliveryBatchDtos {
     private DeliveryBatchDtos() {}
@@ -44,7 +45,11 @@ public final class DeliveryBatchDtos {
             boolean activeLinkRecoverable, Instant linkExpiresAt) {}
 
     public record OneTimeOtp(String orderId, String orderNumber, String recipientName, String phone,
-                             String otp, String requestNumber) {}
+                             String otp, String requestNumber) {
+        @JsonIgnore
+        @Override
+        public String otp() { return otp; }
+    }
 
     public record CreatedBatch(BatchSummary batch, String linkPath, Instant linkExpiresAt, List<OneTimeOtp> deliveryOtps) {}
     public record LinkRevocation(BatchSummary batch, Instant revokedAt) {}

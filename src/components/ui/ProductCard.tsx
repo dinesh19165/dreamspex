@@ -120,13 +120,13 @@ export default function ProductCard({ product, layout = 'grid' }: ProductCardPro
   return (
     <>
       <motion.article whileHover={{ y: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }} className={`group relative flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_12px_30px_-24px_rgba(2,6,23,0.55)] ${layout === 'list' ? 'sm:flex-row' : ''}`}>
-        <div className={`relative bg-[var(--bg-secondary)] ${layout === 'list' ? 'h-[148px] rounded-t-2xl sm:aspect-auto sm:min-h-64 sm:w-2/5 sm:shrink-0 sm:h-[170px] sm:rounded-l-2xl sm:rounded-tr-none lg:h-[190px]' : 'h-[220px] w-full rounded-t-2xl sm:h-[240px] lg:h-[250px]'}`}>
+        <div className={`relative bg-[var(--bg-secondary)] ${layout === 'list' ? 'aspect-[4/3] h-auto rounded-t-2xl sm:aspect-auto sm:min-h-64 sm:w-2/5 sm:shrink-0 sm:h-[170px] sm:rounded-l-2xl sm:rounded-tr-none lg:h-[190px]' : 'aspect-[4/3] h-auto w-full rounded-t-2xl sm:aspect-auto sm:h-[240px] lg:h-[250px]'}`}>
           <Link to={productPath} aria-label={`View details for ${product.name}`} className="block h-full w-full overflow-hidden rounded-t-2xl sm:rounded-t-none sm:rounded-l-2xl">
             <img
               src={product.image}
               alt={`${product.brand} ${product.name} ${product.category}${product.frameShape ? `, ${product.frameShape} frame` : ''}`}
               loading="lazy"
-              className="h-full w-full object-contain p-2 transition duration-500 group-hover:scale-[1.03]"
+              className="h-full w-full object-contain p-0 transition duration-500 sm:p-2 sm:group-hover:scale-[1.03]"
             />
           </Link>
           <div className="absolute left-2 top-2 max-w-[70%] truncate rounded-full bg-[var(--bg-primary)]/90 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--text-primary)]">{product.badge}</div>

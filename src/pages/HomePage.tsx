@@ -1195,7 +1195,8 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
     .sort((first, second) => first.displayOrder - second.displayOrder);
   const promotionalImageCards = promotionalCards.flatMap((card) => {
     const image = card.imageUrl ?? card.product?.imageUrl ?? card.category?.imageUrl;
-    return image ? [{ card, image }] : [];
+    const imageFit = card.imageUrl || card.category?.imageUrl ? 'cover' : 'contain';
+    return image ? [{ card, image, imageFit }] : [];
   });
   const activePromotionIndex = promotionalImageCards.length ? activePromotionSlide % promotionalImageCards.length : 0;
   const activePromotion = promotionalImageCards[activePromotionIndex];
@@ -1660,7 +1661,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                           <p className="home-brand-promo__description">Discover Your Signature Style. Crafted for clarity. Designed for confidence.</p>
                         </span>
                         <span className="home-brand-promo__visual" aria-hidden="true">
-                          <img src={activePromotion.image} alt="" loading="lazy" />
+                          <img src={activePromotion.image} alt="" loading="lazy" data-image-fit={activePromotion.imageFit} />
                         </span>
                       </Link>
                     </motion.div>

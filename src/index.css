@@ -2279,7 +2279,11 @@ img {
   }
 
   .home-brand-promo__visual img {
-    padding: 0.5rem;
+    padding: 0;
+  }
+
+  .home-brand-promo__visual img[data-image-fit='cover'] {
+    object-fit: cover;
   }
 }
 
@@ -3626,7 +3630,9 @@ img {
     width: 100%;
     height: 100%;
     padding: 0;
-    object-fit: cover;
+    background: #f7f9f5;
+    object-fit: contain;
+    transform: none;
     transition: transform 500ms;
   }
 

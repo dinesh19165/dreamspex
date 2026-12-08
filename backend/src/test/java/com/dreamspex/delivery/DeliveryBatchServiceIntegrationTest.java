@@ -218,9 +218,11 @@ class DeliveryBatchServiceIntegrationTest {
                 .findFirst().orElseThrow();
         Map<String, String> smsVariables = mapper.readValue(
                 smsTemplateDataCipher.decrypt(sms.getTemplateVariablesEncrypted()), new TypeReference<>() {});
-        assertEquals(order.getOrderNumber(), smsVariables.get("VAR1"));
+        assertEquals(1, smsVariables.size());
+        String queuedOtp = smsVariables.get("number");
+        assertNotNull(queuedOtp);
         assertFalse(service.updateStatus(token, order.getId(),
-                new StatusRequest("DELIVERED", null, smsVariables.get("VAR2"))).rejected());
+                new StatusRequest("DELIVERED", null, queuedOtp)).rejected());
     }
 
     @Test
@@ -237,9 +239,13 @@ class DeliveryBatchServiceIntegrationTest {
     }
 
     @Test
-    void regeneratingOneOrderOtpInvalidatesThePreviousCodeAndKeepsTheBatchLink() {
+    void regeneratingOneOrderOtpInvalidatesThePreviousCodeAndKeepsTheBatchLink() throws Exception {
         User admin = user("admin");
-        Order order = order(user("customer"), "500001");
+        User smsCustomer = user("customer");
+        smsCustomer.setPhone("+919876543210");
+        smsCustomer.setPhoneVerifiedAt(Instant.now());
+        smsCustomer = users.saveAndFlush(smsCustomer);
+        Order order = order(smsCustomer, "500001");
         Order otherOrder = order(user("other-customer"), "500001");
         CreatedBatch created = service.create(admin,
                 new CreateBatchRequest("Central", List.of(order.getId(), otherOrder.getId()), false));
@@ -269,6 +275,7 @@ class DeliveryBatchServiceIntegrationTest {
         assertEquals(0, assignment.getOtpAttempts());
         assertNull(assignment.getOtpConsumedAt());
         assertEquals(created.linkPath(), service.getActiveLink(created.batch().id()).linkPath());
+        assertQueuedDeliveryOtpVariables(order.getId(), replacement.otp());
         assertTrue(service.updateStatus(token, order.getId(),
                 new StatusRequest("DELIVERED", null, originalOtp)).rejected());
         assertTrue(service.updateStatus(token, order.getId(),
@@ -302,10 +309,14 @@ class DeliveryBatchServiceIntegrationTest {
     }
 
     @Test
-    void regeneratingBatchLinkReturnsOtpsOnlyForUnfinishedOrders() {
+    void regeneratingBatchLinkReturnsOtpsOnlyForUnfinishedOrders() throws Exception {
         User admin = user("admin");
         Order deliveredOrder = order(user("customer-one"), "500001");
-        Order pendingOrder = order(user("customer-two"), "500001");
+        User pendingCustomer = user("customer-two");
+        pendingCustomer.setPhone("+919876543211");
+        pendingCustomer.setPhoneVerifiedAt(Instant.now());
+        pendingCustomer = users.saveAndFlush(pendingCustomer);
+        Order pendingOrder = order(pendingCustomer, "500001");
         CreatedBatch created = service.create(admin, new CreateBatchRequest(
                 "Central", List.of(deliveredOrder.getId(), pendingOrder.getId()), false));
         String token = created.linkPath().substring(created.linkPath().lastIndexOf('/') + 1);
@@ -319,6 +330,7 @@ class DeliveryBatchServiceIntegrationTest {
         assertEquals(List.of(pendingOrder.getId()),
                 regenerated.deliveryOtps().stream().map(OneTimeOtp::orderId).toList());
         assertNotEquals(deliveredOtp, regenerated.deliveryOtps().getFirst().otp());
+        assertQueuedDeliveryOtpVariables(pendingOrder.getId(), regenerated.deliveryOtps().getFirst().otp());
     }
 
     @Test
@@ -451,6 +463,22 @@ class DeliveryBatchServiceIntegrationTest {
         service.updateStatus(token, order.getId(), new StatusRequest("PICKED_UP", null, null));
         service.updateStatus(token, order.getId(), new StatusRequest("OUT_FOR_DELIVERY", null, null));
         assertEquals("SHIPPED", orders.findById(order.getId()).orElseThrow().getStatus());
+    }
+
+    private void assertQueuedDeliveryOtpVariables(String orderId, String otp) throws Exception {
+        for (CustomerSmsNotification notification : smsNotifications.findTop500ByOrderByCreatedAtDesc()) {
+            if (!orderId.equals(notification.getOrderId())
+                    || !"DELIVERY_OTP".equals(notification.getNotificationType())) {
+                continue;
+            }
+            Map<String, String> variables = mapper.readValue(
+                    smsTemplateDataCipher.decrypt(notification.getTemplateVariablesEncrypted()),
+                    new TypeReference<>() {});
+            if (Map.of("number", otp).equals(variables)) {
+                return;
+            }
+        }
+        fail("No delivery OTP notification was queued with only the number variable.");
     }
 
     private User user(String label) {

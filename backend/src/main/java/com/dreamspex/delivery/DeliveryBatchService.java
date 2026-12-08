@@ -304,7 +304,7 @@ public class DeliveryBatchService {
         Order deliveryOrder = item.getOrder();
         notifications.enqueueDeliveryOtp(otpEventKey(deliveryOrder.getId(), code),
                 deliveryOrder.getUser(), deliveryOrder.getId(), deliveryOrder.getOrderNumber(),
-                java.util.Map.of("VAR1", deliveryOrder.getOrderNumber(), "VAR2", code), item.getOtpExpiresAt());
+                java.util.Map.of("number", code), item.getOtpExpiresAt());
         DriverOrder order = driverOrder(item);
         return new OneTimeOtp(orderId, order.orderNumber(), order.recipientName(), order.phone(), code, null);
     }
@@ -386,7 +386,7 @@ public class DeliveryBatchService {
                     Instant.now().plus(LINK_LIFETIME));
             CustomerSmsNotificationService.EnqueueResult smsResult = notifications.enqueueDeliveryOtp(
                     otpEventKey(order.getId(), code), order.getUser(), order.getId(), order.getOrderNumber(),
-                    java.util.Map.of("VAR1", order.getOrderNumber(), "VAR2", code), item.getOtpExpiresAt());
+                    java.util.Map.of("number", code), item.getOtpExpiresAt());
             otpSmsStatus = smsResult.status();
             otpSmsMessage = smsResult.message();
             notifications.enqueueSms("order:" + order.getId() + ":OUT_FOR_DELIVERY",
@@ -539,7 +539,7 @@ public class DeliveryBatchService {
                 Order deliveryOrder = item.getOrder();
                 notifications.enqueueDeliveryOtp(otpEventKey(deliveryOrder.getId(), code),
                         deliveryOrder.getUser(), deliveryOrder.getId(), deliveryOrder.getOrderNumber(),
-                        java.util.Map.of("VAR1", deliveryOrder.getOrderNumber(), "VAR2", code), expiry);
+                        java.util.Map.of("number", code), expiry);
             }
             codes.add(new OneTimeOtp(item.getOrder() == null ? item.getReturnRequest().getId() : item.getOrder().getId(),
                     item.getOrder() == null ? item.getReturnRequest().getRequestNumber() : item.getOrder().getOrderNumber(),

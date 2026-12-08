@@ -1820,10 +1820,10 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
               <div className="flex flex-col justify-center p-5 sm:p-8 lg:p-9">
                   <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#4b781a]">Dream Spex membership</p>
                   <h2 className="mt-2 max-w-lg font-serif text-2xl text-[#182116] sm:text-3xl">Membership benefits,made clear.</h2>
-                  {membershipPlans.length ? <div className="mt-6 grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">{membershipPlans.map((plan) => {
+                  {membershipPlans.length ? <div className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:grid sm:auto-rows-fr sm:grid-cols-2 sm:overflow-visible sm:pb-0 sm:snap-none lg:grid-cols-3">{membershipPlans.map((plan) => {
                     const perks = plan.perks.filter(isDisplayableMembershipCopy);
                     const PlanIcon = plan.recommended ? Star : ShieldCheck;
-                    return <article key={plan.id} style={membershipPlanThemeStyle(plan.name, '#ffffff')} className="membership-plan-card relative isolate flex h-full flex-col overflow-hidden rounded-[22px] border p-5 text-[#182116]">
+                    return <article key={plan.id} style={membershipPlanThemeStyle(plan.name, '#ffffff')} className="membership-plan-card relative isolate flex h-full w-[86%] shrink-0 snap-start flex-col overflow-hidden rounded-[22px] border p-5 text-[#182116] sm:w-auto">
                       <span aria-hidden="true" className="membership-plan-glow absolute -right-10 -top-10 -z-10 h-28 w-28 rounded-full" />
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">

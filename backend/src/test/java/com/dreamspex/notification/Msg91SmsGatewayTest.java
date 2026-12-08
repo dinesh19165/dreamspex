@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -50,6 +51,28 @@ class Msg91SmsGatewayTest {
         assertEquals(200, submission.httpStatus());
         assertEquals("{\"type\":\"success\",\"request_id\":\"msg-123\"}", submission.responseBody());
         assertNotNull(submission.submittedAt());
+        server.verify();
+    }
+
+    @Test
+    void sendsDeliveryOtpAsTheOnlyTemplateVariable() {
+        SmsProperties properties = new SmsProperties();
+        properties.setMsg91AuthKey("test-auth-key");
+        properties.setMsg91FlowUrl("https://msg91.test/flow");
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://msg91.test/flow"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.template_id").value("delivery-approved"))
+                .andExpect(content().json(
+                        "{\"template_id\":\"delivery-approved\",\"recipients\":[{\"mobiles\":\"919876543210\",\"number\":\"654321\"}]}",
+                        true))
+                .andRespond(withSuccess("{\"type\":\"success\",\"request_id\":\"delivery-msg-123\"}",
+                        MediaType.APPLICATION_JSON));
+
+        Msg91SmsGateway gateway = new Msg91SmsGateway(builder, properties);
+        gateway.send("+919876543210", "delivery-approved", Map.of("number", "654321"));
+
         server.verify();
     }
 

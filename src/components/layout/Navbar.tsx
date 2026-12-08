@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, ArrowLeft, Eye, Gift, Glasses, Grid2X2, Home, LogOut, MapPin, Menu, Package, Search, Settings, ShoppingCart, Heart, Star, Sun, UserRound, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
+import { ChevronDown, ArrowLeft, Eye, FileHeart, Gift, Glasses, Grid2X2, Home, LogOut, MapPin, Menu, MessageCircle, Package, Search, Settings, ShoppingCart, Heart, Star, Sun, UserRound, X, Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import { useAuth } from '../../context/useAuth';
@@ -491,9 +491,16 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
   const homeActive = location.pathname === '/';
   const selectedCategorySlug = new URLSearchParams(location.search).get('category');
   const ordersActive = location.pathname === '/orders' || location.pathname === '/my-orders' || location.pathname.startsWith('/orders/');
-  const cartActive = location.pathname === '/cart' || location.pathname === '/checkout';
-  const profileActive = location.pathname === '/account' || location.pathname === '/profile' || location.pathname === '/login';
-  const moreActive = open || (!homeActive && !ordersActive && !cartActive && !profileActive);
+  const virtualTryActive = location.pathname === '/virtual-try-on';
+  const moreActive = open || (!homeActive && !ordersActive && !virtualTryActive);
+  const moreItems = [
+    { label: 'My Profile', path: '/profile', Icon: UserRound },
+    { label: 'My Wishlist', path: '/wishlist', Icon: Heart },
+    { label: 'My Addresses', path: '/account', Icon: MapPin },
+    { label: 'Saved Prescriptions', path: '/shop', Icon: FileHeart, description: 'Choose a frame to continue to your saved prescriptions.' },
+    { label: 'Customer Support', path: '/contact', Icon: MessageCircle },
+    { label: 'Settings', path: '/account', Icon: Settings },
+  ];
 
   return (
     <>
@@ -550,7 +557,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
               <Heart className="h-4 w-4" />
               <span data-count={wishlist.length} className="absolute -right-1 -top-1 rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-semibold text-slate-950">{wishlist.length}</span>
             </Link>
-            {homepageOverlay ? <Link
+            <Link
               to="/cart"
               aria-label={`Cart, ${cartItemCount} items`}
               title="Cart"
@@ -558,7 +565,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
             >
               <ShoppingCart className="h-[18px] w-[18px]" aria-hidden="true" />
               <span className="absolute -right-1 -top-1 rounded-full bg-[#78be20] px-1.5 py-0.5 text-[10px] font-semibold text-[#172015]">{cartItemCount > 99 ? '99+' : cartItemCount}</span>
-            </Link> : null}
+            </Link>
             {isAuthenticated ? (
               <div ref={profileMenuRef} className="navbar-header-actions__profile relative hidden md:block">
                 <button
@@ -783,16 +790,21 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
       </AnimatePresence>
 
       {open ? <div className="fixed inset-0 z-[110] bg-black/40 backdrop-blur-sm lg:hidden" onClick={() => setOpen(false)} /> : null}
-      <motion.div role="dialog" aria-modal="true" aria-label="Mobile navigation" aria-hidden={!open} inert={!open} initial={false} animate={{ x: open ? 0 : '100%' }} transition={{ type: 'spring', stiffness: 180, damping: 24 }} className="fixed right-0 top-0 z-[120] h-full w-80 max-w-[85vw] overflow-y-auto border-l border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-2xl lg:hidden">
+      <motion.div role="dialog" aria-modal="true" aria-label="More navigation" aria-hidden={!open} inert={!open} initial={false} animate={{ x: open ? 0 : '100%' }} transition={{ type: 'spring', stiffness: 180, damping: 24 }} className="fixed right-0 top-0 z-[120] h-full w-80 max-w-[85vw] overflow-y-auto border-l border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-2xl lg:hidden">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-cyan-300"><Sparkles className="h-4 w-4" /> <p className="text-sm font-semibold uppercase tracking-[0.3em]">Menu</p></div>
+          <div className="flex items-center gap-2 text-cyan-300"><Sparkles className="h-4 w-4" /> <p className="text-sm font-semibold uppercase tracking-[0.3em]">More</p></div>
           <button className="rounded-full border border-[var(--border-subtle)] p-2 text-[var(--text-secondary)]" onClick={() => setOpen(false)} aria-label="Close menu">
             <X className="h-4 w-4" />
           </button>
         </div>
-        <Link to={isAuthenticated ? '/dashboard' : '/login'} onClick={() => setOpen(false)} className="mt-3 flex items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-3 text-sm font-medium text-[var(--text-secondary)]">
-          <UserRound className="h-4 w-4 text-cyan-300" /> {isAuthenticated ? 'My account' : 'Sign in or create account'}
-        </Link>
+        <nav aria-label="More account options" className="mt-5 grid gap-1">
+          {moreItems.map(({ label, path, Icon, description }) => (
+            <Link key={label} to={path} onClick={() => setOpen(false)} aria-current={location.pathname === path ? 'page' : undefined} title={description} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]">
+              <Icon className="h-4 w-4 shrink-0 text-[var(--brand-green)]" aria-hidden="true" />
+              <span>{label}{description ? <span className="mt-0.5 block text-xs font-normal text-[var(--text-secondary)]">{description}</span> : null}</span>
+            </Link>
+          ))}
+        </nav>
         {isAuthenticated ? <button
           type="button"
           onClick={logout}
@@ -800,7 +812,9 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
         >
           <LogOut className="h-4 w-4" /> Logout
         </button> : null}
-        <div className="mt-8 space-y-3">
+        <div className="mt-8 border-t border-[var(--border-subtle)] pt-6">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]">Explore</p>
+          <div className="space-y-3">
           {navItems.filter((item) => homeActive || utilityNavItems.some((utilityItem) => utilityItem.label === item.label)).map((item) => (
             <div key={item.label} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]">
               <button type="button" className="flex w-full items-center justify-between px-4 py-3 text-left text-[18px] leading-5 font-bold text-[var(--text-secondary)]" onClick={() => setMobileMenuOpen((current) => current === item.label ? null : item.label)} aria-expanded={mobileMenuOpen === item.label}>
@@ -847,6 +861,7 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
               </div> : null}
             </div>
           ))}
+          </div>
         </div>
       </motion.div>
       <nav className="mobile-bottom-nav md:hidden" aria-label="Mobile primary navigation">
@@ -860,17 +875,9 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
           <span>Orders</span>
           <i aria-hidden="true" />
         </Link>
-        <Link to="/cart" className={`mobile-bottom-nav__item mobile-bottom-nav__item--cart${cartActive ? ' is-active' : ''}`} aria-label={`Cart, ${cartItemCount} items`} aria-current={cartActive ? 'page' : undefined}>
-          <span className="mobile-bottom-nav__cart-icon">
-            <ShoppingCart aria-hidden="true" />
-            {cartItemCount > 0 ? <span className="mobile-bottom-nav__cart-count">{cartItemCount > 99 ? '99+' : cartItemCount}</span> : null}
-          </span>
-          <span>Cart</span>
-          <i aria-hidden="true" />
-        </Link>
-        <Link to={isAuthenticated ? '/account' : '/login'} className={`mobile-bottom-nav__item${profileActive ? ' is-active' : ''}`} aria-current={profileActive ? 'page' : undefined}>
-          <UserRound aria-hidden="true" />
-          <span>{isAuthenticated ? 'Profile' : 'Login'}</span>
+        <Link to="/virtual-try-on" className={`mobile-bottom-nav__item${virtualTryActive ? ' is-active' : ''}`} aria-current={virtualTryActive ? 'page' : undefined}>
+          <Glasses aria-hidden="true" />
+          <span>Virtual Try</span>
           <i aria-hidden="true" />
         </Link>
         <button type="button" className={`mobile-bottom-nav__item${moreActive ? ' is-active' : ''}`} onClick={() => setOpen(true)} aria-expanded={open} aria-haspopup="dialog">

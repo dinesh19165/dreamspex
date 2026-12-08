@@ -76,6 +76,17 @@ class SmsPropertiesTest {
     }
 
     @Test
+    void resolvesDeliveryOtpTemplateFromExistingEnvironmentKey() {
+        MockEnvironment environment = new MockEnvironment();
+        environment.getPropertySources().addFirst(new MapPropertySource("test", Map.of(
+                "DREAMSPEX_SMS_TEMPLATES_DELIVERY_OTP", "delivery-template-test")));
+        SmsProperties properties = new SmsProperties();
+        properties.setEnvironment(environment);
+
+        assertEquals("delivery-template-test", properties.templateId("DELIVERY_OTP"));
+    }
+
+    @Test
     void usesLegacyMsg91TemplateIdOnlyWhenPromotionalTemplateIdIsUnset() {
         MockEnvironment environment = new MockEnvironment();
         environment.getPropertySources().addFirst(new SystemEnvironmentPropertySource("test", Map.of(

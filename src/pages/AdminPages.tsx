@@ -1302,6 +1302,7 @@ function AdminCustomerHistory({ customer, onClose, onOrderOpen }: { customer: Ad
 
 type LensOptionCategory = LensOption['category'];
 type LensManagementSection = 'CATEGORIES' | 'TYPE' | 'COATING' | 'MATERIAL';
+type LensTypeManagementView = 'LIST' | 'DETAIL' | 'CHILDREN';
 type LensStatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
 type LensOptionDraft = {
   code: string;
@@ -1347,6 +1348,8 @@ export function AdminLensManagementPage() {
   const [options, setOptions] = useState<LensOption[]>([]);
   const [lensCategories, setLensCategories] = useState<ProductLensCategory[]>([]);
   const [category, setCategory] = useState<LensManagementSection>('CATEGORIES');
+  const [lensTypeView, setLensTypeView] = useState<LensTypeManagementView>('LIST');
+  const [selectedLensTypeId, setSelectedLensTypeId] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<LensStatusFilter>('ALL');
   const [loading, setLoading] = useState(true);
@@ -1430,6 +1433,14 @@ export function AdminLensManagementPage() {
     .filter((option) => option.category === 'TYPE' && option.lensCategoryId === draft.lensCategoryId)
     .slice()
     .sort((first, second) => first.displayOrder - second.displayOrder || first.name.localeCompare(second.name));
+  const selectedLensType = options.find((option) => option.id === selectedLensTypeId && option.category === 'TYPE');
+  const selectedLensCategory = selectedLensType
+    ? lensCategories.find((item) => item.id === selectedLensType.lensCategoryId)
+    : undefined;
+  const selectedChildTypes = selectedLensType
+    ? options.filter((option) => option.category === 'MODEL' && option.parentCode === selectedLensType.code)
+      .sort((first, second) => first.displayOrder - second.displayOrder || first.name.localeCompare(second.name))
+    : [];
 
   const openCreate = (nextCategory: LensOptionCategory = category === 'CATEGORIES' ? 'TYPE' : category,
     parentCode = '', lensCategoryId = '') => {
@@ -1525,6 +1536,14 @@ export function AdminLensManagementPage() {
         ? current.map((option) => option.id === saved.id ? saved : option)
         : [...current, saved]);
       setCategory(saved.category === 'MODEL' ? 'TYPE' : saved.category);
+      if (saved.category === 'TYPE') {
+        setSelectedLensTypeId(saved.id);
+        setLensTypeView('DETAIL');
+      } else if (saved.category === 'MODEL') {
+        const parent = options.find((option) => option.category === 'TYPE' && option.code === saved.parentCode);
+        if (parent) setSelectedLensTypeId(parent.id);
+        setLensTypeView('CHILDREN');
+      }
       setNotice(`${saved.name} ${modalOption ? 'updated' : 'created'}.`);
       setModalOption(undefined);
     } catch (reason) {
@@ -1545,6 +1564,10 @@ export function AdminLensManagementPage() {
     try {
       await request((token) => adminService.deleteLensOption(token, option.id));
       setOptions((current) => current.filter((item) => item.id !== option.id && item.parentCode !== option.code));
+      if (selectedLensTypeId === option.id) {
+        setSelectedLensTypeId('');
+        setLensTypeView('LIST');
+      }
       setNotice(`${option.name} deleted.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to delete this lens option.');
@@ -1702,14 +1725,14 @@ export function AdminLensManagementPage() {
 
       <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 shadow-sm sm:p-4">
         <div className="grid grid-cols-2 gap-2 xl:grid-cols-4" role="tablist" aria-label="Lens management sections">
-          {lensManagementSections.map((item) => <button key={item.value} id={`lens-tab-${item.value}`} type="button" role="tab" aria-selected={category === item.value} aria-controls={`lens-panel-${item.value}`} onClick={() => setCategory(item.value)} className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition ${category === item.value ? 'bg-[var(--brand-green)] text-[#101810] shadow-sm' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-primary)] hover:text-[var(--text-primary)]'}`}>
+          {lensManagementSections.map((item) => <button key={item.value} id={`lens-tab-${item.value}`} type="button" role="tab" aria-selected={category === item.value} aria-controls={`lens-panel-${item.value}`} onClick={() => { setCategory(item.value); if (item.value !== 'TYPE') { setLensTypeView('LIST'); setSelectedLensTypeId(''); } }} className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition ${category === item.value ? 'bg-[var(--brand-green)] text-[#101810] shadow-sm' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-primary)] hover:text-[var(--text-primary)]'}`}>
             <span className="flex min-w-0 items-center gap-2.5"><item.Icon className="h-4 w-4 shrink-0" /><span className="truncate">{item.label}</span></span>
             <span className={`rounded-full px-2 py-0.5 text-xs ${category === item.value ? 'bg-black/10' : 'bg-[var(--bg-primary)]'}`}>{sectionCounts[item.value]}</span>
           </button>)}
         </div>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm md:flex-row md:items-center md:justify-between">
+      {category !== 'TYPE' || lensTypeView === 'LIST' ? <section className="flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm md:flex-row md:items-center md:justify-between">
         <label className="relative block w-full md:max-w-md">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
           <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder={category === 'CATEGORIES' ? 'Search categories...' : 'Search by name, code, or description...'} className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] py-3 pl-10 pr-4 text-sm text-[var(--text-primary)] outline-none transition focus:border-[var(--brand-green)]" />
@@ -1722,7 +1745,7 @@ export function AdminLensManagementPage() {
           </label>
           {category !== 'CATEGORIES' ? <Button type="button" onClick={() => openCreate()}><Plus className="mr-2 h-4 w-4" />{category === 'TYPE' ? 'Add Lens Type' : category === 'COATING' ? 'Add Coating' : 'Add Material'}</Button> : null}
         </div>
-      </section>
+      </section> : null}
 
       {notice ? <p role="status" className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-sm font-medium text-emerald-800 dark:text-emerald-200">{notice}</p> : null}
       {error ? <div><AdminError message={error} onRetry={() => void load()} /></div> : null}
@@ -1730,14 +1753,14 @@ export function AdminLensManagementPage() {
       <section id={`lens-panel-${category}`} role="tabpanel" aria-labelledby={`lens-tab-${category}`} className="min-h-64">
         {loading ? <div className="rounded-3xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-10 text-center text-sm text-[var(--text-secondary)]" role="status">Loading lens configuration...</div> : null}
         {!loading && category === 'CATEGORIES' ? <AdminLensCategoryPanel categories={lensCategories} options={options} searchTerm={searchTerm} statusFilter={statusFilter} onSave={saveLensCategory} onDelete={deleteLensCategory} onUploadImage={uploadLensOptionImage} /> : null}
-        {!loading && category === 'TYPE' ? <div className="mt-5 space-y-4">
+        {!loading && category === 'TYPE' && lensTypeView === 'LIST' ? <div className="mt-5 space-y-4">
           {lensCategoryGroups.map((mainCategory) => {
             const allTypes = options.filter((option) => option.category === 'TYPE' && option.lensCategoryId === mainCategory.id)
               .sort((first, second) => first.displayOrder - second.displayOrder || first.name.localeCompare(second.name));
             const shownTypes = allTypes.filter((type) => visibleOptions.some((option) => option.code === type.code)
               || visibleOptions.some((option) => option.category === 'MODEL' && option.parentCode === type.code));
             if (!shouldShowLensCategory(mainCategory)) return null;
-            return <details key={mainCategory.id} open className="group overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-sm">
+            return <details key={mainCategory.id} className="group overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-sm">
               <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-5 transition hover:bg-[var(--bg-primary)] [&::-webkit-details-marker]:hidden sm:p-6">
                 <span className="flex min-w-0 items-center gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-green)]/12 text-[var(--brand-green-dark)]"><LayoutGrid className="h-5 w-5" /></span>
@@ -1750,21 +1773,68 @@ export function AdminLensManagementPage() {
               </summary>
               <div className="space-y-5 border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]/50 p-4 sm:p-6">
                 {shownTypes.map((type) => {
-                  const childTypes = visibleOptions.filter((option) => option.category === 'MODEL' && option.parentCode === type.code);
-                  const allChildTypes = options.filter((option) => option.category === 'MODEL' && option.parentCode === type.code);
-                  return <div key={type.id} className="space-y-3">
-                    {renderOptionCard(type)}
-                    <div className="ml-3 border-l-2 border-[var(--brand-green)]/30 py-1 pl-4 sm:ml-6 sm:pl-6">
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <div><h4 className="text-sm font-semibold text-[var(--text-primary)]">Child types <span className="ml-1 text-xs font-normal text-[var(--text-secondary)]">({allChildTypes.length})</span></h4><p className="mt-0.5 text-xs text-[var(--text-secondary)]">Options nested under {type.name}</p></div>
-                      </div>
-                      {childTypes.length ? <div className="grid gap-3 lg:grid-cols-2">{childTypes.map(renderOptionCard)}</div> : <p className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-sm text-[var(--text-secondary)]">{allChildTypes.length ? 'No child types match these filters.' : 'No child types configured yet. Use Add child type on the parent lens type.'}</p>}
-                    </div>
-                  </div>;
+                  const childCount = options.filter((option) => option.category === 'MODEL' && option.parentCode === type.code).length;
+                  return <button key={type.id} type="button" onClick={() => {
+                    setSelectedLensTypeId(type.id);
+                    setLensTypeView('DETAIL');
+                  }} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-left transition hover:border-[var(--brand-green)]/50 hover:bg-[var(--bg-primary)] sm:px-5">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Eye className="h-5 w-5" /></span>
+                      <span className="min-w-0"><span className="block truncate font-semibold text-[var(--text-primary)]">{type.name}</span><span className="mt-1 block text-xs text-[var(--text-secondary)]">{type.code}</span></span>
+                    </span>
+                    <span className="ml-auto flex flex-wrap items-center justify-end gap-3">
+                      <span className={`rounded-full px-3 py-1 text-xs font-semibold ${type.available ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-200' : 'bg-slate-500/10 text-[var(--text-secondary)]'}`}>{type.available ? 'Active' : 'Inactive'}</span>
+                      <span className="text-xs text-[var(--text-secondary)]">{childCount} child {childCount === 1 ? 'type' : 'types'}</span>
+                      <ChevronRight className="h-4 w-4 text-[var(--text-secondary)]" />
+                    </span>
+                  </button>;
                 })}
                 {!shownTypes.length ? <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-center">
                   <p className="text-sm text-[var(--text-secondary)]">{allTypes.length ? 'No lens types match these filters.' : 'No lens types are configured under this category yet.'}</p>
                   {!allTypes.length ? <Button type="button" className="mt-4" onClick={() => openCreate('TYPE', '', mainCategory.id)}><Plus className="mr-2 h-4 w-4" />Add Lens Type</Button> : null}
+                </div> : null}
+                {!loading && category === 'TYPE' && selectedLensType && lensTypeView !== 'LIST' ? <div className="mt-5 space-y-5">
+                  <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-[var(--text-secondary)]">
+                    <button type="button" onClick={() => { setLensTypeView('LIST'); setSelectedLensTypeId(''); }} className="font-medium hover:text-[var(--text-primary)]">Lens Management</button>
+                    <ChevronRight className="h-4 w-4" />
+                    <button type="button" onClick={() => setLensTypeView('DETAIL')} className="font-medium hover:text-[var(--text-primary)]">{selectedLensCategory?.name ?? 'Lens category'}</button>
+                    <ChevronRight className="h-4 w-4" />
+                    <button type="button" onClick={() => setLensTypeView('DETAIL')} className={`font-medium ${lensTypeView === 'DETAIL' ? 'text-[var(--text-primary)]' : 'hover:text-[var(--text-primary)]'}`}>{selectedLensType.name}</button>
+                    {lensTypeView === 'CHILDREN' ? <><ChevronRight className="h-4 w-4" /><span className="font-medium text-[var(--text-primary)]">Child Types</span></> : null}
+                  </nav>
+                  <Button type="button" variant="ghost" className="px-3 py-2" onClick={() => setLensTypeView(lensTypeView === 'CHILDREN' ? 'DETAIL' : 'LIST')}><ChevronLeft className="mr-2 h-4 w-4" />Back</Button>
+                  {lensTypeView === 'DETAIL' ? <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm sm:p-7">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-green-dark)]">{selectedLensCategory?.name ?? 'Lens category'}</p><h2 className="mt-2 text-2xl font-semibold text-[var(--text-primary)]">{selectedLensType.name}</h2><p className="mt-1 text-sm text-[var(--text-secondary)]">{selectedLensType.code}</p></div>
+                      <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${selectedLensType.available ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-200' : 'bg-slate-500/10 text-[var(--text-secondary)]'}`}>{selectedLensType.available ? 'Active' : 'Inactive'}</span>
+                    </div>
+                    <p className="mt-5 whitespace-pre-wrap text-sm leading-6 text-[var(--text-secondary)]">{selectedLensType.benefits}</p>
+                    <dl className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {[['Main category', selectedLensCategory?.name ?? 'Not set'], ['Additional price', formatINR(selectedLensType.additionalCost ?? 0)], ['Preparation time', selectedLensType.preparationDays ? `${selectedLensType.preparationDays} days` : 'Not set'], ['Display order', String(selectedLensType.displayOrder)]].map(([label, value]) => <div key={label} className="rounded-xl bg-[var(--bg-primary)] p-4"><dt className="text-xs text-[var(--text-secondary)]">{label}</dt><dd className="mt-1 font-semibold text-[var(--text-primary)]">{value}</dd></div>)}
+                    </dl>
+                    <div className="mt-6 flex flex-wrap gap-2">
+                      <Button type="button" variant="secondary" onClick={() => openEdit(selectedLensType)}><Pencil className="mr-2 h-4 w-4" />Edit</Button>
+                      <Button type="button" variant="ghost" onClick={() => setLensTypeView('CHILDREN')}><Layers3 className="mr-2 h-4 w-4" />Manage Child Types ({selectedChildTypes.length})</Button>
+                      <Button type="button" variant="ghost" disabled={saving} onClick={() => void toggleAvailability(selectedLensType)}>{selectedLensType.available ? 'Deactivate' : 'Activate'}</Button>
+                      <Button type="button" variant="ghost" className="text-red-600 dark:text-red-300" disabled={deletingId === selectedLensType.id} onClick={() => void deleteOption(selectedLensType)}><Trash2 className="mr-2 h-4 w-4" />Delete</Button>
+                    </div>
+                  </section> : <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 shadow-sm sm:p-7">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-green-dark)]">{selectedLensCategory?.name ?? 'Lens category'} / {selectedLensType.name}</p><h2 className="mt-2 text-2xl font-semibold text-[var(--text-primary)]">Child Types</h2><p className="mt-1 text-sm text-[var(--text-secondary)]">Manage only the child types belonging to {selectedLensType.name}.</p></div>
+                      <Button type="button" onClick={() => openCreate('MODEL', selectedLensType.code)}><Plus className="mr-2 h-4 w-4" />Add Child Type</Button>
+                    </div>
+                    <div className="mt-5 divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)]">
+                      {selectedChildTypes.map((child) => <div key={child.id} className="flex flex-wrap items-center gap-3 p-4">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Layers3 className="h-4 w-4" /></span>
+                        <div className="min-w-0 flex-1"><p className="truncate font-semibold text-[var(--text-primary)]">{child.name}</p><p className="mt-1 text-xs text-[var(--text-secondary)]">{child.code} · {formatINR(child.additionalCost ?? 0)} · {child.preparationDays ? `${child.preparationDays} days` : 'No preparation time'}</p></div>
+                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${child.available ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-200' : 'bg-slate-500/10 text-[var(--text-secondary)]'}`}>{child.available ? 'Active' : 'Inactive'}</span>
+                        <Button type="button" variant="secondary" className="px-3 py-2 text-xs" onClick={() => openEdit(child)}><Pencil className="mr-1.5 h-3.5 w-3.5" />Edit</Button>
+                        <Button type="button" variant="ghost" className="px-3 py-2 text-xs" disabled={saving} onClick={() => void toggleAvailability(child)}>{child.available ? 'Deactivate' : 'Activate'}</Button>
+                        <Button type="button" variant="ghost" className="px-3 py-2 text-red-600 dark:text-red-300" aria-label={`Delete ${child.name}`} disabled={deletingId === child.id} onClick={() => void deleteOption(child)}><Trash2 className="h-4 w-4" /></Button>
+                      </div>)}
+                      {!selectedChildTypes.length ? <p className="p-6 text-sm text-[var(--text-secondary)]">No child types configured for {selectedLensType.name}.</p> : null}
+                    </div>
+                  </section>}
                 </div> : null}
               </div>
             </details>;

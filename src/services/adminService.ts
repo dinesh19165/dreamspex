@@ -467,8 +467,9 @@ export const adminService = {
   sendTestEmail: (accessToken: string, recipient: string) =>
     request<void>(accessToken, '/api/v1/admin/settings/smtp/test-email', { method: 'POST', body: JSON.stringify({ recipient }) }),
   orders: (accessToken: string) => request<AdminOrder[]>(accessToken, '/api/v1/admin/orders'),
-  orderReports: async (accessToken: string) => {
-    const rows = await request<AdminOrderReportRow[]>(accessToken, '/api/v1/admin/orders/report');
+  orderReports: async (accessToken: string, includeExpired = false) => {
+    const rows = await request<AdminOrderReportRow[]>(accessToken,
+      `/api/v1/admin/orders/report${includeExpired ? '?includeExpired=true' : ''}`);
     return rows.map(({ order, paymentMethod }) => ({ ...order, paymentMethod }));
   },
   order: (accessToken: string, orderId: string) => request<AdminOrder>(accessToken, `/api/v1/admin/orders/${encodeURIComponent(orderId)}`),

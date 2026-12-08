@@ -498,19 +498,29 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
     : '';
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const homeActive = location.pathname === '/';
+  const exploreActive = ['/shop', '/products', '/categories'].includes(location.pathname)
+    || location.pathname.startsWith('/product/')
+    || location.pathname.startsWith('/products/');
   const selectedCategorySlug = new URLSearchParams(location.search).get('category');
   const ordersActive = location.pathname === '/orders' || location.pathname === '/my-orders' || location.pathname.startsWith('/orders/');
   const virtualTryActive = location.pathname === '/virtual-try-on';
-  const moreActive = open || (!homeActive && !ordersActive && !virtualTryActive);
+  const moreActive = open || (!homeActive && !exploreActive && !ordersActive && !virtualTryActive);
   const moreItems = isAuthenticated
     ? [
       { label: 'My Profile', path: '/profile', Icon: UserRound },
+      { label: 'My Wishlist', path: '/wishlist', Icon: Heart },
       { label: 'My Orders', path: '/orders', Icon: Package },
-      { label: 'Loyalty / Rewards', path: '/loyalty', Icon: Star },
       { label: 'My Returns & Refunds', path: '/returns', Icon: RotateCcw },
+      { label: 'Loyalty / Rewards', path: '/loyalty', Icon: Star },
       { label: 'Customer Support', path: '/contact', Icon: MessageCircle },
     ]
-    : [{ label: 'Login to Account', path: '/login', Icon: UserRound }];
+    : [
+      { label: 'Explore Products', path: '/shop', Icon: Search },
+      { label: 'Collections', path: '/categories', Icon: Glasses },
+      { label: 'Offers', path: '/offers', Icon: Sparkles },
+      { label: 'Customer Support', path: '/contact', Icon: MessageCircle },
+      { label: 'Login to Account', path: '/login', Icon: UserRound },
+    ];
 
   return (
     <>
@@ -878,6 +888,11 @@ export default function Navbar({ homepageOverlay = false }: { homepageOverlay?: 
         <Link to="/" className={`mobile-bottom-nav__item${homeActive ? ' is-active' : ''}`} aria-current={homeActive ? 'page' : undefined}>
           <Home aria-hidden="true" />
           <span>Home</span>
+          <i aria-hidden="true" />
+        </Link>
+        <Link to="/shop" className={`mobile-bottom-nav__item${exploreActive ? ' is-active' : ''}`} aria-current={exploreActive ? 'page' : undefined}>
+          <Search aria-hidden="true" />
+          <span>Explore</span>
           <i aria-hidden="true" />
         </Link>
         <Link to="/orders" className={`mobile-bottom-nav__item${ordersActive ? ' is-active' : ''}`} aria-current={ordersActive ? 'page' : undefined}>

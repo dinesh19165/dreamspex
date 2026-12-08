@@ -2801,7 +2801,7 @@ img {
   inset: auto 0 0;
   z-index: 100;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   height: calc(var(--mobile-bottom-nav-content-height) + var(--mobile-bottom-nav-safe-area));
   padding: 0 8px var(--mobile-bottom-nav-safe-area);

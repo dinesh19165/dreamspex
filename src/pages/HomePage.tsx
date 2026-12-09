@@ -189,7 +189,7 @@ type HomeCard = Pick<HomepageCard, 'id' | 'title' | 'subtitle' | 'description' |
 
 function CompactHomeProductCard({ product }: { product: HomeProduct }) {
   return (
-    <article className="home-trending-card group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_18px_36px_-28px_rgba(15,23,42,0.28)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_42px_-28px_rgba(15,23,42,0.35)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_18px_36px_-28px_rgba(15,23,42,0.28)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_42px_-28px_rgba(15,23,42,0.35)]">
       <div className="relative aspect-[4/3] overflow-hidden bg-white">
         <img src={product.image} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-contain object-center" />
       </div>
@@ -1408,7 +1408,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
 
           <CmsSectionGate slug={homepageSectionSlugs.wearer} sections={sections}><section ref={wearerSectionRef} aria-labelledby="wearer-title" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">Shop by wearer</p><h2 id="wearer-title" className="mt-2 font-serif text-3xl text-[var(--text-primary)]">{cmsText(sections, homepageSectionSlugs.wearer, 'title', 'Find styles for your needs')}</h2></div><p className="max-w-md text-sm leading-6 text-[var(--text-secondary)]">{cmsText(sections, homepageSectionSlugs.wearer, 'subtitle', 'Explore styles available in the current catalogue.')}</p></div>
-            <div className="home-wearer-grid mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {visibleWearerCards.map((card, index) => {
                 const image = wearerLifestyleImage(card.destinationValue);
                 const motion = ['up', 'left', 'right', 'scale'][index];
@@ -1586,12 +1586,12 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
             </> : null}
           </section> : null}
 
-          <section hidden={cmsHidden(homepageSectionSlugs.collections, sections)} className="home-trending-section mx-auto max-w-7xl px-4 pt-20 pb-10 sm:px-6 lg:px-8">
+          <section hidden={cmsHidden(homepageSectionSlugs.collections, sections)} className="mx-auto max-w-7xl px-4 pt-20 pb-10 sm:px-6 lg:px-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">The current edit</p><h2 className="mt-3 font-serif text-4xl text-[var(--text-primary)]">Trending eyewear</h2></div>
               <Link to={collectionPath} className="inline-flex items-center gap-1 text-sm font-semibold text-[#689f24]">Explore collection <ChevronRight className="h-4 w-4" /></Link>
             </div>
-            <div className="home-trending-products mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {collectionProducts.map((product) => <CompactHomeProductCard key={product.id} product={product} />)}
               {!collectionProducts.length ? <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 text-sm text-[var(--text-secondary)]">No products currently carry this collection label.</p> : null}
             </div>

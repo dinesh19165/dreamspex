@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowRight, ChevronDown, MessageCircle, Send, Globe2, MapPin, CreditCard, Truck, ShieldCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 function FooterLinkGroup({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -24,6 +24,18 @@ function FooterLinkGroup({ id, title, children }: { id: string; title: string; c
 }
 
 export default function Footer() {
+  const { pathname } = useLocation();
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 767px)');
+    const updateIsMobile = () => setIsMobile(mediaQuery.matches);
+    mediaQuery.addEventListener('change', updateIsMobile);
+    return () => mediaQuery.removeEventListener('change', updateIsMobile);
+  }, []);
+
+  if (isMobile && pathname !== '/') return null;
+
   return (
     <footer className="border-t border-[#16416f] bg-gradient-to-br from-[#061B3A] to-[#0B3470] text-[#B9CCE5]">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-4 gap-y-5 px-4 py-6 sm:px-6 sm:py-8 md:grid-cols-2 md:gap-x-6 md:gap-y-10 md:py-12 xl:grid-cols-[minmax(280px,1.4fr)_repeat(4,minmax(0,1fr))] xl:gap-y-12 xl:px-8 xl:py-14">

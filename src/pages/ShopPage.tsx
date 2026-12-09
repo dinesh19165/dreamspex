@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FileText, Search, LayoutGrid, List, ChevronLeft, ChevronRight, ShoppingCart, ArrowRight, SlidersHorizontal, X, Home, ChevronRight as ChevronRightIcon, Eye, Glasses, Sun } from 'lucide-react';
+import { FileText, Search, LayoutGrid, List, ChevronLeft, ChevronRight, ShoppingCart, ArrowRight, SlidersHorizontal, X, Home, ChevronRight as ChevronRightIcon } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
@@ -13,31 +13,16 @@ import { formatINR } from '../utils/currency';
 import { useFranchiseLocation } from '../context/FranchiseLocationContext';
 import { formatColorLabel } from '../utils/colorSwatches';
 import { resolveCmsMediaUrl } from '../config/api';
+import { fetchHomepage } from '../services/homepageService';
 import type { Product } from '../types';
-import { wearerLifestyleImage } from '../utils/wearerCategories';
 
 const PAGE_SIZE = 6;
 const normalize = (value: string) => value.trim().toLowerCase().replaceAll('-', ' ').replaceAll('_', ' ');
 const wearerLandingCategorySpecs = [
-  { title: 'Eyeglasses', match: /eye\s*glasses?/i, Icon: Glasses },
-  { title: 'Sunglasses', match: /sun\s*glasses?/i, Icon: Sun },
-  { title: 'Contact Lenses', match: /contact\s*lenses?/i, Icon: Eye },
+  { title: 'Eyeglasses', match: /eye\s*glasses?/i },
+  { title: 'Sunglasses', match: /sun\s*glasses?/i },
+  { title: 'Contact Lenses', match: /contact\s*lenses?/i },
 ] as const;
-const wearerCollectionOptions = [
-  { value: 'Men', title: "Men's Collection", key: 'men' },
-  { value: 'Women', title: "Women's Collection", key: 'women' },
-  { value: 'Children', title: "Children's Collection", key: 'children' },
-  { value: 'Unisex', title: 'Unisex Collection', key: 'unisex' },
-] as const;
-
-function wearerKey(value: string) {
-  const key = normalize(value).replaceAll(' ', '');
-  if (['men', 'man', 'male'].includes(key)) return 'men';
-  if (['women', 'woman', 'female'].includes(key)) return 'women';
-  if (['children', 'child', 'kids', 'kid'].includes(key)) return 'children';
-  if (key === 'unisex') return 'unisex';
-  return key;
-}
 
 function wearerCollectionTitle(value: string) {
   switch (normalize(value).replaceAll(' ', '')) {
@@ -115,6 +100,8 @@ export default function ShopPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
+  const [homepageCategoryImages, setHomepageCategoryImages] = useState<Record<string, string>>({});
+  const [homepageCategoryImageError, setHomepageCategoryImageError] = useState('');
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
   const [filterOptions, setFilterOptions] = useState({
@@ -313,21 +300,51 @@ export default function ShopPage() {
     && !categoryFilter
     && [...searchParams.keys()].every((key) => key === 'gender'));
   const wearerLandingTitle = wearerCollectionTitle(genderFilter);
-  const wearerLandingCategories = wearerLandingCategorySpecs.flatMap(({ title, match, Icon }) => {
+  useEffect(() => {
+    if (!isWearerLanding) return undefined;
+    const controller = new AbortController();
+    setHomepageCategoryImageError('');
+    fetchHomepage(controller.signal)
+      .then((homepage) => {
+        const imageSources = [
+          ...homepage.sections.flatMap((section) => section.categories.map((category) => ({
+            label: `${category.name} ${category.slug}`,
+            imageUrl: category.imageUrl,
+          }))),
+          ...homepage.cards.filter((card) => card.sectionKey === 'CATEGORY_BANNER').map((card) => ({
+            label: `${card.title} ${card.destinationValue} ${card.category?.name ?? ''} ${card.category?.slug ?? ''}`,
+            imageUrl: card.imageUrl ?? card.category?.imageUrl ?? null,
+          })),
+        ];
+        const nextImages: Record<string, string> = {};
+        for (const { title, match } of wearerLandingCategorySpecs) {
+          const source = imageSources.find((item) => item.imageUrl && match.test(normalize(item.label)));
+          if (source?.imageUrl) nextImages[title] = resolveCmsMediaUrl(source.imageUrl) ?? source.imageUrl;
+        }
+        setHomepageCategoryImages(nextImages);
+      })
+      .catch((reason: unknown) => {
+        if (!controller.signal.aborted) {
+          setHomepageCategoryImageError(reason instanceof Error
+            ? reason.message
+            : 'Category images could not be loaded.');
+        }
+      });
+    return () => controller.abort();
+  }, [isWearerLanding]);
+  const wearerLandingCategories = wearerLandingCategorySpecs.flatMap(({ title, match }) => {
     const category = categories.find((item) => match.test(normalize(`${item.name} ${item.slug}`)));
     if (!category) return [];
-    const productImage = products.find((product) => match.test(normalize(product.category)) && product.image)?.image ?? '';
-    const image = category.imageUrl
+    const categoryImageUrl = category.imageUrl
       ? resolveCmsMediaUrl(category.imageUrl) ?? category.imageUrl
-      : productImage;
-    return [{ title, category, Icon, image, productImage }];
+      : null;
+    return [{
+      title,
+      category,
+      imageUrl: categoryImageUrl ?? homepageCategoryImages[title] ?? null,
+      fallbackImageUrl: categoryImageUrl ? homepageCategoryImages[title] ?? null : null,
+    }];
   });
-  const wearerNavigationCards = wearerCollectionOptions.map((wearer) => ({
-    ...wearer,
-    gender: filterOptions.genders.find((value) => wearerKey(value) === wearer.key) ?? wearer.value,
-    image: wearerLifestyleImage(wearer.value),
-    selected: wearerKey(genderFilter) === wearer.key,
-  }));
   const displayedCatalogTotal = catalogCategoryKey === selectedCategory ? catalogTotal : 0;
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -460,62 +477,27 @@ export default function ShopPage() {
           </ol>
         </nav>
 
-        {isWearerLanding ? <section aria-labelledby="wearer-landing-title" className="mx-auto max-w-7xl py-3 sm:py-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#689f24]">Shop by wearer</p>
-              <h1 id="wearer-landing-title" className="mt-2 font-serif text-3xl font-semibold tracking-tight text-[#17283e] sm:text-4xl">{wearerLandingTitle}</h1>
-            </div>
-            <p className="max-w-md text-sm leading-6 text-[#5f6c5b]">Explore eyewear made for every face, style, and moment.</p>
-          </div>
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {wearerNavigationCards.map((wearer) => <Link
-              key={wearer.key}
-              to={`/shop?gender=${encodeURIComponent(wearer.gender)}`}
-              aria-current={wearer.selected ? 'page' : undefined}
-              aria-label={`Shop ${wearer.title}`}
-              className={`group relative isolate aspect-[4/3] overflow-hidden rounded-2xl border bg-[#f3f4ee] shadow-[0_10px_28px_-22px_rgba(23,40,62,0.3)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_36px_-22px_rgba(23,40,62,0.4)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d77842] sm:rounded-3xl ${wearer.selected ? 'border-[#78be20] ring-2 ring-[#78be20]/35' : 'border-[#e4e8e1]'}`}
-            >
-              <img src={wearer.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-top transition duration-500 group-hover:scale-[1.04]" />
-              <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#10190f]/85 via-[#10190f]/15 to-transparent" />
-              <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 text-white sm:p-4">
-                <span className="min-w-0">
-                  <span className="block text-sm font-bold leading-tight drop-shadow sm:text-base">{wearer.title}</span>
-                  <span className="mt-1 block text-[11px] font-medium text-white/85 sm:text-xs">{wearer.selected ? 'Viewing collection' : 'Explore collection'}</span>
-                </span>
-                <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/90 text-[#b65e31] transition group-hover:bg-[#d77842] group-hover:text-white">
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </span>
-            </Link>)}
-          </div>
+        {isWearerLanding ? <section aria-labelledby="wearer-landing-title" className="mx-auto max-w-5xl py-3 sm:py-6">
+          <h1 id="wearer-landing-title" className="font-serif text-3xl font-semibold tracking-tight text-[#17283e] sm:text-4xl">{wearerLandingTitle}</h1>
           {categoriesError ? <p className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{categoriesError}</p> : null}
+          {homepageCategoryImageError && wearerLandingCategories.every((item) => !item.imageUrl)
+            ? <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" role="status">Category images are temporarily unavailable.</p>
+            : null}
           {categoriesLoading ? <p className="mt-5 text-sm text-[#5f6c5b]" role="status">Loading eyewear categories...</p> : null}
           {!categoriesLoading && !categoriesError && !wearerLandingCategories.length ? <p className="mt-5 rounded-2xl border border-[#dfe7d7] bg-white p-5 text-sm text-[#5f6c5b]" role="status">No eyewear categories are currently available.</p> : null}
-          {wearerLandingCategories.length ? <>
-            <div className="mt-9 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#689f24]">Curated for you</p>
-                <h2 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-[#17283e] sm:text-3xl">Shop by category</h2>
-              </div>
-              <p className="text-sm text-[#5f6c5b]">{wearerLandingTitle}</p>
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
-            {wearerLandingCategories.map(({ title, category, Icon, image, productImage }) => {
+          {wearerLandingCategories.length ? <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
+            {wearerLandingCategories.map(({ title, category, imageUrl, fallbackImageUrl }) => {
               return <Link
                 key={category.id}
                 to={`/shop?category=${encodeURIComponent(category.slug)}&gender=${encodeURIComponent(genderFilter)}`}
                 aria-label={`Shop ${title} for ${genderFilter}`}
-                className="group overflow-hidden rounded-2xl border border-[#e4e8e1] bg-white shadow-[0_10px_28px_-22px_rgba(23,40,62,0.3)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_36px_-22px_rgba(23,40,62,0.4)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d77842]"
+                className="group overflow-hidden rounded-2xl border border-[#e4e8e1] bg-white shadow-[0_10px_28px_-22px_rgba(23,40,62,0.3)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-22px_rgba(23,40,62,0.35)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d77842]"
               >
                 <div className="relative aspect-[4/3] overflow-hidden bg-[#f5f5f0]">
-                  <div aria-hidden="true" className="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#f7f6ef] via-[#f2f4ed] to-[#e9eee4] text-[#698c48]">
-                    <Icon className="h-14 w-14 stroke-[1.25] sm:h-16 sm:w-16" />
-                  </div>
-                  {image ? <img src={image} alt={`${title} collection`} loading="lazy" onError={(event) => {
-                    if (productImage && event.currentTarget.src !== productImage) event.currentTarget.src = productImage;
+                  {imageUrl ? <img src={imageUrl} alt={`${title} collection`} loading="lazy" onError={(event) => {
+                    if (fallbackImageUrl && event.currentTarget.src !== fallbackImageUrl) event.currentTarget.src = fallbackImageUrl;
                     else event.currentTarget.hidden = true;
-                  }} className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" /> : null}
+                  }} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center px-3 text-center font-serif text-lg text-[#17283e]">{title}</div>}
                 </div>
                 <div className="flex min-h-12 items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
                   <h2 className="text-sm font-semibold text-[#17283e] sm:text-base">{title}</h2>
@@ -525,8 +507,7 @@ export default function ShopPage() {
                 </div>
               </Link>;
             })}
-            </div>
-          </> : null}
+          </div> : null}
         </section> : null}
 
         {!isWearerLanding ? <>

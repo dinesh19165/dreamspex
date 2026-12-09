@@ -1071,7 +1071,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
     });
     return category ? [{ ...category, title, subtitle }] : [];
   });
-  const mobileCategoryOrder = ['Sunglasses', 'Eyeglasses', 'Contact Lenses'];
+  const mobileCategoryOrder = ['Contact Lenses', 'Sunglasses', 'Eyeglasses'];
   const displayedCategoryCarousel = isMobile
     ? [...categoryCarousel].sort((first, second) => mobileCategoryOrder.indexOf(first.title) - mobileCategoryOrder.indexOf(second.title))
     : categoryCarousel;

@@ -4060,6 +4060,9 @@ img {
   }
 
   .homepage-mobile-redesign .homepage-main-sections > section {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
     padding-top: 1.65rem;
     padding-bottom: 1.65rem;
   }
@@ -4351,6 +4354,15 @@ img {
 
   .homepage-mobile-redesign .homepage-main-sections > section:has(.membership-plan-card) {
     padding-bottom: 1.65rem;
+  }
+
+  .homepage-mobile-redesign .homepage-main-sections > section:has(.membership-plan-card) > div,
+  .homepage-mobile-redesign .homepage-main-sections > section:has(.membership-plan-card) > div > div,
+  .homepage-mobile-redesign .homepage-main-sections > section:has(.membership-plan-card) > div > div > div:has(.membership-plan-card) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .homepage-mobile-redesign .membership-plan-card {

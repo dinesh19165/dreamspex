@@ -1133,7 +1133,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
     const brandKeys = [card.title, card.destinationValue].map(normalizedBrandName);
     const matchingProduct = eyewearImageProducts.find((product) => brandKeys.includes(normalizedBrandName(product.brand))
       && !usedBrandImageUrls.has(product.image));
-    const product = matchingProduct;
+    const product = matchingProduct ?? eyewearImageProducts.find((item) => !usedBrandImageUrls.has(item.image));
     if (product) usedBrandImageUrls.add(product.image);
     return { card, product };
   });
@@ -1624,7 +1624,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                   onTouchEnd={handlePromotionTouchEnd}
                   onClickCapture={handlePromotionClickCapture}
                 >
-                  <AnimatePresence initial={false} mode="sync">
+                  <AnimatePresence initial={false} mode="wait">
                     <motion.div
                       key={activePromotion.card.id}
                       className="home-brand-promo__slide"
@@ -1639,7 +1639,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                         className="home-brand-promo"
                       >
                         <span className="home-brand-promo__copy">
-                          <span className="home-brand-promo__eyebrow">Premium eyewear</span>
                           <h2 className="home-brand-promo__title">{activePromotion.card.title}</h2>
                           {activePromotion.card.description || activePromotion.card.subtitle ? <p className="home-brand-promo__description">{activePromotion.card.description || activePromotion.card.subtitle}</p> : null}
                           {activePromotion.card.buttonText ? <span className="home-brand-promo__action">{activePromotion.card.buttonText}<ArrowRight aria-hidden="true" /></span> : null}
@@ -1672,23 +1671,23 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                 <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">The brands we carry</p><h2 id="brand-showcase-title" className="mt-2 font-serif text-3xl text-[#182116]">{cmsText(sections, homepageSectionSlugs.brands, 'title', 'Explore by brand')}</h2></div>
                 <p className="max-w-md text-sm leading-6 text-[#5f6c5b]">Brands</p>
               </div>
-              <div className="mt-6 grid grid-cols-2 items-stretch gap-3 sm:gap-4 md:grid-cols-3">
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {brandCardsWithImages.map(({ card, product }) => <Link
                   key={card.id}
                   to={homepageCardHref(card)}
-                  className="home-brand-card group flex h-full flex-col overflow-hidden rounded-2xl border border-[#d5dfd1] bg-[#f7f9f5] text-[#263322] shadow-[0_12px_30px_-24px_rgba(23,40,62,0.38)] transition duration-300 hover:-translate-y-0.5 hover:border-[#d77842] hover:bg-white"
+                  className="home-brand-card group overflow-hidden rounded-2xl border border-[#d5dfd1] bg-[#f7f9f5] text-[#263322] transition duration-300 hover:-translate-y-0.5 hover:border-[#689f24] hover:bg-white hover:text-[#4b781a]"
                 >
-                  <span className="home-brand-card__image mx-3 mt-3 block aspect-[4/3] overflow-hidden rounded-xl bg-white sm:mx-4 sm:mt-4">
-                    {card.imageUrl || product ? <img
-                      src={card.imageUrl ?? product?.image ?? ''}
-                      alt={card.imageUrl ? `${card.title} brand` : product?.name ?? card.title}
-                      loading="lazy"
-                      className="h-full w-full object-contain p-3 transition duration-500 group-hover:scale-[1.03]"
-                    /> : <span className="grid h-full place-items-center px-4 text-center text-xs text-[var(--text-secondary)]">Product image unavailable</span>}
+                  <span className="home-brand-card__heading flex items-center justify-between gap-3 px-5 pt-4">
+                    <span className="min-w-0 text-lg font-semibold tracking-wide">{card.title}</span>
+                    <span className="shrink-0 text-xs font-normal text-[#687468]">{card.buttonText ?? 'Shop frames'}</span>
                   </span>
-                  <span className="home-brand-card__heading flex flex-1 flex-col items-start gap-2 px-4 py-4 sm:px-5">
-                    <span className="min-w-0 text-base font-semibold tracking-wide text-[#17283e] sm:text-lg">{card.title}</span>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#bd6033]">{card.buttonText ?? 'Shop Frames'}<ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></span>
+                  <span className="home-brand-card__image mx-3 mb-3 mt-4 block aspect-[4/3] overflow-hidden rounded-xl bg-white">
+                    {product ? <img
+                      src={product.image}
+                      alt={product.name}
+                      loading="lazy"
+                      className="h-full w-full object-contain p-3 transition duration-500 group-hover:scale-[1.04]"
+                    /> : <span className="grid h-full place-items-center px-4 text-center text-xs text-[var(--text-secondary)]">Product image unavailable</span>}
                   </span>
                 </Link>)}
                 {!visibleBrandCards.length ? <p className="col-span-full py-4 text-sm text-[var(--text-secondary)]" role={catalogError ? 'alert' : 'status'}>

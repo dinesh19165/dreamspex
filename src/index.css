@@ -2049,9 +2049,9 @@ img {
 }
 
 .home-brand-promo-layout .home-brand-promo {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
+  border: 1px solid rgba(46, 69, 50, 0.1);
+  border-radius: 1.5rem;
+  box-shadow: 0 22px 54px -42px rgba(37, 57, 41, 0.48);
 }
 
 .home-brand-promo__empty {
@@ -2066,17 +2066,17 @@ img {
 }
 
 .home-brand-promo {
-  display: grid;
-  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  position: relative;
+  display: block;
   height: 100%;
   min-height: 100%;
   min-width: 0;
   overflow: hidden;
   border: 1px solid rgba(46, 69, 50, 0.08);
   border-radius: 1.75rem;
-  background: #f8f6ef;
-  box-shadow: 0 22px 54px -42px rgba(37, 57, 41, 0.38);
-  color: #1d2b21;
+  background: #17283e;
+  box-shadow: 0 22px 54px -42px rgba(23, 40, 62, 0.48);
+  color: #fff;
   text-decoration: none;
 }
 
@@ -2098,34 +2098,25 @@ img {
 }
 
 .home-brand-promo__copy {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
   display: flex;
-  width: 100%;
+  width: min(100%, 48rem);
   min-width: 0;
-  max-width: none;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
-  padding: clamp(1.4rem, 3vw, 3rem);
-  background: #f8f6ef;
-}
-
-.home-brand-promo__eyebrow {
-  display: block;
-  margin: 0;
-  color: #5d824e;
-  font-size: 0.72rem;
-  font-weight: 750;
-  letter-spacing: 0.2em;
-  line-height: 1.4;
-  text-transform: uppercase;
+  justify-content: flex-end;
+  padding: clamp(1.4rem, 4vw, 3.25rem);
+  background: linear-gradient(0deg, rgba(10, 20, 34, 0.94) 0%, rgba(10, 20, 34, 0.72) 58%, rgba(10, 20, 34, 0) 100%);
 }
 
 .home-brand-promo__title {
   display: block;
   max-width: 100%;
   min-width: 0;
-  margin: 0.95rem 0 0;
-  color: #1c2a20;
+  margin: 0;
+  color: #fff;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: clamp(2rem, 3.8vw, 3.5rem);
   font-weight: 500;
@@ -2137,8 +2128,9 @@ img {
 
 .home-brand-promo__description {
   display: block;
-  margin: 1.2rem 0 0;
-  color: #5d695d;
+  max-width: 48ch;
+  margin: 0.85rem 0 0;
+  color: rgba(255, 255, 255, 0.88);
   font-size: clamp(0.9rem, 1.25vw, 1rem);
   line-height: 1.6;
 }
@@ -2147,10 +2139,11 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  margin-top: 1.4rem;
-  padding: 0.75rem 1.1rem;
+  margin-top: 1rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.72);
   border-radius: 999px;
-  background: #17283e;
+  background: rgba(255, 255, 255, 0.12);
   color: #fff;
   font-size: 0.82rem;
   font-weight: 650;
@@ -2158,6 +2151,7 @@ img {
 }
 
 .home-brand-promo:hover .home-brand-promo__action {
+  border-color: #d77842;
   background: #bd6033;
 }
 
@@ -2167,7 +2161,9 @@ img {
 }
 
 .home-brand-promo__visual {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   display: flex;
   width: 100%;
   height: 100%;
@@ -2175,8 +2171,15 @@ img {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-left: 1px solid rgba(29, 48, 36, 0.1);
-  background: #eceee8;
+  background: #17283e;
+}
+
+.home-brand-promo__visual::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 20, 34, 0) 40%, rgba(10, 20, 34, 0.18) 58%, rgba(10, 20, 34, 0.52) 100%);
+  content: '';
+  pointer-events: none;
 }
 
 .home-brand-promo__visual img {
@@ -2184,8 +2187,8 @@ img {
   width: 100%;
   height: 100%;
   max-height: none;
-  padding: clamp(0.5rem, 1.6vw, 1.25rem);
-  object-fit: contain;
+  padding: 0;
+  object-fit: cover;
   object-position: center;
 }
 
@@ -2224,7 +2227,7 @@ img {
   }
 
   .home-brand-promo-layout .home-brand-promo__stage {
-    height: clamp(30rem, 45vw, 32rem);
+    height: clamp(20rem, 31vw, 24rem);
   }
 
   .home-brand-promo__empty {
@@ -2232,29 +2235,11 @@ img {
   }
 
   .home-brand-promo__stage {
-    height: 20rem;
-  }
-
-  .home-brand-promo {
-    border-radius: 1.5rem;
-  }
-
-  .home-brand-promo {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .home-brand-promo__visual {
-    border-top: 1px solid rgba(29, 48, 36, 0.1);
-    border-left: 0;
-  }
-
-  .home-brand-promo__copy {
-    padding: 1.75rem 2rem;
+    height: clamp(18rem, 38vw, 23rem);
   }
 
   .home-brand-promo__title {
-    font-size: clamp(2rem, 4vw, 3rem);
+    font-size: clamp(1.8rem, 5vw, 3rem);
   }
 }
 
@@ -2270,7 +2255,7 @@ img {
   }
 
   .home-brand-promo-layout .home-brand-promo__stage {
-    height: 28rem;
+    height: clamp(16rem, 64vw, 21rem);
   }
 
   .home-brand-promo__empty {
@@ -2278,7 +2263,7 @@ img {
   }
 
   .home-brand-promo__stage {
-    height: 28rem;
+    height: clamp(16rem, 64vw, 21rem);
   }
 
   .home-brand-promo {
@@ -2287,22 +2272,25 @@ img {
   }
 
   .home-brand-promo__copy {
-    padding: 1.4rem;
+    width: 100%;
+    padding: 1.15rem;
   }
 
   .home-brand-promo__title {
     max-width: 20rem;
-    margin-top: 0.7rem;
-    font-size: clamp(2.2rem, 10vw, 3.2rem);
+    font-size: clamp(1.65rem, 8vw, 2.4rem);
   }
 
   .home-brand-promo__description {
-    margin-top: 0.8rem;
-    font-size: 0.88rem;
+    margin-top: 0.55rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
   }
 
-  .home-brand-promo__visual img {
-    padding: 0;
+  .home-brand-promo__action {
+    margin-top: 0.75rem;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.74rem;
   }
 }
 
@@ -3638,56 +3626,65 @@ img {
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card {
-    min-width: 0;
-    aspect-ratio: auto;
+    position: relative;
+    display: block;
+    height: auto;
+    min-height: 8.5rem;
+    aspect-ratio: 1.12;
+    border-radius: 1rem;
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__image {
-    position: relative;
-    inset: auto;
-    z-index: auto;
-    width: auto;
-    height: auto;
-    aspect-ratio: 4 / 3;
-    margin: 0.65rem 0.65rem 0;
-    border-radius: 0.7rem;
-    background: #f7f6f1;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: inherit;
+    background: #334132;
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__image::after {
-    content: none;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(0 0 0 / 4%) 28%, rgb(0 0 0 / 68%) 100%);
+    content: '';
+    pointer-events: none;
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__image img {
     width: 100%;
     height: 100%;
-    padding: 0.55rem;
-    background: transparent;
+    padding: 0;
+    background: #f7f9f5;
     object-fit: contain;
     transform: none;
+    transition: transform 500ms;
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__heading {
-    position: static;
-    inset: auto;
+    position: absolute;
+    z-index: 1;
+    inset: auto 0.7rem 0.7rem;
     align-items: flex-start;
     flex-direction: column;
-    gap: 0.35rem;
-    padding: 0.65rem 0.75rem 0.8rem;
+    gap: 0.3rem;
+    padding: 0;
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__heading > span:first-child {
-    color: #17283e;
-    font-size: 0.9rem;
+    color: #fff;
+    font-size: 0.95rem;
     font-weight: 700;
     line-height: 1.2;
-    text-shadow: none;
+    text-shadow: 0 1px 5px rgb(0 0 0 / 28%);
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__heading > span:last-child {
-    color: #bd6033;
+    color: rgb(255 255 255 / 92%);
     font-size: 0.68rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.2;
   }
 
@@ -4413,35 +4410,25 @@ img {
   }
 
   .homepage-mobile-redesign .homepage-main-sections > section[aria-label='Brand promotions'] .home-brand-promo__stage {
-    height: clamp(29rem, 92vw, 34rem);
+    height: clamp(16rem, 64vw, 21rem);
   }
 
   .homepage-mobile-redesign .homepage-main-sections > section[aria-label='Brand promotions'] .home-brand-promo {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1.05fr) minmax(0, 0.95fr);
     min-height: 0;
     border-radius: 0.9rem;
-    background: #f7f6f1;
+    background: #17283e;
     box-shadow: 0 8px 22px rgb(23 40 62 / 8%);
   }
 
   .homepage-mobile-redesign .homepage-main-sections > section[aria-label='Brand promotions'] .home-brand-promo__copy {
-    min-height: 0;
-    justify-content: center;
-    padding: 1.1rem 1.15rem;
-    background: #f7f6f1;
-  }
-
-  .homepage-mobile-redesign .homepage-main-sections > section[aria-label='Brand promotions'] .home-brand-promo__eyebrow {
-    color: #61745f;
-    font-size: 0.62rem;
-    letter-spacing: 0.15em;
-    line-height: 1.25;
+    width: 100%;
+    padding: 1.15rem;
+    background: linear-gradient(0deg, rgba(10, 20, 34, 0.94) 0%, rgba(10, 20, 34, 0.72) 58%, rgba(10, 20, 34, 0) 100%);
   }
 
   .homepage-mobile-redesign .homepage-main-sections > section[aria-label='Brand promotions'] .home-brand-promo__title {
-    margin-top: 0.35rem;
-    color: #17283e;
+    margin-top: 0;
+    color: #fff;
     font-size: clamp(1.5rem, 7vw, 2rem);
     line-height: 1.05;
   }
@@ -4449,21 +4436,20 @@ img {
   .homepage-mobile-redesign .homepage-main-sections > section[aria-label='Brand promotions'] .home-brand-promo__description {
     max-width: 36ch;
     margin-top: 0.65rem;
-    color: #59636b;
+    color: rgba(255, 255, 255, 0.88);
     font-size: 0.82rem;
     line-height: 1.45;
   }
 
   .homepage-mobile-redesign .homepage-main-sections > section[aria-label='Brand promotions'] .home-brand-promo__visual {
-    min-height: 0;
-    border-top: 1px solid #e8e7df;
-    border-left: 0;
-    background: #f0f1eb;
+    position: absolute;
+    inset: 0;
+    background: #17283e;
   }
 
   .homepage-mobile-redesign .homepage-main-sections > section[aria-label='Brand promotions'] .home-brand-promo__visual img {
-    padding: 0.75rem;
-    object-fit: contain;
+    padding: 0;
+    object-fit: cover;
   }
 
   .homepage-mobile-redesign .homepage-main-sections > section[aria-label='Brand promotions'] .home-brand-promo__action {

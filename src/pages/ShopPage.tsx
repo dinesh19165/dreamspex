@@ -17,6 +17,33 @@ import type { Product } from '../types';
 
 const PAGE_SIZE = 6;
 const normalize = (value: string) => value.trim().toLowerCase().replaceAll('-', ' ').replaceAll('_', ' ');
+const wearerLandingCategorySpecs = [
+  { title: 'Eyeglasses', match: /eye\s*glasses?/i },
+  { title: 'Sunglasses', match: /sun\s*glasses?/i },
+  { title: 'Contact Lenses', match: /contact\s*lenses?/i },
+] as const;
+
+function wearerCollectionTitle(value: string) {
+  switch (normalize(value).replaceAll(' ', '')) {
+    case 'men':
+    case 'man':
+    case 'male':
+      return "Men's Collection";
+    case 'women':
+    case 'woman':
+    case 'female':
+      return "Women's Collection";
+    case 'unisex':
+      return 'Unisex Collection';
+    case 'children':
+    case 'child':
+    case 'kids':
+    case 'kid':
+      return "Children's Collection";
+    default:
+      return `${value.trim()} Collection`;
+  }
+}
 
 function isCustomerImageAsset(imageUrl: string, altText?: string | null, storageKey?: string | null) {
   return /(?:selfie|avatar|customer[-_\s]*(?:photo|image|picture)|profile[-_\s]*(?:photo|picture)|user[-_\s]*(?:photo|upload)|review[-_\s]*(?:photo|image))/i
@@ -72,6 +99,8 @@ export default function ShopPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState('');
   const [filterOptions, setFilterOptions] = useState({
     brands: [] as string[],
     materials: [] as string[],
@@ -141,7 +170,14 @@ export default function ShopPage() {
         setFilterOptions(nextFilterOptions);
       })
       .catch((reason) => {
-        if (!controller.signal.aborted) setCatalogError(reason instanceof Error ? reason.message : 'Unable to load catalogue filters.');
+        if (!controller.signal.aborted) {
+          const message = reason instanceof Error ? reason.message : 'Unable to load catalogue filters.';
+          setCategoriesError(message);
+          setCatalogError(message);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCategoriesLoading(false);
       });
     return () => controller.abort();
   }, []);
@@ -257,6 +293,14 @@ export default function ShopPage() {
       : '/shop';
   const categoryTitle = currentCategory?.name
     ?? (selectedCategory ? selectedCategory.replace(/[-_]+/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase()) : 'Eyeglasses');
+  const isWearerLanding = Boolean(genderFilter.trim()
+    && !categoryFilter
+    && [...searchParams.keys()].every((key) => key === 'gender'));
+  const wearerLandingTitle = wearerCollectionTitle(genderFilter);
+  const wearerLandingCategories = wearerLandingCategorySpecs.flatMap(({ title, match }) => {
+    const category = categories.find((item) => match.test(normalize(`${item.name} ${item.slug}`)));
+    return category ? [{ title, category }] : [];
+  });
   const displayedCatalogTotal = catalogCategoryKey === selectedCategory ? catalogTotal : 0;
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -356,10 +400,12 @@ export default function ShopPage() {
   return (
     <div className="min-h-screen bg-[#f7f5f0] text-slate-800">
       <SEO
-        title={isIndexableCollection ? collectionSeoTitle : 'Shop Eyewear Online | DreamSpex'}
+        title={isWearerLanding ? `${wearerLandingTitle} | DreamSpex` : isIndexableCollection ? collectionSeoTitle : 'Shop Eyewear Online | DreamSpex'}
         description={isIndexableCollection
           ? collectionSeoDescription
-          : 'Browse the DreamSpex eyewear catalogue and use filters to find products for your style.'}
+          : isWearerLanding
+            ? `Explore eyewear categories for ${genderFilter} at DreamSpex.`
+            : 'Browse the DreamSpex eyewear catalogue and use filters to find products for your style.'}
         canonicalPath={collectionCanonicalPath}
         robots={isIndexableCollection ? 'index,follow' : 'noindex,follow'}
       />
@@ -373,12 +419,51 @@ export default function ShopPage() {
               </Link>
             </li>
             <li aria-hidden="true" className="shrink-0"><ChevronRightIcon className="h-3.5 w-3.5 text-[#9aa397]" /></li>
-            <li className="max-w-[45vw] truncate sm:max-w-none">{categoryTitle}</li>
-            <li aria-hidden="true" className="shrink-0"><ChevronRightIcon className="h-3.5 w-3.5 text-[#9aa397]" /></li>
-            <li aria-current="page" className="shrink-0 font-semibold text-[#4b781a]">Frames</li>
+            {isWearerLanding ? <>
+              <li className="shrink-0">
+                <Link to="/#shop-by-wearer" className="font-medium text-[#17300d] transition hover:text-[#4b781a]">Shop by wearer</Link>
+              </li>
+              <li aria-hidden="true" className="shrink-0"><ChevronRightIcon className="h-3.5 w-3.5 text-[#9aa397]" /></li>
+              <li aria-current="page" className="shrink-0 font-semibold text-[#4b781a]">{wearerLandingTitle}</li>
+            </> : <>
+              <li className="max-w-[45vw] truncate sm:max-w-none">{categoryTitle}</li>
+              <li aria-hidden="true" className="shrink-0"><ChevronRightIcon className="h-3.5 w-3.5 text-[#9aa397]" /></li>
+              <li aria-current="page" className="shrink-0 font-semibold text-[#4b781a]">Frames</li>
+            </>}
           </ol>
         </nav>
 
+        {isWearerLanding ? <section aria-labelledby="wearer-landing-title" className="mx-auto max-w-5xl py-3 sm:py-6">
+          <h1 id="wearer-landing-title" className="font-serif text-3xl font-semibold tracking-tight text-[#17283e] sm:text-4xl">{wearerLandingTitle}</h1>
+          {categoriesError ? <p className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{categoriesError}</p> : null}
+          {categoriesLoading ? <p className="mt-5 text-sm text-[#5f6c5b]" role="status">Loading eyewear categories...</p> : null}
+          {!categoriesLoading && !categoriesError && !wearerLandingCategories.length ? <p className="mt-5 rounded-2xl border border-[#dfe7d7] bg-white p-5 text-sm text-[#5f6c5b]" role="status">No eyewear categories are currently available.</p> : null}
+          {wearerLandingCategories.length ? <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
+            {wearerLandingCategories.map(({ title, category }) => {
+              const image = category.imageUrl
+                ? resolveCmsMediaUrl(category.imageUrl) ?? category.imageUrl
+                : null;
+              return <Link
+                key={category.id}
+                to={`/shop?category=${encodeURIComponent(category.slug)}&gender=${encodeURIComponent(genderFilter)}`}
+                aria-label={`Shop ${title} for ${genderFilter}`}
+                className="group overflow-hidden rounded-2xl border border-[#e4e8e1] bg-white shadow-[0_10px_28px_-22px_rgba(23,40,62,0.3)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-22px_rgba(23,40,62,0.35)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d77842]"
+              >
+                <div className="relative aspect-[4/3] overflow-hidden bg-[#f5f5f0]">
+                  {image ? <img src={image} alt={`${title} collection`} loading="lazy" className="h-full w-full object-contain p-2 transition duration-500 group-hover:scale-[1.03] sm:p-4" /> : <div className="grid h-full place-items-center px-3 text-center font-serif text-lg text-[#17283e]">{title}</div>}
+                </div>
+                <div className="flex min-h-12 items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+                  <h2 className="text-sm font-semibold text-[#17283e] sm:text-base">{title}</h2>
+                  <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#fff1e8] text-[#d77842] transition group-hover:bg-[#d77842] group-hover:text-white">
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </div>
+              </Link>;
+            })}
+          </div> : null}
+        </section> : null}
+
+        {!isWearerLanding ? <>
         {prescriptionNotice ? <div className="mt-6 flex items-center gap-3 rounded-[20px] border border-[#7CBF00]/30 bg-[#7CBF00]/10 px-4 py-3 text-sm text-[#17300d]">Select a frame first to add your prescription.</div> : null}
         {catalogLoading ? <p className="mt-6 text-sm text-[#5f6c5b]">Loading catalogue...</p> : null}
         {catalogError ? <p className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{catalogError}</p> : null}
@@ -506,6 +591,7 @@ export default function ShopPage() {
             </aside>
           )}
         </div>
+        </> : null}
       </main>
 
       <AnimatePresence>

@@ -4200,23 +4200,47 @@ img {
   }
 
   .homepage-mobile-redesign .homepage-main-sections > section[aria-labelledby='wearer-title'] {
-    padding: 1.5rem 1rem 1.7rem;
+    padding: 1rem 1rem 1.25rem;
+  }
+
+  .homepage-mobile-redesign .homepage-main-sections > section[aria-labelledby='wearer-title'] > div:first-child {
+    gap: 0;
+  }
+
+  .homepage-mobile-redesign .homepage-main-sections > section[aria-labelledby='wearer-title'] > div:first-child > div > p:first-child {
+    margin: 0;
+    color: #17283e;
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+    text-transform: none;
+  }
+
+  .homepage-mobile-redesign .homepage-main-sections > section[aria-labelledby='wearer-title'] > div:first-child h2,
+  .homepage-mobile-redesign .homepage-main-sections > section[aria-labelledby='wearer-title'] > div:first-child > p {
+    display: none;
+  }
+
+  .homepage-mobile-redesign .home-wearer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 0.8rem;
   }
 
   .homepage-mobile-redesign .home-wearer-card {
+    aspect-ratio: 1 / 1;
     border-radius: 1rem;
   }
 
   .homepage-mobile-redesign .home-wearer-card > span:last-child {
-    padding: 0.7rem;
+    padding: 0.75rem;
   }
 
   .homepage-mobile-redesign .home-wearer-card > span:last-child > span:first-child {
-    font-size: 1rem;
+    font-size: clamp(1rem, 4.5vw, 1.2rem);
   }
 
   .homepage-mobile-redesign .home-wearer-card > span:last-child > span:last-child {
-    font-size: 0.68rem;
+    display: none;
   }
 
   .homepage-mobile-redesign .homepage-main-sections > section[aria-label='Homepage offers'] {

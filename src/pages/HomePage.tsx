@@ -46,16 +46,6 @@ function wearerCategoryKey(value: string) {
   return categories[0] ?? '';
 }
 
-function wearerCollectionLabel(value: string) {
-  switch (wearerCategoryKey(value)) {
-    case 'men': return "Men's Collection";
-    case 'women': return "Women's Collection";
-    case 'unisex': return 'Unisex Collection';
-    case 'children': return "Children's Collection";
-    default: return `${formatWearerTitle(value)} Collection`;
-  }
-}
-
 function normalizedBrandName(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 }
@@ -866,8 +856,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
   const categoryCardsRef = useRef<HTMLDivElement | null>(null);
   const categoryResumeTimeout = useRef<number | null>(null);
   const wearerSectionRef = useRef<HTMLElement | null>(null);
-  const wearerProductTypeRef = useRef<HTMLDivElement | null>(null);
-  const [selectedWearer, setSelectedWearer] = useState<HomeCard | null>(null);
   const [revealedWearerCardIds, setRevealedWearerCardIds] = useState<Set<string>>(() => new Set());
   const frameShapeCarouselRef = useRef<HTMLDivElement | null>(null);
   const [frameShapeCarouselPaused, setFrameShapeCarouselPaused] = useState(false);
@@ -1075,7 +1063,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
   const displayedCategoryCarousel = isMobile
     ? [...categoryCarousel].sort((first, second) => mobileCategoryOrder.indexOf(first.title) - mobileCategoryOrder.indexOf(second.title))
     : categoryCarousel;
-  const wearerProductCategories = categoryCarousel.filter((category) => category.title === 'Eyeglasses' || category.title === 'Sunglasses');
   const activeCarouselIndex = Math.min(activeCategorySlide, Math.max(0, displayedCategoryCarousel.length - 1));
   const materialsSectionHidden = cmsHidden(homepageSectionSlugs.materials, sections);
   const categoriesSectionHidden = cmsHidden(homepageSectionSlugs.categories, sections);
@@ -1085,13 +1072,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
   useEffect(() => {
     if (categoryCarousel.length && activeCategorySlide >= categoryCarousel.length) setActiveCategorySlide(0);
   }, [activeCategorySlide, categoryCarousel.length]);
-  useEffect(() => {
-    if (!selectedWearer) return undefined;
-    const frame = window.requestAnimationFrame(() => {
-      wearerProductTypeRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [reducedMotion, selectedWearer]);
   const scrollToCategorySlide = useCallback((index: number) => {
     const viewport = categoryCardsRef.current;
     const card = viewport?.children.item(index);
@@ -1406,13 +1386,13 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
             </div>
           </section></CmsSectionGate>
 
-          <CmsSectionGate slug={homepageSectionSlugs.wearer} sections={sections}><section ref={wearerSectionRef} aria-labelledby="wearer-title" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">Shop by wearer</p><h2 id="wearer-title" className="mt-2 font-serif text-3xl text-[var(--text-primary)]">{cmsText(sections, homepageSectionSlugs.wearer, 'title', 'Find styles for your needs')}</h2></div><p className="max-w-md text-sm leading-6 text-[var(--text-secondary)]">{cmsText(sections, homepageSectionSlugs.wearer, 'subtitle', 'Explore styles available in the current catalogue.')}</p></div>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <CmsSectionGate slug={homepageSectionSlugs.wearer} sections={sections}><section id="shop-by-wearer" ref={wearerSectionRef} aria-labelledby="wearer-title" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"><div><p id="wearer-title" className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">Shop by Wearer</p><h2 className="mt-2 font-serif text-3xl text-[var(--text-primary)]">{cmsText(sections, homepageSectionSlugs.wearer, 'title', 'Find styles for your needs')}</h2></div><p className="max-w-md text-sm leading-6 text-[var(--text-secondary)]">{cmsText(sections, homepageSectionSlugs.wearer, 'subtitle', 'Explore styles available in the current catalogue.')}</p></div>
+            <div className="home-wearer-grid mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {visibleWearerCards.map((card, index) => {
                 const image = wearerLifestyleImage(card.destinationValue);
                 const motion = ['up', 'left', 'right', 'scale'][index];
-                return <button key={card.id} type="button" data-wearer-card-id={card.id} data-motion={motion} onClick={() => setSelectedWearer(card)} style={{ transitionDelay: `${index * 120}ms` }} className={`home-wearer-card group relative isolate block aspect-square w-full cursor-pointer appearance-none overflow-hidden border-0 bg-[var(--bg-secondary)] p-0 text-left shadow-sm sm:rounded-3xl motion-reduce:transition-none${revealedWearerCardIds.has(card.id) ? ' is-visible' : ''}`}>
+                return <Link key={card.id} to={`/shop?gender=${encodeURIComponent(card.destinationValue.trim())}`} aria-label={`Shop ${formatWearerTitle(card.title)}`} data-wearer-card-id={card.id} data-motion={motion} style={{ transitionDelay: `${index * 120}ms` }} className={`home-wearer-card group relative isolate block aspect-square w-full cursor-pointer appearance-none overflow-hidden border-0 bg-[var(--bg-secondary)] p-0 text-left shadow-sm sm:rounded-3xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d77842] motion-reduce:transition-none${revealedWearerCardIds.has(card.id) ? ' is-visible' : ''}`}>
                   <img src={image} alt="" loading="lazy" onError={(event) => {
                     event.currentTarget.onerror = null;
                     event.currentTarget.src = WEARER_IMAGE_FALLBACK;
@@ -1422,53 +1402,10 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     <span className="block text-xl font-bold tracking-tight drop-shadow sm:text-2xl">{formatWearerTitle(card.title)}</span>
                     <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-white/95 drop-shadow sm:mt-2 sm:gap-2 sm:text-sm">Shop Styles <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1 sm:h-4 sm:w-4" /></span>
                   </span>
-                </button>;
+                </Link>;
               })}
               {!visibleWearerCards.length ? <p className="col-span-full py-8 text-center text-sm text-[var(--text-secondary)]" role={catalogError ? 'alert' : 'status'}>{catalogLoading ? 'Loading catalogue...' : catalogError ? 'Wearer cards could not be loaded.' : 'No wearer collections are available right now.'}</p> : null}
             </div>
-            {selectedWearer ? <motion.div
-              ref={wearerProductTypeRef}
-              id="wearer-product-type-selection"
-              initial={{ opacity: 0, y: reducedMotion ? 0 : 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: reducedMotion ? 0 : 0.3 }}
-              role="region"
-              aria-labelledby="wearer-product-type-title"
-              className="mt-8 scroll-mt-24 rounded-[28px] border border-[#dce5d8] bg-white p-4 shadow-[0_20px_50px_-40px_rgba(24,34,24,0.36)] sm:p-6"
-            >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#689f24]">{wearerCollectionLabel(selectedWearer.title)}</p>
-                  <h3 id="wearer-product-type-title" className="mt-2 font-serif text-2xl font-semibold text-[var(--text-primary)] sm:text-3xl">Choose Your Style</h3>
-                </div>
-                <button type="button" onClick={() => setSelectedWearer(null)} className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-[#dce5d8] px-4 py-2 text-sm font-semibold text-[#355e17] transition hover:bg-[#f3f7ef] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4b781a]">
-                  <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Back to wearer selection
-                </button>
-              </div>
-              {wearerProductCategories.length === 2 ? <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-5">
-                {wearerProductCategories.map((category) => {
-                  const description = category.title === 'Eyeglasses' ? 'Explore optical frames' : 'Explore stylish sunglasses';
-                  const buttonText = category.title === 'Eyeglasses' ? 'Shop Eyeglasses' : 'Shop Sunglasses';
-                  return <Link
-                    key={category.slug}
-                    to={`/shop?category=${encodeURIComponent(category.slug)}&gender=${encodeURIComponent(selectedWearer.destinationValue.trim())}`}
-                    className="group relative isolate flex aspect-[16/10] min-h-56 items-end overflow-hidden rounded-[22px] bg-[#e8eee5] text-white shadow-[0_16px_34px_-24px_rgba(15,35,22,0.42)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_42px_-24px_rgba(15,35,22,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4b781a] sm:aspect-[16/9] sm:min-h-64"
-                  >
-                    <img src={category.image} alt={`${category.title} collection`} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.035]" />
-                    <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#071b11]/90 via-[#071b11]/35 to-transparent" />
-                    <span className="relative z-10 flex w-full flex-col items-start p-5 sm:p-7">
-                      <span className="font-serif text-2xl font-semibold leading-tight drop-shadow sm:text-3xl">{category.title}</span>
-                      <span className="mt-2 text-sm font-medium text-white/90 drop-shadow">{description}</span>
-                      <span className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#78be20] px-4 py-2 text-sm font-semibold text-[#172015] shadow-md transition group-hover:bg-[#91cb43]">
-                        {buttonText} <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                      </span>
-                    </span>
-                  </Link>;
-                })}
-              </div> : <p className="mt-5 rounded-xl bg-[#f7f9f4] p-4 text-sm text-[var(--text-secondary)]" role={catalogLoading ? 'status' : 'alert'}>
-                {catalogLoading ? 'Loading eyewear styles...' : 'Eyeglasses and sunglasses are not available right now.'}
-              </p>}
-            </motion.div> : null}
           </section></CmsSectionGate>
 
           {offersLoading || offersError || activeHomepageOfferBanner ? <section

@@ -4362,13 +4362,6 @@ img {
     gap: 0.45rem;
   }
 
-  .homepage-mobile-redesign .home-offer-banner__cta {
-    min-height: 2.3rem;
-    margin-top: 0;
-    padding: 0.45rem 0.8rem;
-    font-size: 0.75rem;
-  }
-
   .homepage-mobile-redesign .homepage-main-sections > section:has(article.group) {
     padding-top: 1rem;
     padding-bottom: 1.25rem;

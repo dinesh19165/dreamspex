@@ -1465,7 +1465,12 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                         className="home-offer-banner__image absolute inset-0 h-full w-full object-cover object-[68%_center]"
                       />
                       <span aria-hidden="true" className="home-offer-banner__shade absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/10" />
-                      <div className="home-offer-banner__content relative z-[1] block w-full px-5 py-6 sm:px-10 sm:py-8 lg:px-16 lg:py-10 xl:absolute xl:inset-0 xl:pb-16">
+                      <Link
+                        to={activeHomepageOfferBanner.linkUrl || '/offers'}
+                        aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
+                        className="absolute inset-0 z-[2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--focus-ring)]"
+                      />
+                      <div className="home-offer-banner__content pointer-events-none relative z-[3] block w-full px-5 py-6 sm:px-10 sm:py-8 lg:px-16 lg:py-10 xl:absolute xl:inset-0 xl:pb-16">
                         <div className="home-offer-banner__copy block w-full xl:max-w-[44%]">
                           <span className="home-offer-banner__eyebrow block text-[0.68rem] font-bold uppercase tracking-[0.22em] text-white/85 drop-shadow sm:text-xs">
                             Today Offers
@@ -1494,7 +1499,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                               : <span className="home-offer-banner__expiry block text-[#ff747c]">Limited-time offer</span>}
                           </span>
                           <div className="home-offer-banner__actions mt-3 flex flex-col items-start gap-2 sm:mt-4">
-                            {activeHomepageOfferCouponCode ? <div className="home-offer-banner__coupon inline-flex max-w-full items-center gap-2 rounded-xl border border-white/35 bg-white/95 p-2 text-[#17283e] shadow-lg sm:gap-3 sm:p-2.5">
+                            {activeHomepageOfferCouponCode ? <div className="home-offer-banner__coupon pointer-events-auto relative z-[4] inline-flex max-w-full items-center gap-2 rounded-xl border border-white/35 bg-white/95 p-2 text-[#17283e] shadow-lg sm:gap-3 sm:p-2.5">
                               <span className="home-offer-banner__coupon-value min-w-0 px-1.5">
                                 <span className="block text-[0.58rem] font-bold uppercase tracking-[0.16em] text-[#596b76] sm:text-[0.65rem]">Coupon code</span>
                                 <code className="home-offer-banner__code mt-0.5 block select-all break-all text-lg font-extrabold leading-tight tracking-[0.1em] text-[#17283e] sm:text-xl">{activeHomepageOfferCouponCode}</code>
@@ -1511,13 +1516,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                                 {copiedHomepageOfferCode === activeHomepageOfferCouponCode ? 'COPIED' : 'COPY CODE'}
                               </button>
                             </div> : null}
-                            <Link
-                              to={activeHomepageOfferBanner.linkUrl || '/offers'}
-                              aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
-                              className="home-offer-banner__cta inline-flex min-h-10 items-center gap-1 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#17283e] shadow-md transition hover:bg-[#eaf3df] sm:px-5 sm:text-base"
-                            >
-                              View Offer <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                            </Link>
                           </div>
                           {homepageOfferCodeCopyError ? <p className="mt-2 text-xs font-medium text-white" role="alert">{homepageOfferCodeCopyError}</p> : null}
                         </div>

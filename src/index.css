@@ -3943,19 +3943,27 @@ img {
   }
 
   .homepage-mobile-redesign .navbar-home-overlay {
-    background: #fbfaf6;
-    box-shadow: 0 5px 18px rgb(19 37 58 / 7%);
+    background: transparent;
+    box-shadow: 0 8px 24px rgb(19 37 58 / 8%);
   }
 
   .homepage-mobile-redesign .navbar-home-overlay__header,
-  .homepage-mobile-redesign .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-home-overlay__header {
-    border-color: #e8e7df;
-    background: rgb(251 250 246 / 97%);
+  .homepage-mobile-redesign .navbar-home-overlay:not(.navbar-home-overlay--scrolled) .navbar-home-overlay__header,
+  .homepage-mobile-redesign .navbar-home-overlay.navbar-home-overlay--scrolled .navbar-home-overlay__header {
+    border-color: rgb(226 231 222 / 88%);
+    background: rgb(251 250 246 / 84%);
     color: #17283e;
+    box-shadow: 0 4px 18px rgb(23 40 62 / 6%);
+    backdrop-filter: blur(18px) saturate(155%);
+    -webkit-backdrop-filter: blur(18px) saturate(155%);
   }
 
   .homepage-mobile-redesign .navbar-header__main-row > a:first-child {
     width: 6.25rem !important;
+  }
+
+  .homepage-mobile-redesign .navbar-home-overlay__header .navbar-header__main-row > a:first-child img {
+    filter: none;
   }
 
   .homepage-mobile-redesign .navbar-header-actions__search,

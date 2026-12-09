@@ -59,7 +59,7 @@ export default function VirtualTryOnPage() {
   const [controls, setControls] = useState<Controls>(initialControls);
   const [imageUrl, setImageUrl] = useState<string>();
   const [captureUrl, setCaptureUrl] = useState<string>();
-  const [mediaAspectRatio, setMediaAspectRatio] = useState('16 / 9');
+  const [mediaAspectRatio, setMediaAspectRatio] = useState('4 / 3');
   const [pageError, setPageError] = useState('');
   const [frameImageError, setFrameImageError] = useState(false);
   const [cartActionError, setCartActionError] = useState('');
@@ -156,7 +156,7 @@ export default function VirtualTryOnPage() {
     setImageUrl(undefined);
     uploadedImageRef.current = null;
     setCaptureUrl(undefined);
-    setMediaAspectRatio('16 / 9');
+    setMediaAspectRatio('4 / 3');
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       setCameraState('unavailable');
       setCameraError('Camera access requires HTTPS or localhost and a browser with camera support.');
@@ -208,7 +208,7 @@ export default function VirtualTryOnPage() {
     setCameraError('');
     setPageError('');
     setCaptureUrl(undefined);
-    setMediaAspectRatio('16 / 9');
+    setMediaAspectRatio('4 / 3');
     setImageUrl(URL.createObjectURL(file));
     setCameraState('loading-detection');
   };
@@ -240,7 +240,7 @@ export default function VirtualTryOnPage() {
     setImageUrl(undefined);
     uploadedImageRef.current = null;
     setCaptureUrl(undefined);
-    setMediaAspectRatio('16 / 9');
+    setMediaAspectRatio('4 / 3');
     setCameraState('idle');
     setPageError('');
     resetLandmarks();
@@ -253,7 +253,7 @@ export default function VirtualTryOnPage() {
       stopCamera();
       setCameraState(imageUrl ? 'ready' : 'idle');
       if (!imageUrl) {
-        setMediaAspectRatio('16 / 9');
+        setMediaAspectRatio('4 / 3');
         resetLandmarks();
       }
     } else if (imageUrl) {
@@ -261,7 +261,7 @@ export default function VirtualTryOnPage() {
       setImageUrl(undefined);
       uploadedImageRef.current = null;
       setCaptureUrl(undefined);
-      setMediaAspectRatio('16 / 9');
+      setMediaAspectRatio('4 / 3');
       setCameraState('idle');
       resetLandmarks();
     }
@@ -326,9 +326,7 @@ export default function VirtualTryOnPage() {
     }
   };
 
-  const statusText = productsLoading
-    ? 'Loading published eyewear...'
-    : cameraState === 'loading-camera'
+  const statusText = cameraState === 'loading-camera'
       ? 'Starting camera...'
       : cameraState === 'loading-detection' || detectionLoading
         ? 'Detecting your face...'
@@ -341,11 +339,16 @@ export default function VirtualTryOnPage() {
 
   return <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
     <Navbar />
-    <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-12 lg:px-8">
-      <header className="mb-4 max-w-3xl sm:mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[var(--brand-green-dark)]">Virtual try-on</p>
-        <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl">Find the frame that feels like you</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-secondary)] sm:mt-3 sm:text-base sm:leading-7">Try real Dream Spex frames on with live face tracking or a photo on your device.</p>
+    <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-10 lg:px-8">
+      <header className="mb-3 flex items-center justify-between gap-3 sm:mb-5">
+        <div>
+          <p className="hidden text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--brand-green-dark)] sm:block sm:text-xs">Virtual try-on</p>
+          <h1 className="mt-0 text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:mt-1 sm:text-3xl">
+            <span className="sm:hidden">Virtual Try-On</span>
+            <span className="hidden sm:inline">Find the frame that feels like you</span>
+          </h1>
+        </div>
+        <p className="hidden max-w-xs text-right text-sm leading-6 text-[var(--text-secondary)] md:block">Try real Dream Spex frames with live face tracking or a photo on your device.</p>
       </header>
 
       <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)] lg:gap-6">
@@ -364,10 +367,24 @@ export default function VirtualTryOnPage() {
               onVideoMetadata={handleVideoMetadata}
               aspectRatio={mediaAspectRatio}
             />
-            {!imageUrl && cameraState !== 'ready' ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[var(--bg-secondary)]/95 p-5 text-center sm:gap-4 sm:p-8">
-              {cameraState === 'loading-camera' || productsLoading ? <LoaderCircle className="h-10 w-10 animate-spin text-[var(--brand-green)]" /> : <Video className="h-10 w-10 text-[var(--brand-green-dark)]" />}
-              <p className="text-base font-semibold text-[var(--text-primary)] sm:text-lg">{cameraError || statusText}</p>
-              {cameraError ? <p className="max-w-md text-sm text-[var(--text-secondary)]">You can also switch to Upload photo to try on a picture from this device.</p> : null}
+            {!imageUrl && cameraState !== 'ready' ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--bg-secondary)]/95 px-5 pb-16 pt-5 text-center sm:gap-3 sm:pb-20 sm:p-8">
+              {selectedProduct?.image ? <img src={selectedProduct.image} alt="" crossOrigin="anonymous" className="absolute inset-0 h-full w-full object-cover" /> : null}
+              <div className={`absolute inset-0 ${selectedProduct?.image ? 'bg-gradient-to-t from-black/65 via-black/20 to-black/5' : 'bg-[var(--bg-secondary)]/95'}`} />
+              {cameraState === 'loading-camera' || cameraState === 'loading-detection' || detectionLoading
+                ? <LoaderCircle className="relative z-[1] h-9 w-9 animate-spin text-white" />
+                : <Video className={`relative z-[1] h-9 w-9 ${selectedProduct?.image ? 'text-white' : 'text-[var(--brand-green-dark)]'}`} />}
+              <div className={`relative z-[1] rounded-2xl px-4 py-2 ${selectedProduct?.image ? 'bg-black/25 text-white backdrop-blur-sm' : 'text-[var(--text-primary)]'}`}>
+                <p className="text-sm font-semibold sm:text-lg">{cameraError || (activeTab === 'upload' ? 'Choose a photo to see how this frame looks.' : statusText)}</p>
+                {selectedProduct?.image && !cameraError ? <p className="mt-1 text-xs text-white/90">Product photo · Start camera or choose your photo to try it on</p> : null}
+                {cameraError ? <p className="mt-1 max-w-md text-xs text-white/90 sm:text-sm">You can also switch to Upload Photo to try on a picture from this device.</p> : null}
+              </div>
+              {cameraError && activeTab === 'camera' && (cameraState === 'denied' || cameraState === 'failed')
+                ? <div className="relative z-[1]"><Button onClick={() => void requestCamera()}><Camera className="mr-2 h-4 w-4" />Try Camera Again</Button></div>
+                : !cameraError && cameraState !== 'loading-camera' && cameraState !== 'loading-detection' && !detectionLoading
+                  ? activeTab === 'camera'
+                    ? <div className="relative z-[1]"><Button onClick={() => void requestCamera()}><Camera className="mr-2 h-4 w-4" />Start Camera</Button></div>
+                    : <div className="relative z-[1]"><Button onClick={() => fileInputRef.current?.click()}><Upload className="mr-2 h-4 w-4" />Choose Photo</Button></div>
+                  : null}
             </div> : null}
             {cameraState === 'loading-detection' || detectionLoading ? <div role="status" className="absolute inset-x-3 bottom-16 flex items-center gap-2 rounded-xl bg-black/70 px-4 py-3 text-sm text-white sm:inset-x-4 sm:bottom-20"><LoaderCircle className="h-4 w-4 animate-spin" />Detecting your face on this device...</div> : null}
             {noFaceDetected ? <div role="status" className="absolute inset-x-3 bottom-16 flex items-start gap-3 rounded-2xl border border-amber-400/20 bg-[var(--bg-card)] p-4 text-sm text-[var(--text-secondary)] sm:inset-x-4 sm:bottom-20"><CircleAlert className="h-5 w-5 shrink-0 text-amber-500" /><div><p className="font-semibold text-[var(--text-primary)]">No face detected</p><p className="mt-1">Face the camera directly, improve lighting, and move closer to the camera.</p></div></div> : null}
@@ -380,13 +397,12 @@ export default function VirtualTryOnPage() {
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2.5 sm:gap-3">
+          <div className="mt-3 flex flex-wrap gap-2.5 sm:mt-4 sm:gap-3">
             {activeTab === 'camera' ? <>
-              {cameraState === 'ready' ? <Button variant="secondary" onClick={() => { stopCamera(); setCameraState('idle'); resetLandmarks(); }}><Video className="mr-2 h-4 w-4" />Stop Camera</Button> : <Button onClick={() => void requestCamera()} disabled={cameraState === 'loading-camera'}><Camera className="mr-2 h-4 w-4" />{cameraState === 'loading-camera' ? 'Starting camera...' : cameraState === 'denied' ? 'Try Camera Again' : 'Start Camera'}</Button>}
-              <Button variant="secondary" onClick={() => { setActiveTab('upload'); fileInputRef.current?.click(); }}><Upload className="mr-2 h-4 w-4" />Upload Photo</Button>
+              {cameraState === 'ready' ? <Button variant="secondary" onClick={() => { stopCamera(); setCameraState('idle'); resetLandmarks(); }}><Video className="mr-2 h-4 w-4" />Stop Camera</Button> : null}
               {landmarks && selectedFrame && !imageUrl ? <Button variant="ghost" onClick={takePhoto}>Take Photo</Button> : null}
             </> : <>
-              <Button onClick={() => fileInputRef.current?.click()}><Upload className="mr-2 h-4 w-4" />{imageUrl ? 'Replace Photo' : 'Choose Photo'}</Button>
+              {imageUrl ? <Button onClick={() => fileInputRef.current?.click()}><Upload className="mr-2 h-4 w-4" />Replace Photo</Button> : null}
               {imageUrl ? <Button variant="secondary" onClick={removePhoto}><X className="mr-2 h-4 w-4" />Remove Photo</Button> : null}
               {landmarks && selectedFrame && imageUrl ? <Button variant="ghost" onClick={takePhoto}>Save Try-On Photo</Button> : null}
             </>}
@@ -402,22 +418,37 @@ export default function VirtualTryOnPage() {
         <aside className="min-w-0 rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm sm:rounded-[28px] sm:p-6">
           {selectedEntry ? <>
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brand-green-dark)]">Your selection</p>
-            <div className="mt-4 flex items-center gap-4">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg-secondary)] p-2 sm:h-24 sm:w-24">
+            <div className="mt-3 flex items-center gap-3">
+              <div className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-2xl bg-[var(--bg-secondary)] p-2 sm:h-20 sm:w-20">
                 <img src={selectedProduct?.image} alt="" crossOrigin="anonymous" className="h-full w-full object-contain" />
               </div>
               <div className="min-w-0">
-                <h2 className="truncate text-lg font-semibold text-[var(--text-primary)] sm:text-xl">{selectedProduct?.name}</h2>
-                <p className="mt-1 text-lg font-semibold text-[var(--brand-green-dark)]">{formatINR(selectedProduct?.price ?? 0)}</p>
+                <h2 className="truncate text-base font-semibold text-[var(--text-primary)] sm:text-lg">{selectedProduct?.name}</h2>
+                <p className="mt-0.5 text-base font-semibold text-[var(--brand-green-dark)]">{formatINR(selectedProduct?.price ?? 0)}</p>
                 {selectedProduct?.stock === 'Out of Stock' ? <span className="mt-1 inline-block text-xs font-medium text-red-700">Out of stock</span> : null}
               </div>
             </div>
-            {!tryOnImageUrl ? <p className="mt-4 rounded-xl bg-[var(--bg-secondary)] p-3 text-xs leading-5 text-[var(--text-secondary)]">A dedicated frame overlay is not available for this product. A classic frame overlay is shown for try-on.</p> : null}
-            <section aria-labelledby="frame-picker-title" className="mt-5 border-t border-[var(--border-subtle)] pt-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
+            {!tryOnImageUrl ? <p className="mt-3 rounded-xl bg-[var(--bg-secondary)] px-3 py-2 text-[11px] leading-4 text-[var(--text-secondary)]">A classic frame overlay is shown for try-on.</p> : null}
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+              <Link to={`/products/${encodeURIComponent(selectedEntry.catalog.id)}`} className="inline-flex items-center justify-center rounded-full border border-[var(--border-subtle)] px-4 py-2.5 text-center text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--brand-green)] hover:text-[var(--brand-green-dark)]">View Product</Link>
+              {canAddToCart ? <Button onClick={() => void handleAddToCart()} disabled={cartLoading} fullWidth><ShoppingBag className="mr-2 h-4 w-4" />{cartLoading ? 'Adding...' : 'Add to Cart'}</Button> : null}
+            </div>
+            {!canAddToCart ? <p className="mt-2 text-[11px] text-[var(--text-secondary)]">This product has no available variant to add to your cart.</p> : null}
+            {cartActionError || cartError ? <p role="alert" className="mt-2 text-sm text-red-700">{cartActionError || cartError}</p> : null}
+            {cartNotice ? <p role="status" className="mt-2 text-sm text-emerald-700">{cartNotice}</p> : null}
+            {captureUrl ? <Button variant="ghost" className="mt-3 w-full" onClick={() => setCaptureUrl(undefined)}><RotateCcw className="mr-2 h-4 w-4" />Retake Photo</Button> : null}
+          </> : <>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brand-green-dark)]">Your selection</p>
+            <p className="mt-3 text-sm text-[var(--text-secondary)]">Choose a frame to see its details.</p>
+            {productsLoading ? <div role="status" className="mt-4 flex items-center gap-3 text-sm text-[var(--text-secondary)]"><LoaderCircle className="h-4 w-4 animate-spin text-[var(--brand-green)]" />Loading published products...</div> : null}
+            {productsError ? <div role="alert" className="mt-4 rounded-xl bg-red-400/10 p-3 text-sm text-red-700">{productsError}</div> : null}
+            {!productsLoading && !productsError ? <p className="mt-4 text-sm text-[var(--text-secondary)]">No published eyewear with product images is available right now.</p> : null}
+          </>}
+          {selectedEntry ? <section aria-labelledby="frame-picker-title" className="mt-4 border-t border-[var(--border-subtle)] pt-3">
+              <div className="mb-2 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--brand-green-dark)]">Explore the collection</p>
-                  <h3 id="frame-picker-title" className="mt-1 text-base font-semibold text-[var(--text-primary)]">More frames to try</h3>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--brand-green-dark)]">Explore frames</p>
+                  <h3 id="frame-picker-title" className="mt-0.5 text-sm font-semibold text-[var(--text-primary)]">Swipe to choose another</h3>
                 </div>
                 <div className="flex items-center gap-1.5">
                   {products.length ? <span className="mr-1 whitespace-nowrap text-xs text-[var(--text-secondary)]">{products.length} frames</span> : null}
@@ -431,9 +462,8 @@ export default function VirtualTryOnPage() {
                   </> : null}
                 </div>
               </div>
-              {productsLoading ? <div role="status" className="flex items-center gap-3 py-4 text-sm text-[var(--text-secondary)]"><LoaderCircle className="h-4 w-4 animate-spin text-[var(--brand-green)]" />Loading published products...</div> : null}
+              {productsLoading ? <div role="status" className="flex items-center gap-3 py-3 text-xs text-[var(--text-secondary)]"><LoaderCircle className="h-4 w-4 animate-spin text-[var(--brand-green)]" />Loading frames...</div> : null}
               {productsError ? <div role="alert" className="rounded-xl bg-red-400/10 p-3 text-sm text-red-700">{productsError}</div> : null}
-              {!productsLoading && !productsError && products.length === 0 ? <p className="py-3 text-sm text-[var(--text-secondary)]">No published eyewear with product images is available right now.</p> : null}
               {products.length ? <div ref={frameRailRef} aria-label="Available eyewear frames" className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain pb-2" style={{ scrollbarWidth: 'thin' }}>
                 {products.map(({ catalog, product }) => {
                   const isSelected = selectedEntry?.catalog.id === catalog.id;
@@ -442,32 +472,18 @@ export default function VirtualTryOnPage() {
                     type="button"
                     onClick={() => { setSelectedProductId(catalog.id); setControls(initialControls); setCaptureUrl(undefined); setFrameImageError(false); }}
                     aria-pressed={isSelected}
-                    className={`w-[132px] shrink-0 snap-start rounded-2xl border p-2 text-left transition sm:w-[156px] ${isSelected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10 shadow-sm' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/60'}`}
+                    className={`w-[112px] shrink-0 snap-start rounded-xl border p-1.5 text-left transition sm:w-[148px] sm:p-2 ${isSelected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10 shadow-sm' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/60'}`}
                   >
-                    <span className="relative flex h-20 items-center justify-center overflow-hidden rounded-xl bg-[var(--bg-secondary)] p-2">
+                    <span className="relative flex h-16 items-center justify-center overflow-hidden rounded-lg bg-[var(--bg-secondary)] p-1.5 sm:h-20">
                       <img src={product.image} alt="" loading="lazy" crossOrigin="anonymous" className="h-full w-full object-contain" />
                       {isSelected ? <span aria-hidden="true" className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--brand-green)] text-xs font-bold text-white">✓</span> : null}
                     </span>
-                    <span className="mt-2 block truncate text-xs font-semibold text-[var(--text-primary)]">{product.name}</span>
-                    <span className="mt-0.5 block text-xs font-medium text-[var(--brand-green-dark)]">{formatINR(product.price)}</span>
+                    <span className="mt-1.5 block truncate text-[11px] font-semibold text-[var(--text-primary)]">{product.name}</span>
+                    <span className="mt-0.5 block text-[11px] font-medium text-[var(--brand-green-dark)]">{formatINR(product.price)}</span>
                   </button>;
                 })}
               </div> : null}
-            </section>
-            <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
-              <Link to={`/products/${encodeURIComponent(selectedEntry.catalog.id)}`} className="inline-flex items-center justify-center rounded-full border border-[var(--border-subtle)] px-4 py-3 text-center text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--brand-green)] hover:text-[var(--brand-green-dark)]">View Product</Link>
-              <Button onClick={() => void handleAddToCart()} disabled={!canAddToCart || cartLoading} fullWidth><ShoppingBag className="mr-2 h-4 w-4" />{cartLoading ? 'Adding...' : canAddToCart ? 'Add to Cart' : 'Out of Stock'}</Button>
-            </div>
-            {!canAddToCart ? <p className="mt-3 text-xs text-[var(--text-secondary)]">This product has no available variant to add to your cart.</p> : null}
-            {cartActionError || cartError ? <p role="alert" className="mt-3 text-sm text-red-700">{cartActionError || cartError}</p> : null}
-            {cartNotice ? <p role="status" className="mt-3 text-sm text-emerald-700">{cartNotice}</p> : null}
-          </> : <>
-            <p className="text-sm text-[var(--text-secondary)]">Choose a frame to see its details.</p>
-            {productsLoading ? <div role="status" className="mt-4 flex items-center gap-3 text-sm text-[var(--text-secondary)]"><LoaderCircle className="h-4 w-4 animate-spin text-[var(--brand-green)]" />Loading published products...</div> : null}
-            {productsError ? <div role="alert" className="mt-4 rounded-xl bg-red-400/10 p-3 text-sm text-red-700">{productsError}</div> : null}
-            {!productsLoading && !productsError ? <p className="mt-4 text-sm text-[var(--text-secondary)]">No published eyewear with product images is available right now.</p> : null}
-          </>}
-          {captureUrl ? <Button variant="ghost" className="mt-4 w-full" onClick={() => setCaptureUrl(undefined)}><RotateCcw className="mr-2 h-4 w-4" />Retake Photo</Button> : null}
+            </section> : null}
         </aside>
       </div>
     </main>

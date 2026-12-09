@@ -3990,8 +3990,8 @@ img {
     background: #e8e9e3;
   }
 
-  .homepage-mobile-redesign .premium-hero__media {
-    height: clamp(350px, 102vw, 430px);
+  .homepage-mobile-redesign main .premium-hero__media {
+    height: clamp(240px, 66vw, 260px);
     min-height: 0;
   }
 

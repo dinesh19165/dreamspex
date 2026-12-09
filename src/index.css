@@ -2220,6 +2220,48 @@ img {
   background: #6f984f;
 }
 
+.home-face-shape-carousel {
+  min-width: 0;
+}
+
+.home-face-shape-carousel__pagination {
+  display: flex;
+  justify-content: center;
+  gap: 0.15rem;
+  margin-top: 0.45rem;
+}
+
+.home-face-shape-carousel__pagination button {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.home-face-shape-carousel__pagination button::before {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: #b7c2b1;
+  content: '';
+  transition: width 180ms ease, background-color 180ms ease;
+}
+
+.home-face-shape-carousel__pagination button[aria-current='true']::before {
+  width: 1.2rem;
+  background: #d77842;
+}
+
+.home-face-shape-carousel__pagination button:focus-visible {
+  outline: 2px solid #4b781a;
+  outline-offset: -2px;
+}
+
 @media (max-width: 1023px) {
   .home-brand-promo-layout {
     grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);

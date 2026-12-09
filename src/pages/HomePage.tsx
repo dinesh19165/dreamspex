@@ -131,45 +131,43 @@ function FaceShapeCarousel({ reducedMotion }: { reducedMotion: boolean }) {
     onBlurCapture={(event) => {
       if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setIsFocused(false);
     }}
-    className="group relative aspect-[4/3] overflow-hidden rounded-[28px] border border-white/80 bg-[var(--bg-secondary)] shadow-[0_24px_55px_-30px_rgba(24,34,24,0.42)] md:aspect-[3/2]"
+    className="home-face-shape-carousel min-w-0"
   >
-    <div aria-hidden="true" className="absolute inset-0 grid place-items-center">
-      <FaceShapeIllustration shape={activeShape} />
+    <div className="home-face-shape-carousel__image group relative aspect-[4/3] overflow-hidden rounded-[24px] border border-white/80 bg-[var(--bg-secondary)] shadow-[0_20px_44px_-30px_rgba(24,34,24,0.48)] md:aspect-[3/2]">
+      <div aria-hidden="true" className="absolute inset-0 grid place-items-center">
+        <FaceShapeIllustration shape={activeShape} />
+      </div>
+      <img
+        key={activeShape}
+        src={FACE_SHAPE_IMAGES[activeShape]}
+        alt={`Person wearing glasses for a ${activeShape.toLowerCase()} face shape`}
+        loading="lazy"
+        onError={(event) => {
+          event.currentTarget.style.display = 'none';
+        }}
+        className="absolute inset-0 z-10 h-full w-full object-cover object-center"
+      />
+      <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 z-20 p-5 text-white sm:p-7">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/80 sm:text-xs">Face shape</p>
+        <h3 className="mt-1 font-serif text-4xl font-semibold leading-none drop-shadow sm:text-5xl">{activeShape}</h3>
+      </div>
+      <button type="button" aria-label="Previous face shape" onClick={() => moveSlide(-1)} className="absolute left-3 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/35 bg-slate-950/25 text-white shadow-lg backdrop-blur-md transition hover:bg-slate-950/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-4 sm:h-11 sm:w-11">
+        <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+      </button>
+      <button type="button" aria-label="Next face shape" onClick={() => moveSlide(1)} className="absolute right-3 top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/35 bg-slate-950/25 text-white shadow-lg backdrop-blur-md transition hover:bg-slate-950/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-4 sm:h-11 sm:w-11">
+        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+      </button>
     </div>
-    <img
-      key={activeShape}
-      src={FACE_SHAPE_IMAGES[activeShape]}
-      alt={`Person wearing glasses for a ${activeShape.toLowerCase()} face shape`}
-      loading="lazy"
-      onError={(event) => {
-        event.currentTarget.style.display = 'none';
-      }}
-      className="absolute inset-0 z-10 h-full w-full object-cover object-center"
-    />
-    <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-    <div className="absolute right-4 top-4 z-20 flex gap-1.5 rounded-full border border-white/25 bg-black/20 p-2 backdrop-blur-md sm:right-5 sm:top-5" role="group" aria-label="Choose a face shape">
+    <div className="home-face-shape-carousel__pagination" role="group" aria-label="Choose a face shape">
       {faceShapeNames.map((shape, index) => <button
         key={shape}
         type="button"
         aria-label={`Show ${shape} face shape`}
         aria-current={index === activeIndex ? 'true' : undefined}
         onClick={() => setActiveIndex(index)}
-        className={`h-2.5 rounded-full transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${index === activeIndex ? 'w-7 bg-white' : 'w-2.5 bg-white/60 hover:bg-white'}`}
+        className={index === activeIndex ? 'is-active' : undefined}
       />)}
-    </div>
-    <div className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-4 p-5 text-white sm:p-7">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">Face shape</p>
-        <h3 className="mt-1 font-serif text-4xl font-semibold leading-none drop-shadow sm:text-5xl">{activeShape}</h3>
-      </div>
-      <div className="flex shrink-0 gap-2">
-        <button type="button" aria-label="Previous face shape" onClick={() => moveSlide(-1)} className="grid h-11 w-11 place-items-center rounded-full border border-white/70 bg-white/90 text-[#172015] shadow-lg backdrop-blur transition duration-200 hover:bg-[#eaf3df] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-        </button>
-        <button type="button" aria-label="Next face shape" onClick={() => moveSlide(1)} className="grid h-11 w-11 place-items-center rounded-full border border-white/70 bg-white/90 text-[#172015] shadow-lg backdrop-blur transition duration-200 hover:bg-[#eaf3df] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
-        </button>
-      </div>
     </div>
   </div>;
 }
@@ -1711,7 +1709,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
               <div className="flex items-end justify-between gap-4">
                 <div>
                   <h2 className="font-serif text-4xl text-[var(--text-primary)]">Shop by frame shape</h2>
-                  <p className="mt-3 max-w-xl text-sm text-[var(--text-secondary)]">Browse shapes represented in the current catalogue. Shape labels do not guarantee fit.</p>
+                  {/* <p className="mt-3 max-w-xl text-sm text-[var(--text-secondary)]">Browse shapes represented in the current catalogue. Shape labels do not guarantee fit.</p> */}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {visibleShapeCards.length > 1 ? <>
@@ -1747,13 +1745,13 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
             </div>
           </section>
 
-          <section hidden={cmsHidden(homepageSectionSlugs.faceFit, sections)} className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-            <div className="grid items-stretch gap-7 rounded-[30px] border border-[#e2e9dd] bg-[#fbfcf8] p-5 shadow-[0_20px_50px_-38px_rgba(24,34,24,0.32)] sm:gap-9 sm:p-8 lg:grid-cols-[minmax(0,0.68fr)_minmax(0,1.32fr)] lg:gap-10 lg:p-10">
-              <div className="flex flex-col justify-center py-1 sm:py-3">
+          <section hidden={cmsHidden(homepageSectionSlugs.faceFit, sections)} className="home-face-fit-section mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+            <div className="home-face-fit-panel grid items-center gap-5 rounded-[26px] border border-[#e2e9dd] bg-[#fbfcf8] p-4 shadow-[0_20px_50px_-38px_rgba(24,34,24,0.32)] sm:gap-7 sm:p-6 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] lg:gap-8 lg:p-8">
+              <div className="flex flex-col justify-center">
                 <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]"><span aria-hidden="true" className="h-px w-7 bg-[#9ac86a]" />Find your fit</p>
-                <h2 className="mt-4 max-w-md font-serif text-4xl leading-[1.08] text-[var(--text-primary)] sm:text-4xl">Frames for your face</h2>
-                <p className="mt-5 max-w-md text-base leading-7 text-[var(--text-secondary)] sm:text-lg sm:leading-8">Explore common face shapes, then preview frames with virtual try-on. The current catalogue does not yet map individual frames to face shapes.</p>
-                <Link to="/virtual-try-on" className="mt-7 inline-flex w-fit items-center gap-3 rounded-full bg-[#78be20] py-1.5 pl-5 pr-1.5 text-sm font-semibold text-[#172015] shadow-[0_10px_22px_-14px_rgba(47,81,22,0.55)] transition hover:bg-[#91cb43] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4b781a]">
+                <h2 className="mt-3 max-w-md font-serif text-3xl leading-[1.08] text-[var(--text-primary)] sm:text-4xl">Frames for your face</h2>
+                <p className="mt-3 max-w-md text-sm leading-6 text-[var(--text-secondary)] sm:text-base sm:leading-7">Explore common face shapes, then preview frames with virtual try-on. The current catalogue does not yet map individual frames to face shapes.</p>
+                <Link to="/virtual-try-on" className="mt-5 inline-flex w-fit items-center gap-2.5 rounded-full bg-[#78be20] py-1 pl-4 pr-1 text-sm font-semibold text-[#172015] shadow-[0_10px_22px_-14px_rgba(47,81,22,0.55)] transition hover:bg-[#91cb43] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4b781a]">
                   Try frames virtually
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-[#355e17] shadow-sm"><ArrowRight className="h-4 w-4" /></span>
                 </Link>

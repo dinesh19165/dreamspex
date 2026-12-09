@@ -1470,9 +1470,9 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                         aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
                         className="absolute inset-0 z-[2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--focus-ring)]"
                       />
-                      <div className="home-offer-banner__content pointer-events-none relative z-[3] block w-full px-5 py-6 sm:px-10 sm:py-8 lg:px-16 lg:py-10 xl:absolute xl:inset-0 xl:pb-16">
+                      <div className={`home-offer-banner__content${homepageOfferBanners.length > 1 ? ' home-offer-banner__content--with-indicators' : ''} pointer-events-none relative z-[3] block w-full px-5 py-6 sm:px-10 sm:py-8 lg:px-16 lg:py-10 xl:absolute xl:inset-0 xl:pb-16`}>
                         <div className="home-offer-banner__copy block w-full xl:max-w-[44%]">
-                          <span className="home-offer-banner__eyebrow block text-[0.68rem] font-bold uppercase tracking-[0.22em] text-white/85 drop-shadow sm:text-xs">
+                          <span className="home-offer-banner__eyebrow mb-2 inline-flex items-center rounded-full border border-white/35 bg-[#e98527] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.16em] text-white shadow-md sm:text-sm">
                             Today Offers
                           </span>
                           {activeHomepageOfferBanner.title.trim().toUpperCase() !== 'TODAY OFFERS' ? <span className="home-offer-banner__title mt-1 block text-lg font-semibold leading-tight tracking-wide drop-shadow sm:text-xl lg:text-2xl">

@@ -4275,7 +4275,7 @@ img {
 
   .homepage-mobile-redesign .home-offer-banner__link {
     width: 100%;
-    min-height: clamp(240px, 68vw, 280px);
+    min-height: clamp(210px, 58vw, 250px);
     height: auto;
     border-radius: 1rem;
   }
@@ -4289,7 +4289,11 @@ img {
   }
 
   .homepage-mobile-redesign .home-offer-banner__content {
-    padding: 0.9rem 0.85rem 2.5rem;
+    padding: 0.9rem 0.85rem 1rem;
+  }
+
+  .homepage-mobile-redesign .home-offer-banner__content--with-indicators {
+    padding-bottom: 2.5rem;
   }
 
   .homepage-mobile-redesign .home-offer-banner__copy {
@@ -4297,8 +4301,8 @@ img {
   }
 
   .homepage-mobile-redesign .home-offer-banner__eyebrow {
-    font-size: 0.68rem;
-    letter-spacing: 0.18em;
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
   }
 
   .homepage-mobile-redesign .home-offer-banner__title {

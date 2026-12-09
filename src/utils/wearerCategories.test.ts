@@ -38,11 +38,11 @@ describe('wearer categories', () => {
   });
 
   it('maps category aliases to local lifestyle photos and defaults to the unisex photo', () => {
-    expect(wearerLifestyleImage(' WOMEN ')).toBe('/assets/wearer-women.jfif');
-    expect(wearerLifestyleImage('Female')).toBe('/assets/wearer-female.jfif');
+    expect(wearerLifestyleImage(' WOMEN ')).toBe('/assets/wearer-women1.jfif');
+    expect(wearerLifestyleImage('Female')).toBe('/assets/wearer-women1.jfif');
     expect(wearerLifestyleImage('Men')).toBe('/assets/wearer-men.jfif');
-    expect(wearerLifestyleImage('Unisex')).toBe('/assets/wearer-unisex.jfif');
-    expect(wearerLifestyleImage('Children / Kids')).toBe('/assets/wearer-children.jpg');
-    expect(wearerLifestyleImage('Something else')).toBe('/assets/wearer-unisex.jfif');
+    expect(wearerLifestyleImage('Unisex')).toBe('/assets/wearer-unisex.png');
+    expect(wearerLifestyleImage('Children / Kids')).toBe('/assets/wearer-children1.jpg');
+    expect(wearerLifestyleImage('Something else')).toBe('/assets/wearer-unisex.png');
   });
 });

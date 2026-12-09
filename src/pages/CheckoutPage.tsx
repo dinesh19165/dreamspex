@@ -168,6 +168,7 @@ export default function CheckoutPage() {
   const [reverseGeocoding, setReverseGeocoding] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [locationNotice, setLocationNotice] = useState('');
+  const [locationFieldErrors, setLocationFieldErrors] = useState<Record<string, string>>({});
   const [shippingOption, setShippingOption] = useState(storedCheckoutAttempt?.shippingOption ?? 'standard');
   const [fulfillmentType, setFulfillmentType] = useState<'DELIVERY' | 'PICKUP'>(
     storedCheckoutAttempt?.fulfillmentType ?? 'DELIVERY',
@@ -357,9 +358,16 @@ export default function CheckoutPage() {
 
   const updateAddressField = (field: Exclude<keyof CustomerAddressRequest, 'defaultAddress' | 'latitude' | 'longitude'>, value: string) => {
     setAddressDraft((current) => ({ ...current, [field]: value }));
+    setLocationFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
     if (['line1', 'line2', 'city', 'state', 'postalCode', 'countryCode'].includes(field)) {
-      setLocationDraft(null);
-      setLocationNotice('Address details changed. Select the location again on the map before checking delivery.');
+      setLocationNotice(locationDraft
+        ? 'Address details changed. The selected map location is preserved.'
+        : 'Address details changed. Select a map location before checking delivery.');
     }
     setCheckoutQuote(null);
     setLocationError('');
@@ -395,8 +403,13 @@ export default function CheckoutPage() {
     setLocationNotice('');
     try {
       const found = await reverseGeocodeCoordinates(coordinates);
-      setAddressDraft((current) => mergeReverseGeocodedAddress(current, found));
-      setLocationNotice('Location selected. Review and edit the address details before saving.');
+      setAddressDraft((current) => {
+        const merged = mergeReverseGeocodedAddress(current, found);
+        setLocationNotice(merged.line1
+          ? 'Location selected. Review and edit the address details before saving.'
+          : 'Location selected. The street address was unavailable; enter it manually before saving.');
+        return merged;
+      });
     } catch (reason) {
       setLocationError(reason instanceof Error
         ? `${reason.message} Coordinates are selected; enter or edit the address manually.`
@@ -411,16 +424,31 @@ export default function CheckoutPage() {
       setLocationError('Your session has expired. Please sign in again.');
       return;
     }
-    if (['recipientName', 'phone', 'line1', 'city', 'state', 'postalCode', 'countryCode']
-      .some((field) => !String(addressDraft[field as keyof CustomerAddressRequest]).trim())) {
-      setLocationError('Enter the recipient, phone, street address, city, state, postal code, and country code.');
+    const requiredFields: Array<{ field: keyof CustomerAddressRequest; label: string }> = [
+      { field: 'recipientName', label: 'Recipient name' },
+      { field: 'phone', label: 'Delivery contact number' },
+      { field: 'line1', label: 'Street address' },
+      { field: 'city', label: 'City' },
+      { field: 'state', label: 'State' },
+      { field: 'postalCode', label: 'PIN or postal code' },
+      { field: 'countryCode', label: 'Country code' },
+    ];
+    const fieldErrors = requiredFields.reduce<Record<string, string>>((errors, { field, label }) => {
+      if (!String(addressDraft[field] ?? '').trim()) errors[field] = `${label} is required.`;
+      return errors;
+    }, {});
+    setLocationFieldErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length) {
+      setLocationError('Complete the highlighted required address fields.');
       return;
     }
     if (!/^\+[1-9]\d{7,14}$/.test(addressDraft.phone)) {
+      setLocationFieldErrors({ phone: 'Enter a valid delivery contact number with its country calling code.' });
       setLocationError('Enter a valid delivery contact number with its country calling code.');
       return;
     }
     if (!/^[A-Za-z]{2}$/.test(addressDraft.countryCode)) {
+      setLocationFieldErrors({ countryCode: 'Country code must be two letters.' });
       setLocationError('Country code must be two letters.');
       return;
     }
@@ -473,10 +501,19 @@ export default function CheckoutPage() {
       setLocationDraft(updated.latitude !== null && updated.longitude !== null
         ? { latitude: updated.latitude, longitude: updated.longitude }
         : null);
+      setLocationFieldErrors({});
       setLocationNotice('Delivery address and location saved.');
       setAddressEditorOpen(false);
     } catch (reason) {
+      if (reason instanceof AddressApiError && reason.fieldErrors.length) {
+        setLocationFieldErrors(Object.fromEntries(reason.fieldErrors.map((error) => [
+          error.field,
+          error.message,
+        ])));
+        setLocationError('Please correct the highlighted address fields.');
+      } else {
       setLocationError(reason instanceof Error ? reason.message : 'Unable to save the delivery location.');
+      }
     } finally {
       setLocationSaving(false);
     }
@@ -946,7 +983,7 @@ export default function CheckoutPage() {
 
                       <div className="grid gap-x-3 gap-y-3 sm:grid-cols-2">
                         <label className="text-sm text-[var(--text-secondary)]">Address label<input value={addressDraft.label} onChange={(event) => updateAddressField('label', event.target.value)} className={checkoutFieldClassName} placeholder="Home" /></label>
-                        <label className="text-sm text-[var(--text-secondary)]">Recipient name<input required autoComplete="name" value={addressDraft.recipientName} onChange={(event) => updateAddressField('recipientName', event.target.value)} className={checkoutFieldClassName} /></label>
+                        <label className="text-sm text-[var(--text-secondary)]">Recipient name<input required autoComplete="name" value={addressDraft.recipientName} onChange={(event) => updateAddressField('recipientName', event.target.value)} className={checkoutFieldClassName} />{locationFieldErrors.recipientName ? <span className="mt-1 block text-xs text-rose-700">{locationFieldErrors.recipientName}</span> : null}</label>
                         <div className="sm:col-span-2">
                           <label className="block text-sm text-[var(--text-secondary)]">Delivery Contact Number</label>
                           <div className="mt-1 grid grid-cols-[minmax(108px,0.38fr)_minmax(0,1fr)] gap-2">
@@ -959,6 +996,7 @@ export default function CheckoutPage() {
                               aria-label="Delivery contact number" value={deliveryPhoneNational}
                               onChange={(event) => updateDeliveryPhone(deliveryPhoneCountry, event.target.value)}
                               className={`${checkoutFieldClassName} min-w-0`} placeholder="Mobile number" />
+                            {locationFieldErrors.phone ? <p className="col-span-2 mt-0 text-xs text-rose-700">{locationFieldErrors.phone}</p> : null}
                           </div>
                           <p className="mt-1.5 text-xs leading-5 text-[var(--text-secondary)]">Delivery updates and order verification OTP will be sent to this number.</p>
                           {registeredPhone ? <label className="mt-2 inline-flex min-h-8 items-center gap-2 text-xs text-[var(--text-secondary)]">
@@ -969,12 +1007,12 @@ export default function CheckoutPage() {
                           {registeredPhoneError ? <p className="mt-1 text-xs text-amber-700">{registeredPhoneError}</p> : null}
                           {registeredPhone ? <p className="mt-1 text-xs text-[var(--text-secondary)]">Account Mobile Number: {registeredPhone}. Changing the delivery contact does not change your account number.</p> : null}
                         </div>
-                        <label className="text-sm text-[var(--text-secondary)] sm:col-span-2">Street address<input required autoComplete="address-line1" value={addressDraft.line1} onChange={(event) => updateAddressField('line1', event.target.value)} className={checkoutFieldClassName} /></label>
+                        <label className="text-sm text-[var(--text-secondary)] sm:col-span-2">Street address<input required autoComplete="address-line1" value={addressDraft.line1} onChange={(event) => updateAddressField('line1', event.target.value)} className={checkoutFieldClassName} />{locationFieldErrors.line1 ? <span className="mt-1 block text-xs text-rose-700">{locationFieldErrors.line1}</span> : null}</label>
                         <label className="text-sm text-[var(--text-secondary)] sm:col-span-2">Area / apartment / landmark<input autoComplete="address-line2" value={addressDraft.line2} onChange={(event) => updateAddressField('line2', event.target.value)} className={checkoutFieldClassName} /></label>
-                        <label className="text-sm text-[var(--text-secondary)]">City<input required autoComplete="address-level2" value={addressDraft.city} onChange={(event) => updateAddressField('city', event.target.value)} className={checkoutFieldClassName} /></label>
-                        <label className="text-sm text-[var(--text-secondary)]">State<input required autoComplete="address-level1" value={addressDraft.state} onChange={(event) => updateAddressField('state', event.target.value)} className={checkoutFieldClassName} /></label>
-                        <label className="text-sm text-[var(--text-secondary)]">PIN / postal code<input required inputMode="numeric" autoComplete="postal-code" value={addressDraft.postalCode} onChange={(event) => updateAddressField('postalCode', event.target.value)} className={checkoutFieldClassName} /></label>
-                        <label className="text-sm text-[var(--text-secondary)]">Country code<input required maxLength={2} value={addressDraft.countryCode} onChange={(event) => updateAddressField('countryCode', event.target.value.toUpperCase())} className={`${checkoutFieldClassName} uppercase`} /></label>
+                        <label className="text-sm text-[var(--text-secondary)]">City<input required autoComplete="address-level2" value={addressDraft.city} onChange={(event) => updateAddressField('city', event.target.value)} className={checkoutFieldClassName} />{locationFieldErrors.city ? <span className="mt-1 block text-xs text-rose-700">{locationFieldErrors.city}</span> : null}</label>
+                        <label className="text-sm text-[var(--text-secondary)]">State<input required autoComplete="address-level1" value={addressDraft.state} onChange={(event) => updateAddressField('state', event.target.value)} className={checkoutFieldClassName} />{locationFieldErrors.state ? <span className="mt-1 block text-xs text-rose-700">{locationFieldErrors.state}</span> : null}</label>
+                        <label className="text-sm text-[var(--text-secondary)]">PIN / postal code<input required inputMode="numeric" autoComplete="postal-code" value={addressDraft.postalCode} onChange={(event) => updateAddressField('postalCode', event.target.value)} className={checkoutFieldClassName} />{locationFieldErrors.postalCode ? <span className="mt-1 block text-xs text-rose-700">{locationFieldErrors.postalCode}</span> : null}</label>
+                        <label className="text-sm text-[var(--text-secondary)]">Country code<input required maxLength={2} value={addressDraft.countryCode} onChange={(event) => updateAddressField('countryCode', event.target.value.toUpperCase())} className={`${checkoutFieldClassName} uppercase`} />{locationFieldErrors.countryCode ? <span className="mt-1 block text-xs text-rose-700">{locationFieldErrors.countryCode}</span> : null}</label>
                       </div>
 
                       <button type="button" disabled={locationSaving || reverseGeocoding} onClick={() => void saveDeliveryLocation()} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--brand-green)] px-4 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-green-dark)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">

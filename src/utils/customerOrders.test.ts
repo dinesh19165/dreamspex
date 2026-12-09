@@ -13,6 +13,25 @@ describe('customer order presentation', () => {
     expect(matchesCustomerOrderFilter({ status: 'PENDING_PAYMENT', paymentStatus: 'PENDING' }, 'ACTIVE')).toBe(true);
   });
 
+  it('hides a pending unpaid order from active after its deadline', () => {
+    const now = Date.parse('2026-12-09T10:00:00.000Z');
+    expect(matchesCustomerOrderFilter({
+      status: 'PENDING_PAYMENT',
+      paymentStatus: 'PENDING',
+      paymentExpiresAt: '2026-12-09T09:59:59.000Z',
+    }, 'ALL', now)).toBe(false);
+    expect(matchesCustomerOrderFilter({
+      status: 'PENDING_PAYMENT',
+      paymentStatus: 'PENDING',
+      paymentExpiresAt: '2026-12-09T09:59:59.000Z',
+    }, 'ACTIVE', now)).toBe(false);
+    expect(matchesCustomerOrderFilter({
+      status: 'PENDING_PAYMENT',
+      paymentStatus: 'PENDING',
+      paymentExpiresAt: '2026-12-09T10:00:01.000Z',
+    }, 'ACTIVE', now)).toBe(true);
+  });
+
   it('filters fulfilled and cancelled orders by order status', () => {
     expect(matchesCustomerOrderFilter({ status: 'PICKED_UP', paymentStatus: 'PAID' }, 'DELIVERED')).toBe(true);
     expect(matchesCustomerOrderFilter({ status: 'CANCELLED', paymentStatus: 'EXPIRED' }, 'CANCELLED')).toBe(true);

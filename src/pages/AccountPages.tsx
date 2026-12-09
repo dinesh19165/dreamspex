@@ -135,6 +135,12 @@ export function OrdersPage() {
   const [filter, setFilter] = useState<CustomerOrderFilter>('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const loadOrders = useCallback(async () => {
     if (!user?.accessToken) {
@@ -192,8 +198,8 @@ export function OrdersPage() {
   useEffect(() => { void loadOrders(); }, [loadOrders]);
 
   const visibleOrders = useMemo(
-    () => orders.filter((order) => matchesCustomerOrderFilter(order, filter)),
-    [filter, orders],
+    () => orders.filter((order) => matchesCustomerOrderFilter(order, filter, now)),
+    [filter, now, orders],
   );
   const filters: Array<{ value: CustomerOrderFilter; label: string }> = [
     { value: 'ALL', label: 'All' },
@@ -243,6 +249,8 @@ export function OrdersPage() {
               const orderState = orderStatusPresentation(order.status);
               const firstItem = order.items[0];
               const date = new Date(order.createdAt);
+              const paymentDeadline = order.paymentExpiresAt ? Date.parse(order.paymentExpiresAt) : Number.NaN;
+              const pendingPayment = order.status === 'PENDING_PAYMENT' && order.paymentStatus !== 'PAID';
               return <article key={order.id} className="rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm transition hover:border-[var(--brand-green)]/35 hover:shadow-md sm:p-5 lg:p-6">
                 <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
                   <div className="min-w-0">
@@ -277,6 +285,10 @@ export function OrdersPage() {
                     View details &amp; track<ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
+                {pendingPayment && Number.isFinite(paymentDeadline) ? <p className="mt-3 rounded-xl bg-[var(--brand-green)]/10 px-3 py-2 text-xs font-medium text-[var(--brand-green-dark)]">
+                  {paymentDeadline <= now ? 'Payment deadline passed. This order is awaiting expiry.' : 'Complete payment by '}
+                  {paymentDeadline > now ? new Date(paymentDeadline).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : null}
+                </p> : null}
 
                 {orderReturns.map((entry) => <div key={entry.id} className="mt-4 rounded-xl bg-[var(--bg-primary)] p-4 text-sm"><p className="font-semibold">Return {entry.requestNumber} · {entry.status.replaceAll('_', ' ')}</p>{entry.refunds.map((refund, index) => <p key={`${refund.createdAt}-${index}`} className="mt-2 text-[var(--text-secondary)]">Refund {formatINR(refund.amount)} · {refund.status.replaceAll('_', ' ')} · Razorpay reference: {refund.providerRefundId ?? 'Pending'}</p>)}</div>)}
                 {isOrderFulfilled(order.status, order.fulfillmentType) && order.paymentStatus === 'PAID' ? <div className="mt-4 space-y-3">{order.items.map((item) => {

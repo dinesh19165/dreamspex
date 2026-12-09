@@ -27,6 +27,7 @@ export type AdminOrder = {
   gstSnapshot?: GstOrderSnapshot | null;
   couponCode: string | null;
   createdAt: string;
+  paymentExpiresAt?: string | null;
   customer: { id: string; displayName: string | null; email: string | null; phone: string | null } | null;
   fulfillmentType?: string | null;
   fulfillmentStoreId?: string | null;

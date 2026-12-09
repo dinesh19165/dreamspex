@@ -24,6 +24,8 @@ public interface OrderRepository extends JpaRepository<Order,String>{
  List<Order> findByFulfillmentStoreIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(
          String storeId,java.time.Instant from,java.time.Instant to);
  List<Order> findByCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAsc(java.time.Instant from,java.time.Instant to);
+ @Query("select o.id from Order o where o.status = 'PENDING_PAYMENT' and o.paymentStatus in ('PENDING','FAILED') and o.paymentExpiresAt is not null and o.paymentExpiresAt <= :now")
+ List<String> findExpiredPendingPaymentIds(@Param("now") java.time.Instant now);
  long countByUserId(String userId);
  long countByUserIdAndPaymentStatusAndStatusIn(String userId,String paymentStatus,Collection<String> statuses);
  interface UserOrderCount { String getUserId(); long getOrderCount(); }

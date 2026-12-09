@@ -34,10 +34,12 @@ export type CustomerAddressRequest = {
 
 export class AddressApiError extends Error {
   readonly status: number;
+  readonly fieldErrors: Array<{ field: string; message: string }>;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, fieldErrors: Array<{ field: string; message: string }> = []) {
     super(message);
     this.status = status;
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -58,7 +60,11 @@ async function request<T>(accessToken: string, path: string, init: RequestInit =
   if (!response.ok) {
     const problem = (await response.json().catch(() => ({}))) as ProblemResponse;
     const fieldMessage = problem.fieldErrors?.map((error) => `${error.field}: ${error.message}`).join(', ');
-    throw new AddressApiError(fieldMessage || problem.message || `Request failed (${response.status})`, response.status);
+    throw new AddressApiError(
+      fieldMessage || problem.message || `Request failed (${response.status})`,
+      response.status,
+      problem.fieldErrors ?? [],
+    );
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;

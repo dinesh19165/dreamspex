@@ -146,17 +146,17 @@ public class OrderService {
  @Transactional
  public OrderResponse cancel(org.springframework.security.core.Authentication authentication, String id) {
      User user = current.require(authentication);
-     Order order = orders.findByIdAndUserId(id, user.getId()).orElseThrow(this::notFound);
+     Order order = orders.findByIdAndUserIdForUpdate(id, user.getId()).orElseThrow(this::notFound);
      if (!Set.of("PENDING_PAYMENT", "PAID", "PROCESSING").contains(order.getStatus())) {
          throw new ApiException(HttpStatus.CONFLICT, "ORDER_NOT_CANCELLABLE", "Order cannot be cancelled.");
      }
+     boolean paid = "PAID".equals(order.getPaymentStatus());
      order.setStatus("CANCELLED");
+     if ("PENDING_PAYMENT".equals(order.getPaymentStatus())) order.setPaymentStatus("CANCELLED");
      addHistory(order, "CANCELLED", "Customer cancellation", user);
      if (!isFranchiseManaged(order)) {
-         for (OrderItem item : order.getItems()) {
-             ProductVariant variant = variants.findWithLockByIdAndStatus(item.getVariant().getId(), "ACTIVE").orElse(null);
-             if (variant != null) variant.setReservedQuantity(Math.max(0, variant.getReservedQuantity() - item.getQuantity()));
-         }
+         if (paid) restoreCatalogSoldStock(order);
+         else releaseCatalogReservation(order);
      }
      if (franchiseService != null) franchiseService.releaseOrder(order, true);
      notifications.create(user, "ORDER_CANCELLED", "Order cancelled", "Your order " + order.getOrderNumber() + " was cancelled.");
@@ -191,15 +191,23 @@ public class OrderService {
  public record PrescriptionSummaryPdfFile(String orderNumber,byte[] content){}
  @Transactional public OrderResponse adminStatus(org.springframework.security.core.Authentication a,String id,StatusRequest r){
   User admin=current.require(a);
-  Order order=orders.findById(id).orElseThrow(()->notFound());
+  Order order=orders.findByIdForUpdate(id).orElseThrow(()->notFound());
   if(!Set.of("PENDING_PAYMENT","PAID","PROCESSING","SHIPPED","DELIVERED","READY_FOR_PICKUP","PICKED_UP","CANCELLED").contains(r.status()))
    throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"INVALID_ORDER_STATUS","Invalid order status.");
   if(r.status().equals(order.getStatus()))return response(order);
   if(!OrderWorkflow.canTransition(order.getStatus(),r.status(),order.getFulfillmentType()))
    throw new ApiException(HttpStatus.CONFLICT,"INVALID_ORDER_TRANSITION","Order status cannot move from "+order.getStatus()+" to "+r.status()+" for this fulfillment type.");
+  boolean paid = "PAID".equals(order.getPaymentStatus());
   order.setStatus(r.status());
   addHistory(order,r.status(),r.note(),admin);
-  if("CANCELLED".equals(r.status())&&franchiseService!=null)franchiseService.releaseOrder(order,true);
+  if("CANCELLED".equals(r.status())) {
+   if ("PENDING_PAYMENT".equals(order.getPaymentStatus())) order.setPaymentStatus("CANCELLED");
+   if (!isFranchiseManaged(order)) {
+    if (paid) restoreCatalogSoldStock(order);
+    else releaseCatalogReservation(order);
+   }
+   if(franchiseService!=null)franchiseService.releaseOrder(order,true);
+  }
   notifications.create(order.getUser(),"ORDER_STATUS","Order status updated",
    "Your order "+order.getOrderNumber()+" is now "+r.status().toLowerCase(Locale.ROOT).replace('_',' ')+".");
   String smsType=switch(r.status()){case "PROCESSING"->"ORDER_CONFIRMED";case "SHIPPED"->"ORDER_SHIPPED";case "DELIVERED"->"ORDER_DELIVERED";case "CANCELLED"->"ORDER_CANCELLED";default->null;};
@@ -207,6 +215,20 @@ public class OrderService {
   return response(order);
  }
  private Address address(User u,String id){return addresses.findByIdAndUserIdAndDeletedAtIsNull(id,u.getId()).orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"ADDRESS_NOT_FOUND","Address was not found."));}
+ private void releaseCatalogReservation(Order order) {
+  for (OrderItem item : order.getItems()) {
+   ProductVariant variant = variants.findWithLockById(item.getVariant().getId()).orElse(null);
+   if (variant != null) variant.setReservedQuantity(Math.max(0, variant.getReservedQuantity() - item.getQuantity()));
+  }
+ }
+ private void restoreCatalogSoldStock(Order order) {
+  for (OrderItem item : order.getItems()) {
+   ProductVariant variant = variants.findWithLockById(item.getVariant().getId())
+           .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "STOCK_UNAVAILABLE",
+                   "A cancelled product is no longer available to restock."));
+   variant.setQuantity(variant.getQuantity() + item.getQuantity());
+  }
+ }
  private GstOrderSnapshot gstSnapshot(Cart cart,Totals totals,String sellerState,String deliveryState){
   GstConfiguration configuration=gstConfigurations.findFirstByActiveTrueOrderByUpdatedAtDesc().orElseThrow(()->new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"GST_CONFIGURATION_MISSING","GST configuration is unavailable."));
   if(configuration.isEnabled()&&configuration.getPriceTreatment()!=GstPriceTreatment.INCLUSIVE)throw new ApiException(HttpStatus.CONFLICT,"EXCLUSIVE_GST_NOT_ENABLED","Checkout supports inclusive GST only.");
@@ -327,14 +349,14 @@ public class OrderService {
   return new OrderResponse(o.getId(),o.getOrderNumber(),o.getStatus(),o.getPaymentStatus(),o.getSubtotal(),o.getDiscountAmount(),
    o.getDiscountAmount().subtract(membershipDiscount),membershipDiscount,o.getShippingAmount(),o.getTotalAmount(),o.getCouponCode(),
    o.getCreatedAt(),items(o),history(o),gstSnapshot(o),o.getLoyaltyPointsRedeemed(),loyaltyDiscount,o.getFulfillmentType(),
-   store==null?null:store.getId(),fulfillmentStore(store));
+   store==null?null:store.getId(),fulfillmentStore(store),o.getPaymentExpiresAt());
  }
  private FulfillmentStoreResponse fulfillmentStore(Store store){
   return store==null?null:new FulfillmentStoreResponse(store.getId(),store.getName(),store.getPhone(),store.getAddress(),
    store.getCity(),store.getState(),store.getPostalCode());
  }
- private AdminOrderResponse adminResponse(Order o,boolean includePrescriptionDetails){BigDecimal membershipDiscount=o.getMembershipDiscountAmount()==null?BigDecimal.ZERO:o.getMembershipDiscountAmount();BigDecimal loyaltyDiscount=o.getLoyaltyDiscountAmount()==null?BigDecimal.ZERO:o.getLoyaltyDiscountAmount();Store store=o.getFulfillmentStore();FulfillmentStoreResponse fulfillmentStore=fulfillmentStore(store);return new AdminOrderResponse(o.getId(),o.getOrderNumber(),o.getStatus(),o.getPaymentStatus(),o.getSubtotal(),o.getDiscountAmount(),o.getDiscountAmount().subtract(membershipDiscount),membershipDiscount,o.getShippingAmount(),o.getTotalAmount(),o.getCouponCode(),o.getCreatedAt(),new CustomerResponse(o.getUser().getId(),o.getUser().getDisplayName(),o.getUser().getEmail(),o.getUser().getPhone()),shippingAddress(o.getAddressSnapshot()),o.getFulfillmentType(),store==null?null:store.getId(),fulfillmentStore,adminItems(o,includePrescriptionDetails),history(o),gstSnapshot(o),o.getLoyaltyPointsRedeemed(),loyaltyDiscount);}
- private AdminOrderResponse adminResponse(Order o,Map<String,List<PrescriptionFile>> filesByPrescription,Map<String,LensOption> optionsByCode,Map<String,List<HistoryResponse>> historyByOrder){BigDecimal membershipDiscount=o.getMembershipDiscountAmount()==null?BigDecimal.ZERO:o.getMembershipDiscountAmount();BigDecimal loyaltyDiscount=o.getLoyaltyDiscountAmount()==null?BigDecimal.ZERO:o.getLoyaltyDiscountAmount();Store store=o.getFulfillmentStore();FulfillmentStoreResponse fulfillmentStore=fulfillmentStore(store);return new AdminOrderResponse(o.getId(),o.getOrderNumber(),o.getStatus(),o.getPaymentStatus(),o.getSubtotal(),o.getDiscountAmount(),o.getDiscountAmount().subtract(membershipDiscount),membershipDiscount,o.getShippingAmount(),o.getTotalAmount(),o.getCouponCode(),o.getCreatedAt(),new CustomerResponse(o.getUser().getId(),o.getUser().getDisplayName(),o.getUser().getEmail(),o.getUser().getPhone()),shippingAddress(o.getAddressSnapshot()),o.getFulfillmentType(),store==null?null:store.getId(),fulfillmentStore,adminItems(o,filesByPrescription,optionsByCode),historyByOrder.getOrDefault(o.getId(),List.of()),gstSnapshot(o),o.getLoyaltyPointsRedeemed(),loyaltyDiscount);}
+ private AdminOrderResponse adminResponse(Order o,boolean includePrescriptionDetails){BigDecimal membershipDiscount=o.getMembershipDiscountAmount()==null?BigDecimal.ZERO:o.getMembershipDiscountAmount();BigDecimal loyaltyDiscount=o.getLoyaltyDiscountAmount()==null?BigDecimal.ZERO:o.getLoyaltyDiscountAmount();Store store=o.getFulfillmentStore();FulfillmentStoreResponse fulfillmentStore=fulfillmentStore(store);return new AdminOrderResponse(o.getId(),o.getOrderNumber(),o.getStatus(),o.getPaymentStatus(),o.getSubtotal(),o.getDiscountAmount(),o.getDiscountAmount().subtract(membershipDiscount),membershipDiscount,o.getShippingAmount(),o.getTotalAmount(),o.getCouponCode(),o.getCreatedAt(),new CustomerResponse(o.getUser().getId(),o.getUser().getDisplayName(),o.getUser().getEmail(),o.getUser().getPhone()),shippingAddress(o.getAddressSnapshot()),o.getFulfillmentType(),store==null?null:store.getId(),fulfillmentStore,adminItems(o,includePrescriptionDetails),history(o),gstSnapshot(o),o.getLoyaltyPointsRedeemed(),loyaltyDiscount,o.getPaymentExpiresAt());}
+ private AdminOrderResponse adminResponse(Order o,Map<String,List<PrescriptionFile>> filesByPrescription,Map<String,LensOption> optionsByCode,Map<String,List<HistoryResponse>> historyByOrder){BigDecimal membershipDiscount=o.getMembershipDiscountAmount()==null?BigDecimal.ZERO:o.getMembershipDiscountAmount();BigDecimal loyaltyDiscount=o.getLoyaltyDiscountAmount()==null?BigDecimal.ZERO:o.getLoyaltyDiscountAmount();Store store=o.getFulfillmentStore();FulfillmentStoreResponse fulfillmentStore=fulfillmentStore(store);return new AdminOrderResponse(o.getId(),o.getOrderNumber(),o.getStatus(),o.getPaymentStatus(),o.getSubtotal(),o.getDiscountAmount(),o.getDiscountAmount().subtract(membershipDiscount),membershipDiscount,o.getShippingAmount(),o.getTotalAmount(),o.getCouponCode(),o.getCreatedAt(),new CustomerResponse(o.getUser().getId(),o.getUser().getDisplayName(),o.getUser().getEmail(),o.getUser().getPhone()),shippingAddress(o.getAddressSnapshot()),o.getFulfillmentType(),store==null?null:store.getId(),fulfillmentStore,adminItems(o,filesByPrescription,optionsByCode),historyByOrder.getOrDefault(o.getId(),List.of()),gstSnapshot(o),o.getLoyaltyPointsRedeemed(),loyaltyDiscount,o.getPaymentExpiresAt());}
  private ShippingAddressResponse shippingAddress(String snapshot){if(snapshot==null||snapshot.isBlank())return null;try{var json=mapper.readTree(snapshot);return new ShippingAddressResponse(text(json,"recipientName"),text(json,"phone"),text(json,"line1"),text(json,"line2"),text(json,"city"),text(json,"state"),text(json,"postalCode"),text(json,"countryCode"));}catch(JsonProcessingException e){throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,"ADDRESS_SNAPSHOT_ERROR","Order address could not be read.");}}
  private String text(com.fasterxml.jackson.databind.JsonNode json,String field){return json.path(field).isNull()?null:json.path(field).asText(null);}
  private List<ItemResponse> items(Order o){return o.getItems().stream().map(i->new ItemResponse(i.getId(),i.getProductNameSnapshot(),i.getSkuSnapshot(),i.getUnitPrice(),i.getQuantity(),i.getLineTotal(),i.getPrescription()==null||i.getSelectedLensCodes()==null||i.getSelectedLensCodes().isBlank()?null:new LensPreparationProgress(i.getLensPreparationStatus(),i.getLensPreparationUpdatedAt()))).toList();}

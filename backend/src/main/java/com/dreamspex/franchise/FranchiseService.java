@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Comparator;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -625,10 +626,23 @@ public class FranchiseService {
 
     @Transactional
     public void commitOrder(Order order) {
-        for (FranchiseInventoryReservation reservation : reservations.findByOrderId(order.getId())) {
-            if (!"RESERVED".equals(reservation.getStatus())) continue;
-            FranchiseInventory row = inventory.findById(reservation.getInventory().getId())
-                    .orElseThrow(() -> new IllegalStateException("Reserved franchise inventory was removed."));
+        List<FranchiseInventoryReservation> toCommit = reservations.findByOrderId(order.getId()).stream()
+                .filter(reservation -> "RESERVED".equals(reservation.getStatus())).toList();
+        Map<String, FranchiseInventory> lockedInventory = new java.util.LinkedHashMap<>();
+        for (FranchiseInventoryReservation reservation : toCommit) {
+            FranchiseInventory row = inventory.findForUpdate(reservation.getInventory().getStore().getId(),
+                            reservation.getInventory().getVariant().getId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "FRANCHISE_STOCK_UNAVAILABLE",
+                            "Reserved franchise inventory is no longer available."));
+            if (row.getQuantity() < reservation.getQuantity()
+                    || row.getReservedQuantity() < reservation.getQuantity()) {
+                throw new ApiException(HttpStatus.CONFLICT, "FRANCHISE_STOCK_UNAVAILABLE",
+                        "Reserved franchise inventory is no longer available.");
+            }
+            lockedInventory.put(reservation.getId(), row);
+        }
+        for (FranchiseInventoryReservation reservation : toCommit) {
+            FranchiseInventory row = lockedInventory.get(reservation.getId());
             row.setReservedQuantity(Math.max(0, row.getReservedQuantity() - reservation.getQuantity()));
             row.setQuantity(row.getQuantity() - reservation.getQuantity());
             inventory.save(row);
@@ -642,7 +656,8 @@ public class FranchiseService {
     @Transactional
     public void releaseOrder(Order order, boolean restoreSoldStock) {
         for (FranchiseInventoryReservation reservation : reservations.findByOrderId(order.getId())) {
-            FranchiseInventory row = inventory.findById(reservation.getInventory().getId())
+            FranchiseInventory row = inventory.findForUpdate(reservation.getInventory().getStore().getId(),
+                            reservation.getInventory().getVariant().getId())
                     .orElseThrow(() -> new IllegalStateException("Reserved franchise inventory was removed."));
             if ("RESERVED".equals(reservation.getStatus())) {
                 row.setReservedQuantity(Math.max(0, row.getReservedQuantity() - reservation.getQuantity()));

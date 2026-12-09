@@ -25,6 +25,7 @@ public class Order {
  @Column(name="coupon_code") private String couponCode; @Column(name="idempotency_key",nullable=false) private String idempotencyKey;
  @OneToMany(mappedBy="order",cascade=CascadeType.ALL,orphanRemoval=true) private List<OrderItem> items=new ArrayList<>();
  @OneToMany(mappedBy="order",cascade=CascadeType.ALL,orphanRemoval=true) @OrderBy("createdAt ASC") private List<OrderStatusHistory> history=new ArrayList<>();
+ @Column(name="payment_expires_at") private Instant paymentExpiresAt;
  @Column(name="created_at",nullable=false) private Instant createdAt=Instant.now(); @Column(name="updated_at",nullable=false) private Instant updatedAt=Instant.now();
  public String getId(){return id;} public String getOrderNumber(){return orderNumber;} public void setOrderNumber(String v){orderNumber=v;} public User getUser(){return user;} public void setUser(User v){user=v;}
  public Store getFulfillmentStore(){return fulfillmentStore;} public void setFulfillmentStore(Store value){fulfillmentStore=value;}
@@ -45,4 +46,5 @@ public class Order {
  public String getDeliveryFeeRuleScope(){return deliveryFeeRuleScope;} public void setDeliveryFeeRuleScope(String v){deliveryFeeRuleScope=v;}
  public String getCouponCode(){return couponCode;} public void setCouponCode(String v){couponCode=v;} public String getIdempotencyKey(){return idempotencyKey;} public void setIdempotencyKey(String v){idempotencyKey=v;}
  public List<OrderItem> getItems(){return items;} public List<OrderStatusHistory> getHistory(){return history;} public Instant getCreatedAt(){return createdAt;}
+ public Instant getPaymentExpiresAt(){return paymentExpiresAt;} public void setPaymentExpiresAt(Instant value){paymentExpiresAt=value;}
 }

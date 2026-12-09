@@ -3,22 +3,27 @@ import type { OrderResponse } from '../services/orderService';
 export type CustomerOrderFilter = 'ALL' | 'ACTIVE' | 'DELIVERED' | 'CANCELLED';
 export type BadgeTone = 'green' | 'orange' | 'red' | 'blue' | 'grey';
 
-type CustomerOrderStatus = Pick<OrderResponse, 'status' | 'paymentStatus'>;
+type CustomerOrderStatus = Pick<OrderResponse, 'status' | 'paymentStatus' | 'paymentExpiresAt'>;
 
 const normalize = (value: string) => value.trim().toUpperCase();
 const humanize = (value: string) => value.toLowerCase().replaceAll('_', ' ')
   .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-export function matchesCustomerOrderFilter(order: CustomerOrderStatus, filter: CustomerOrderFilter) {
+export function matchesCustomerOrderFilter(order: CustomerOrderStatus, filter: CustomerOrderFilter, now = Date.now()) {
   const status = normalize(order.status);
   const paymentStatus = normalize(order.paymentStatus);
 
-  if (filter === 'ALL') return true;
   if (filter === 'DELIVERED') return status === 'DELIVERED' || status === 'PICKED_UP';
   if (filter === 'CANCELLED') return status === 'CANCELLED';
 
-  return !['CANCELLED', 'DELIVERED', 'PICKED_UP', 'EXPIRED'].includes(status)
-    && paymentStatus !== 'EXPIRED';
+  if (['CANCELLED', 'DELIVERED', 'PICKED_UP', 'EXPIRED'].includes(status)
+    || paymentStatus === 'EXPIRED') return false;
+  const paymentDeadline = order.paymentExpiresAt ? Date.parse(order.paymentExpiresAt) : Number.NaN;
+  const expiredUnpaid = status === 'PENDING_PAYMENT' && paymentStatus !== 'PAID'
+    && Number.isFinite(paymentDeadline) && paymentDeadline <= now;
+  if (expiredUnpaid) return false;
+  if (filter === 'ALL') return true;
+  return true;
 }
 
 export function paymentStatusPresentation(status: string): { label: string; tone: BadgeTone } {

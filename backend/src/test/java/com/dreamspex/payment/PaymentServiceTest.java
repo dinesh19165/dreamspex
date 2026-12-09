@@ -11,6 +11,7 @@ import com.dreamspex.order.OrderDtos.PaymentResponse;
 import com.dreamspex.order.OrderDtos.PaymentVerificationRequest;
 import com.dreamspex.security.CurrentUser;
 import com.dreamspex.catalog.entity.ProductVariant;
+import com.dreamspex.catalog.repository.ProductVariantRepository;
 import com.dreamspex.shopping.entity.Cart;
 import com.dreamspex.shopping.entity.CartItem;
 import com.dreamspex.shopping.repository.CartRepository;
@@ -32,6 +33,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import java.util.HexFormat;
+import java.time.Instant;
 import org.json.JSONObject;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,13 +46,14 @@ class PaymentServiceTest {
     @Mock NotificationService notifications;
     @Mock RazorpayGateway razorpay;
     @Mock ReturnRefundProcessor returnRefundProcessor;
+    @Mock ProductVariantRepository variants;
 
     @Test
     void razorpayOrderUsesTheSavedOrderPayableAmount() {
         User user = new User();
         Order order = order(user);
         when(current.require(any())).thenReturn(user);
-        when(orders.findByIdAndUserId("order-id", user.getId())).thenReturn(Optional.of(order));
+        when(orders.findByIdAndUserIdForUpdate("order-id", user.getId())).thenReturn(Optional.of(order));
         when(payments.findByProviderAndOrderId("RAZORPAY_TEST", order.getId())).thenReturn(Optional.empty());
         when(razorpay.createOrder("DS-1", order.getTotalAmount(), "INR")).thenReturn("provider-order");
         when(payments.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -67,16 +70,20 @@ class PaymentServiceTest {
         Order order = order(user);
         Payment payment = payment(order);
         payment.setStatus("FAILED");
+        Instant originalDeadline = Instant.now().plusSeconds(600);
+        order.setPaymentExpiresAt(originalDeadline);
         when(current.require(any())).thenReturn(user);
-        when(orders.findByIdAndUserId("order-id", user.getId())).thenReturn(Optional.of(order));
+        when(orders.findByIdAndUserIdForUpdate("order-id", user.getId())).thenReturn(Optional.of(order));
         when(payments.findByProviderAndOrderId("RAZORPAY_TEST", order.getId())).thenReturn(Optional.of(payment));
 
         var response = service().create(auth(), "order-id");
 
         assertEquals("order_1", response.payment().providerOrderId());
-        assertEquals("FAILED", response.payment().status());
+        assertEquals("CREATED", response.payment().status());
+        assertEquals("PENDING", order.getPaymentStatus());
+        assertEquals(originalDeadline, order.getPaymentExpiresAt());
         verify(razorpay, never()).createOrder(anyString(), any(), anyString());
-        verify(payments, never()).save(any(Payment.class));
+        verify(payments).save(payment);
     }
 
     @Test
@@ -86,7 +93,7 @@ class PaymentServiceTest {
         Payment payment = payment(order);
         payment.setAmount(new java.math.BigDecimal("10.98"));
         when(current.require(any())).thenReturn(user);
-        when(orders.findByIdAndUserId("order-id", user.getId())).thenReturn(Optional.of(order));
+        when(orders.findByIdAndUserIdForUpdate("order-id", user.getId())).thenReturn(Optional.of(order));
         when(payments.findByProviderAndOrderId("RAZORPAY_TEST", order.getId())).thenReturn(Optional.of(payment));
 
         ApiException error = assertThrows(ApiException.class, () -> service().create(auth(), "order-id"));
@@ -99,7 +106,7 @@ class PaymentServiceTest {
     void invalidWebhookSignatureIsRejected() {
         PaymentService service = new PaymentService(current, orders, carts, payments, events,
                 new PaymentProperties("RAZORPAY_TEST", "key", "secret", "webhook-secret"),
-                new ObjectMapper(), notifications, razorpay, returnRefundProcessor);
+                new ObjectMapper(), notifications, razorpay, returnRefundProcessor, variants);
 
         ApiException error = assertThrows(ApiException.class,
                 () -> service.webhook("wrong", "event-1", "{}"));
@@ -269,6 +276,7 @@ class PaymentServiceTest {
         when(current.require(any())).thenReturn(user);
         when(payments.findByProviderAndProviderOrderId("RAZORPAY_TEST", "order_1")).thenReturn(Optional.of(payment));
         when(payments.findByProviderAndProviderPaymentId("RAZORPAY_TEST", "pay_1")).thenReturn(Optional.empty());
+        when(orders.findByIdForUpdate(order.getId())).thenReturn(Optional.of(order));
         when(razorpay.fetchPayment("pay_1")).thenReturn(new RazorpayGateway.RazorpayPayment("order_1", 1099, "INR", "captured"));
         when(payments.save(payment)).thenReturn(payment);
 
@@ -302,9 +310,13 @@ class PaymentServiceTest {
         orderItem.setVariant(orderedVariant);
         orderItem.setQuantity(2);
         order.getItems().add(orderItem);
+        orderedVariant.setQuantity(2);
+        orderedVariant.setReservedQuantity(2);
         when(current.require(any())).thenReturn(user);
         when(payments.findByProviderAndProviderOrderId("RAZORPAY_TEST", "order_1")).thenReturn(Optional.of(payment));
         when(payments.findByProviderAndProviderPaymentId("RAZORPAY_TEST", "pay_1")).thenReturn(Optional.empty());
+        when(orders.findByIdForUpdate(order.getId())).thenReturn(Optional.of(order));
+        when(variants.findWithLockById("ordered-variant")).thenReturn(Optional.of(orderedVariant));
         when(razorpay.fetchPayment("pay_1")).thenReturn(new RazorpayGateway.RazorpayPayment("order_1", 1099, "INR", "captured"));
         when(payments.save(payment)).thenReturn(payment);
         when(carts.findByUserIdAndStatus(user.getId(), "ACTIVE")).thenReturn(Optional.of(cart));
@@ -317,7 +329,90 @@ class PaymentServiceTest {
         service().verify(auth(), order.getId(),
                 new PaymentVerificationRequest("order_1", "pay_1", "duplicate callback"));
         assertEquals(1, cart.getItems().size());
+        assertEquals(0, orderedVariant.getQuantity());
+        assertEquals(0, orderedVariant.getReservedQuantity());
         verify(carts).findByUserIdAndStatus(user.getId(), "ACTIVE");
+    }
+
+    @Test
+    void expiryReleasesOnlyTheOrderReservationAndItsMatchingCartQuantity() {
+        User user = new User();
+        Order order = order(user);
+        order.setPaymentExpiresAt(Instant.now().minusSeconds(1));
+        ProductVariant orderedVariant = new ProductVariant();
+        orderedVariant.setId("ordered-variant");
+        orderedVariant.setQuantity(5);
+        orderedVariant.setReservedQuantity(2);
+        ProductVariant otherVariant = new ProductVariant();
+        otherVariant.setId("other-variant");
+        Cart cart = new Cart();
+        cart.setUser(user);
+        CartItem orderedCartItem = cartItem(cart, orderedVariant, 3);
+        CartItem otherCartItem = cartItem(cart, otherVariant, 1);
+        cart.getItems().addAll(java.util.List.of(orderedCartItem, otherCartItem));
+        OrderItem orderItem = new OrderItem();
+        orderItem.setOrder(order);
+        orderItem.setVariant(orderedVariant);
+        orderItem.setQuantity(2);
+        order.getItems().add(orderItem);
+        Payment payment = payment(order);
+        when(orders.findExpiredPendingPaymentIds(any())).thenReturn(java.util.List.of(order.getId()));
+        when(orders.findByIdForUpdate(order.getId())).thenReturn(Optional.of(order));
+        when(payments.findAllByOrderId(order.getId())).thenReturn(java.util.List.of(payment));
+        when(variants.findWithLockById("ordered-variant")).thenReturn(Optional.of(orderedVariant));
+        when(carts.findByUserIdAndStatus(user.getId(), "ACTIVE")).thenReturn(Optional.of(cart));
+
+        service().expirePendingPayments();
+
+        assertEquals("CANCELLED", order.getStatus());
+        assertEquals("EXPIRED", order.getPaymentStatus());
+        assertEquals("EXPIRED", payment.getStatus());
+        assertEquals(5, orderedVariant.getQuantity());
+        assertEquals(0, orderedVariant.getReservedQuantity());
+        assertEquals(2, cart.getItems().size());
+        assertEquals(true, cart.getItems().contains(otherCartItem));
+        assertEquals(true, cart.getItems().contains(orderedCartItem));
+        assertEquals(1, orderedCartItem.getQuantity());
+    }
+
+    @Test
+    void capturedPaymentAfterExpiryIsRefundedWithoutDeductingStock() throws Exception {
+        User user = new User();
+        Order order = order(user);
+        order.setPaymentExpiresAt(Instant.now().minusSeconds(1));
+        ProductVariant variant = new ProductVariant();
+        variant.setId("ordered-variant");
+        variant.setQuantity(3);
+        variant.setReservedQuantity(1);
+        OrderItem item = new OrderItem();
+        item.setOrder(order);
+        item.setVariant(variant);
+        item.setQuantity(1);
+        order.getItems().add(item);
+        Payment payment = payment(order);
+        when(current.require(any())).thenReturn(user);
+        when(payments.findByProviderAndProviderOrderId("RAZORPAY_TEST", "order_1"))
+                .thenReturn(Optional.of(payment));
+        when(payments.findByProviderAndProviderPaymentId("RAZORPAY_TEST", "pay_1"))
+                .thenReturn(Optional.empty());
+        when(razorpay.fetchPayment("pay_1"))
+                .thenReturn(new RazorpayGateway.RazorpayPayment("order_1", 1099, "INR", "captured"));
+        when(orders.findByIdForUpdate(order.getId())).thenReturn(Optional.of(order));
+        when(variants.findWithLockById("ordered-variant")).thenReturn(Optional.of(variant));
+        when(razorpay.createOrFindRefund("pay_1", payment.getAmount(), "late" + order.getId()))
+                .thenReturn(new RazorpayGateway.RazorpayRefund("refund-1", 1099, "processed",
+                        "late" + order.getId()));
+        when(payments.save(payment)).thenReturn(payment);
+
+        PaymentResponse response = service().verify(auth(), order.getId(),
+                new PaymentVerificationRequest("order_1", "pay_1", signature("order_1|pay_1")));
+
+        assertEquals("REFUNDED", response.status());
+        assertEquals("CANCELLED", order.getStatus());
+        assertEquals("EXPIRED", order.getPaymentStatus());
+        assertEquals(3, variant.getQuantity());
+        assertEquals(0, variant.getReservedQuantity());
+        verify(razorpay).createOrFindRefund("pay_1", payment.getAmount(), "late" + order.getId());
     }
 
     @Test
@@ -367,6 +462,7 @@ class PaymentServiceTest {
         Payment payment = payment(order(new User()));
         when(current.require(any())).thenReturn(payment.getOrder().getUser());
         when(payments.findByProviderAndProviderOrderId("RAZORPAY_TEST", "order_1")).thenReturn(Optional.of(payment));
+        when(orders.findByIdForUpdate(payment.getOrder().getId())).thenReturn(Optional.of(payment.getOrder()));
         when(payments.save(payment)).thenReturn(payment);
 
         PaymentResponse response = service().failed(auth(), payment.getOrder().getId(),
@@ -399,7 +495,7 @@ class PaymentServiceTest {
     private PaymentService service() {
         return new PaymentService(current, orders, carts, payments, events,
                 new PaymentProperties("RAZORPAY_TEST", "key", "secret", "webhook-secret"),
-                new ObjectMapper(), notifications, razorpay, returnRefundProcessor);
+                new ObjectMapper(), notifications, razorpay, returnRefundProcessor, variants);
     }
 
     private UsernamePasswordAuthenticationToken auth() {

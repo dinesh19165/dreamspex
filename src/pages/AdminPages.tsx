@@ -237,6 +237,8 @@ export function AdminOrdersPage() {
   const [paymentStatus, setPaymentStatus] = useState(() => searchParams.get('paymentStatus') ?? 'ALL');
   const [paymentMethod, setPaymentMethod] = useState('ALL');
   const [productQuery, setProductQuery] = useState('');
+  const [includeExpired, setIncludeExpired] = useState(false);
+  const [now, setNow] = useState(Date.now());
   const initialOrderRange = useMemo(defaultOrderRange, []);
   const [startDate, setStartDate] = useState(() => searchParams.get('startDate') ?? initialOrderRange.start);
   const [endDate, setEndDate] = useState(() => searchParams.get('endDate') ?? initialOrderRange.end);
@@ -245,6 +247,11 @@ export function AdminOrdersPage() {
   const [savingId, setSavingId] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -271,6 +278,10 @@ export function AdminOrdersPage() {
   }, [initialOrderRange.end, initialOrderRange.start, searchParams]);
 
   const visibleOrders = useMemo(() => orders.filter((order) => {
+    const paymentDeadline = order.paymentExpiresAt ? Date.parse(order.paymentExpiresAt) : Number.NaN;
+    const expiredUnpaid = order.paymentStatus === 'EXPIRED'
+      || (order.paymentStatus !== 'PAID' && Number.isFinite(paymentDeadline) && paymentDeadline <= now);
+    if (expiredUnpaid && !includeExpired) return false;
     const normalizedQuery = query.trim().toLowerCase();
     const matchesQuery = !normalizedQuery || order.orderNumber.toLowerCase().includes(normalizedQuery) || (order.customer?.displayName ?? '').toLowerCase().includes(normalizedQuery) || (order.customer?.email ?? '').toLowerCase().includes(normalizedQuery) || (order.customer?.phone ?? '').includes(normalizedQuery);
     const orderDate = reportDate(order.createdAt);
@@ -281,7 +292,7 @@ export function AdminOrdersPage() {
       && (!endDate || orderDate <= endDate)
       && (paymentMethod === 'ALL' || order.paymentMethod === paymentMethod)
       && matchesProduct;
-  }), [endDate, orders, paymentMethod, paymentStatus, productQuery, query, startDate, status]);
+  }), [endDate, includeExpired, now, orders, paymentMethod, paymentStatus, productQuery, query, startDate, status]);
 
   const updateOrderFilters = (updates: Record<string, string>) => {
     const next = new URLSearchParams(searchParams);
@@ -354,7 +365,11 @@ export function AdminOrdersPage() {
       <input value={query} onChange={(event) => { setQuery(event.target.value); updateOrderFilters({ q: event.target.value }); }} placeholder="Search order number or customer" className="h-12 min-w-0 flex-1 basis-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-sm outline-none sm:basis-[280px]" />
       <input value={productQuery} onChange={(event) => setProductQuery(event.target.value)} placeholder="Filter by product" className="h-12 min-w-0 flex-1 basis-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 py-3 text-sm outline-none sm:basis-[200px]" />
       <select value={status} onChange={(event) => { setStatus(event.target.value); updateOrderFilters({ status: event.target.value }); }} className="h-12 min-w-0 basis-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-3 text-sm sm:basis-[210px] sm:flex-none"><option value="ALL">All order statuses</option>{['PENDING_PAYMENT', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'READY_FOR_PICKUP', 'PICKED_UP', 'CANCELLED'].map((value) => <option key={value}>{value.replaceAll('_', ' ')}</option>)}</select>
-      <select value={paymentStatus} onChange={(event) => { setPaymentStatus(event.target.value); updateOrderFilters({ paymentStatus: event.target.value }); }} className="h-12 min-w-0 basis-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-3 text-sm sm:basis-[210px] sm:flex-none"><option value="ALL">All payment statuses</option>{['PENDING', 'PAID', 'FAILED'].map((value) => <option key={value}>{value}</option>)}</select>
+      <select value={paymentStatus} onChange={(event) => { setPaymentStatus(event.target.value); updateOrderFilters({ paymentStatus: event.target.value }); }} className="h-12 min-w-0 basis-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-3 text-sm sm:basis-[210px] sm:flex-none"><option value="ALL">All payment statuses</option>{['PENDING', 'PAID', 'FAILED', 'EXPIRED', 'CANCELLED'].map((value) => <option key={value}>{value}</option>)}</select>
+      <label className="flex min-h-11 items-center gap-2 whitespace-nowrap px-2 text-sm text-[var(--text-secondary)]">
+        <input type="checkbox" checked={includeExpired} onChange={(event) => setIncludeExpired(event.target.checked)} className="h-4 w-4 accent-[var(--brand-green)]" />
+        Include expired unpaid
+      </label>
       <select value={paymentMethod} onChange={(event) => { setPaymentMethod(event.target.value); updateOrderFilters({ paymentMethod: event.target.value }); setPage(0); }} className="h-12 min-w-0 basis-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-3 text-sm sm:basis-[200px] sm:flex-none"><option value="ALL">All payment methods</option>{[...new Set(orders.map((order) => order.paymentMethod).filter((value): value is string => Boolean(value)))].map((value) => <option key={value}>{value}</option>)}</select>
       <AdminDateRangeFilter startDate={startDate} endDate={endDate} onApply={(from, to) => { setStartDate(from); setEndDate(to); updateOrderFilters({ startDate: from, endDate: to, date: '' }); setPage(0); }} />
       <Button type="button" variant="ghost" className="h-12 w-[140px] flex-none px-3 py-2" onClick={() => void load()}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button>

@@ -13,10 +13,19 @@ export function mergeReverseGeocodedAddress<T extends object>(
   current: T,
   found: ReverseGeocodedAddress,
 ): T & ReverseGeocodedAddress {
-  return { ...current, ...found };
+  const merged = { ...current } as T & ReverseGeocodedAddress;
+  for (const [key, value] of Object.entries(found)) {
+    if (typeof value !== 'string' || !value.trim()) continue;
+    const currentValue = (current as Record<string, unknown>)[key];
+    if (typeof currentValue !== 'string' || !currentValue.trim()) {
+      (merged as Record<string, unknown>)[key] = value.trim();
+    }
+  }
+  return merged;
 }
 
 type NominatimResponse = {
+  display_name?: string;
   address?: {
     house_number?: string;
     road?: string;
@@ -53,10 +62,12 @@ export async function reverseGeocodeCoordinates(coordinates: Coordinates): Promi
 
   const street = address.road ?? address.pedestrian ?? address.footway;
   const line1 = [address.house_number, street].filter(Boolean).join(' ');
+  const displayFallback = result.display_name?.split(',').map((part) => part.trim()).find(Boolean);
+  const fallbackLine1 = displayFallback;
   const area = address.neighbourhood ?? address.suburb ?? address.city_district;
   const city = address.city ?? address.town ?? address.village ?? address.municipality;
   return {
-    ...(line1 ? { line1 } : {}),
+    ...(line1 ? { line1 } : fallbackLine1 ? { line1: fallbackLine1 } : {}),
     ...(area ? { line2: area } : {}),
     ...(city ? { city } : {}),
     ...(address.state ? { state: address.state } : {}),

@@ -48,6 +48,7 @@ export type OrderResponse = {
   loyaltyDiscount?: number;
   couponCode: string | null;
   createdAt: string;
+  paymentExpiresAt?: string | null;
   items: OrderItemResponse[];
   history: OrderHistoryResponse[];
   fulfillmentType?: 'DELIVERY' | 'PICKUP' | 'STORE_PICKUP' | string;

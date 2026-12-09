@@ -91,6 +91,6 @@ public class OrderController {
                 response.shipping(), order.getTotalAmount(), response.couponCode(), response.createdAt(),
                 response.items(), response.history(), response.gstSnapshot(), order.getLoyaltyPointsRedeemed(),
                 order.getLoyaltyDiscountAmount(), response.fulfillmentType(), response.fulfillmentStoreId(),
-                response.fulfillmentStore());
+                response.fulfillmentStore(), response.paymentExpiresAt());
     }
 }

@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, CircleAlert, LoaderCircle, RotateCcw, ShoppingBag, Upload, Video, X } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, CircleAlert, LoaderCircle, RotateCcw, ShoppingBag, Upload, Video, X } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import Button from '../components/ui/Button';
-import SectionTitle from '../components/ui/SectionTitle';
 import TryOnControls from '../components/virtualTryOn/TryOnControls';
 import TryOnPreview from '../components/virtualTryOn/TryOnPreview';
 import { useShop } from '../context/ShopContext';
@@ -45,6 +44,7 @@ export default function VirtualTryOnPage() {
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const frameRailRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const cameraRequestId = useRef(0);
   const photoRequestId = useRef(0);
@@ -341,16 +341,63 @@ export default function VirtualTryOnPage() {
 
   return <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
     <Navbar />
-    <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
-      <SectionTitle eyebrow="Virtual try-on" title="Find the frame that feels like you" description="Try real Dream Spex frames on with live face tracking or a photo on your device." />
-      <div className="mt-8 grid gap-6 lg:mt-10 lg:grid-cols-[1.3fr_0.7fr] lg:gap-8">
-        <section className="min-w-0">
-          <div className="mb-4 flex w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] p-1" role="tablist" aria-label="Try-on method">
-            <button type="button" role="tab" aria-selected={activeTab === 'camera'} onClick={() => selectTab('camera')} className={`flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'camera' ? 'bg-[var(--brand-green)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`}><Camera className="h-4 w-4" />Camera</button>
-            <button type="button" role="tab" aria-selected={activeTab === 'upload'} onClick={() => selectTab('upload')} className={`flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'upload' ? 'bg-[var(--brand-green)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`}><Upload className="h-4 w-4" />Upload photo</button>
+    <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-12 lg:px-8">
+      <header className="mb-6 max-w-3xl sm:mb-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[var(--brand-green-dark)]">Virtual try-on</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl">Find the frame that feels like you</h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--text-secondary)] sm:text-base sm:leading-7">Try real Dream Spex frames on with live face tracking or a photo on your device.</p>
+      </header>
+
+      <section aria-labelledby="frame-picker-title" className="rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm sm:rounded-[28px] sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brand-green-dark)]">Explore the collection</p>
+            <h2 id="frame-picker-title" className="mt-1 text-lg font-semibold text-[var(--text-primary)] sm:text-xl">Choose a frame</h2>
+          </div>
+          <div className="flex items-center gap-2">
+            {products.length ? <span className="mr-1 whitespace-nowrap text-xs text-[var(--text-secondary)]">{products.length} frames</span> : null}
+            {products.length > 3 ? <>
+              <button type="button" onClick={() => frameRailRef.current?.scrollBy({ left: -280, behavior: 'smooth' })} aria-label="Scroll frames left" className="rounded-full border border-[var(--border-subtle)] p-2 text-[var(--text-secondary)] transition hover:border-[var(--brand-green)] hover:text-[var(--brand-green-dark)]">
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={() => frameRailRef.current?.scrollBy({ left: 280, behavior: 'smooth' })} aria-label="Scroll frames right" className="rounded-full border border-[var(--border-subtle)] p-2 text-[var(--text-secondary)] transition hover:border-[var(--brand-green)] hover:text-[var(--brand-green-dark)]">
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </> : null}
+          </div>
+        </div>
+        {productsLoading ? <div role="status" className="flex items-center gap-3 py-5 text-sm text-[var(--text-secondary)]"><LoaderCircle className="h-4 w-4 animate-spin text-[var(--brand-green)]" />Loading published products...</div> : null}
+        {productsError ? <div role="alert" className="rounded-xl bg-red-400/10 p-4 text-sm text-red-700">{productsError}</div> : null}
+        {!productsLoading && !productsError && products.length === 0 ? <p className="py-4 text-sm text-[var(--text-secondary)]">No published eyewear with product images is available right now.</p> : null}
+        {products.length ? <div ref={frameRailRef} aria-label="Available eyewear frames" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3" style={{ scrollbarWidth: 'thin' }}>
+          {products.map(({ catalog, product }) => {
+            const isSelected = selectedEntry?.catalog.id === catalog.id;
+            return <button
+              key={catalog.id}
+              type="button"
+              onClick={() => { setSelectedProductId(catalog.id); setControls(initialControls); setCaptureUrl(undefined); setFrameImageError(false); }}
+              aria-pressed={isSelected}
+              className={`w-[148px] shrink-0 snap-start rounded-2xl border p-2.5 text-left transition sm:w-[180px] sm:rounded-[20px] sm:p-3 ${isSelected ? 'border-[var(--brand-green)] bg-[var(--brand-green)]/10 shadow-sm' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/60'}`}
+            >
+              <span className="relative flex h-24 items-center justify-center overflow-hidden rounded-xl bg-[var(--bg-secondary)] p-2 sm:h-28">
+                <img src={product.image} alt="" loading="lazy" crossOrigin="anonymous" className="h-full w-full object-contain" />
+                {isSelected ? <span aria-hidden="true" className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--brand-green)] text-xs font-bold text-white">✓</span> : null}
+              </span>
+              <span className="mt-2 block truncate text-sm font-semibold text-[var(--text-primary)]">{product.name}</span>
+              <span className="mt-0.5 block text-sm font-medium text-[var(--brand-green-dark)]">{formatINR(product.price)}</span>
+            </button>;
+          })}
+        </div> : null}
+      </section>
+
+      <div className="mt-5 grid items-start gap-5 lg:mt-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)] lg:gap-6">
+        <section aria-label="Virtual try-on preview" className="min-w-0 rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 shadow-sm sm:rounded-[28px] sm:p-5">
+          <div className="mb-3 flex w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-1" role="tablist" aria-label="Try-on method">
+            <button type="button" role="tab" aria-selected={activeTab === 'camera'} onClick={() => selectTab('camera')} className={`flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'camera' ? 'bg-[var(--brand-green)] text-white' : 'text-[var(--text-secondary)]'}`}><Camera className="h-4 w-4" />Camera</button>
+            <button type="button" role="tab" aria-selected={activeTab === 'upload'} onClick={() => selectTab('upload')} className={`flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'upload' ? 'bg-[var(--brand-green)] text-white' : 'text-[var(--text-secondary)]'}`}><Upload className="h-4 w-4" />Upload photo</button>
           </div>
 
-          <div className="relative">
+          <div className="relative overflow-hidden rounded-[20px] sm:rounded-[24px]">
             <TryOnPreview
               videoRef={videoRef}
               imageUrl={imageUrl}
@@ -364,17 +411,17 @@ export default function VirtualTryOnPage() {
               onVideoMetadata={handleVideoMetadata}
               aspectRatio={mediaAspectRatio}
             />
-            {!imageUrl && cameraState !== 'ready' ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[var(--bg-secondary)]/95 p-6 text-center sm:gap-4 sm:p-8">
-              {cameraState === 'loading-camera' || productsLoading ? <LoaderCircle className="h-10 w-10 animate-spin text-cyan-300" /> : <Video className="h-10 w-10 text-cyan-300" />}
-              <p className="text-lg font-semibold text-[var(--text-primary)]">{cameraError || statusText}</p>
+            {!imageUrl && cameraState !== 'ready' ? <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[var(--bg-secondary)]/95 p-5 text-center sm:gap-4 sm:p-8">
+              {cameraState === 'loading-camera' || productsLoading ? <LoaderCircle className="h-10 w-10 animate-spin text-[var(--brand-green)]" /> : <Video className="h-10 w-10 text-[var(--brand-green-dark)]" />}
+              <p className="text-base font-semibold text-[var(--text-primary)] sm:text-lg">{cameraError || statusText}</p>
               {cameraError ? <p className="max-w-md text-sm text-[var(--text-secondary)]">You can also switch to Upload photo to try on a picture from this device.</p> : null}
             </div> : null}
             {cameraState === 'loading-detection' || detectionLoading ? <div role="status" className="absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-xl bg-black/70 px-4 py-3 text-sm text-white sm:inset-x-4 sm:bottom-4"><LoaderCircle className="h-4 w-4 animate-spin" />Detecting your face on this device...</div> : null}
-            {noFaceDetected ? <div role="status" className="absolute inset-x-3 bottom-3 flex items-start gap-3 rounded-2xl border border-amber-400/20 bg-[var(--bg-card)] p-4 text-sm text-[var(--text-secondary)] sm:inset-x-4 sm:bottom-4"><CircleAlert className="h-5 w-5 shrink-0 text-amber-300" /><div><p className="font-semibold text-[var(--text-primary)]">No face detected</p><p className="mt-1">Face the camera directly, improve lighting, and move closer to the camera.</p></div></div> : null}
+            {noFaceDetected ? <div role="status" className="absolute inset-x-3 bottom-3 flex items-start gap-3 rounded-2xl border border-amber-400/20 bg-[var(--bg-card)] p-4 text-sm text-[var(--text-secondary)] sm:inset-x-4 sm:bottom-4"><CircleAlert className="h-5 w-5 shrink-0 text-amber-500" /><div><p className="font-semibold text-[var(--text-primary)]">No face detected</p><p className="mt-1">Face the camera directly, improve lighting, and move closer to the camera.</p></div></div> : null}
             {imageUrl ? <button type="button" onClick={removePhoto} aria-label="Remove uploaded photo" className="absolute right-3 top-3 rounded-full bg-black/70 p-2 text-white transition hover:bg-black"><X className="h-4 w-4" /></button> : null}
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap gap-2.5 sm:gap-3">
             {activeTab === 'camera' ? <>
               {cameraState === 'ready' ? <Button variant="secondary" onClick={() => { stopCamera(); setCameraState('idle'); resetLandmarks(); }}><Video className="mr-2 h-4 w-4" />Stop Camera</Button> : <Button onClick={() => void requestCamera()} disabled={cameraState === 'loading-camera'}><Camera className="mr-2 h-4 w-4" />{cameraState === 'loading-camera' ? 'Starting camera...' : cameraState === 'denied' ? 'Try Camera Again' : 'Start Camera'}</Button>}
               <Button variant="secondary" onClick={() => { setActiveTab('upload'); fileInputRef.current?.click(); }}><Upload className="mr-2 h-4 w-4" />Upload Photo</Button>
@@ -386,48 +433,35 @@ export default function VirtualTryOnPage() {
             </>}
             <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={handleUpload} className="sr-only" />
           </div>
-          {pageError ? <p role="alert" className="mt-3 rounded-xl bg-red-400/10 p-3 text-sm text-red-200">{pageError}</p> : null}
-          {frameImageError ? <p role="alert" className="mt-3 rounded-xl bg-amber-400/10 p-3 text-sm text-amber-100">The selected frame image could not be loaded. Try another product or refresh the catalogue.</p> : null}
-          {detectionError ? <p role="alert" className="mt-3 rounded-xl bg-red-400/10 p-3 text-sm text-red-200">{detectionError}</p> : null}
-          {activeTab === 'upload' && !imageUrl ? <p className="mt-3 text-sm text-[var(--text-secondary)]">JPG, PNG, or WEBP · up to 10 MB. Your photo stays on this device.</p> : null}
+          {pageError ? <p role="alert" className="mt-3 rounded-xl bg-red-400/10 p-3 text-sm text-red-700">{pageError}</p> : null}
+          {frameImageError ? <p role="alert" className="mt-3 rounded-xl bg-amber-400/10 p-3 text-sm text-amber-800">The selected frame image could not be loaded. Try another product or refresh the catalogue.</p> : null}
+          {detectionError ? <p role="alert" className="mt-3 rounded-xl bg-red-400/10 p-3 text-sm text-red-700">{detectionError}</p> : null}
+          {activeTab === 'upload' && !imageUrl ? <p className="mt-3 text-xs text-[var(--text-secondary)] sm:text-sm">JPG, PNG, or WEBP · up to 10 MB. Your photo stays on this device.</p> : null}
           {landmarks ? <div className="mt-5"><TryOnControls controls={controls} onChange={setControls} onReset={() => setControls(initialControls)} /></div> : null}
         </section>
 
-        <aside className="min-w-0 rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm uppercase tracking-[0.3em] text-cyan-400">Choose a frame</p>
-            {products.length ? <span className="text-xs text-[var(--text-secondary)]">{products.length} available</span> : null}
-          </div>
-          {productsLoading ? <div role="status" className="mt-5 flex items-center gap-3 text-sm text-[var(--text-secondary)]"><LoaderCircle className="h-4 w-4 animate-spin" />Loading published products...</div> : null}
-          {productsError ? <div role="alert" className="mt-5 rounded-xl bg-red-400/10 p-4 text-sm text-red-200">{productsError}</div> : null}
-          {!productsLoading && !productsError && products.length === 0 ? <p className="mt-5 text-sm text-[var(--text-secondary)]">No published eyewear with product images is available right now.</p> : null}
-          {products.length ? <div className="mt-5 max-h-[34rem] space-y-3 overflow-y-auto pr-1">
-            {products.map(({ catalog, product }) => <button
-              key={catalog.id}
-              type="button"
-              onClick={() => { setSelectedProductId(catalog.id); setControls(initialControls); setCaptureUrl(undefined); setFrameImageError(false); }}
-              aria-pressed={selectedEntry?.catalog.id === catalog.id}
-              className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${selectedEntry?.catalog.id === catalog.id ? 'border-[#7CBF00] bg-[#7CBF00]/10' : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--brand-green)]/50'}`}
-            >
-              <img src={product.image} alt="" loading="lazy" crossOrigin="anonymous" className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain p-1" />
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-[var(--text-primary)]">{product.name}</span><span className="mt-1 block text-sm text-[var(--text-secondary)]">{formatINR(product.price)}</span></span>
-              {selectedEntry?.catalog.id === catalog.id ? <span aria-hidden="true" className="text-[#7CBF00]">✓</span> : null}
-            </button>)}
-          </div> : null}
-
-          {selectedEntry ? <div className="mt-5 border-t border-[var(--border-subtle)] pt-5">
-            <p className="text-xs uppercase tracking-[0.25em] text-[var(--text-secondary)]">Selected frame</p>
-            <h2 className="mt-2 text-lg font-semibold text-[var(--text-primary)]">{selectedProduct?.name}</h2>
-            <p className="mt-1 text-lg font-semibold text-cyan-300">{formatINR(selectedProduct?.price ?? 0)}</p>
-            {!tryOnImageUrl ? <p className="mt-3 text-xs text-[var(--text-secondary)]">A dedicated frame overlay is not available for this product. A classic frame overlay is shown for try-on.</p> : null}
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-              <Link to={`/products/${encodeURIComponent(selectedEntry.catalog.id)}`} className="inline-flex items-center justify-center rounded-full border border-[var(--border-subtle)] px-4 py-3 text-center text-sm font-semibold text-[var(--text-secondary)] transition hover:border-cyan-400/50 hover:text-[var(--text-primary)]">View Product</Link>
+        <aside className="min-w-0 rounded-[24px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 shadow-sm sm:rounded-[28px] sm:p-6">
+          {selectedEntry ? <>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brand-green-dark)]">Your selection</p>
+            <div className="mt-4 flex items-center gap-4">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg-secondary)] p-2 sm:h-24 sm:w-24">
+                <img src={selectedProduct?.image} alt="" crossOrigin="anonymous" className="h-full w-full object-contain" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="truncate text-lg font-semibold text-[var(--text-primary)] sm:text-xl">{selectedProduct?.name}</h2>
+                <p className="mt-1 text-lg font-semibold text-[var(--brand-green-dark)]">{formatINR(selectedProduct?.price ?? 0)}</p>
+                {selectedProduct?.stock === 'Out of Stock' ? <span className="mt-1 inline-block text-xs font-medium text-red-700">Out of stock</span> : null}
+              </div>
+            </div>
+            {!tryOnImageUrl ? <p className="mt-4 rounded-xl bg-[var(--bg-secondary)] p-3 text-xs leading-5 text-[var(--text-secondary)]">A dedicated frame overlay is not available for this product. A classic frame overlay is shown for try-on.</p> : null}
+            <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+              <Link to={`/products/${encodeURIComponent(selectedEntry.catalog.id)}`} className="inline-flex items-center justify-center rounded-full border border-[var(--border-subtle)] px-4 py-3 text-center text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--brand-green)] hover:text-[var(--brand-green-dark)]">View Product</Link>
               <Button onClick={() => void handleAddToCart()} disabled={!canAddToCart || cartLoading} fullWidth><ShoppingBag className="mr-2 h-4 w-4" />{cartLoading ? 'Adding...' : canAddToCart ? 'Add to Cart' : 'Out of Stock'}</Button>
             </div>
             {!canAddToCart ? <p className="mt-3 text-xs text-[var(--text-secondary)]">This product has no available variant to add to your cart.</p> : null}
-            {cartActionError || cartError ? <p role="alert" className="mt-3 text-sm text-red-300">{cartActionError || cartError}</p> : null}
-            {cartNotice ? <p role="status" className="mt-3 text-sm text-emerald-300">{cartNotice}</p> : null}
-          </div> : null}
+            {cartActionError || cartError ? <p role="alert" className="mt-3 text-sm text-red-700">{cartActionError || cartError}</p> : null}
+            {cartNotice ? <p role="status" className="mt-3 text-sm text-emerald-700">{cartNotice}</p> : null}
+          </> : <p className="text-sm text-[var(--text-secondary)]">Choose a frame to see its details.</p>}
           {captureUrl ? <Button variant="ghost" className="mt-4 w-full" onClick={() => setCaptureUrl(undefined)}><RotateCcw className="mr-2 h-4 w-4" />Retake Photo</Button> : null}
         </aside>
       </div>

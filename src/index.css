@@ -4064,6 +4064,23 @@ img {
     padding-bottom: 1.65rem;
   }
 
+  .homepage-mobile-redesign .homepage-main-sections {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .homepage-mobile-redesign .homepage-main-sections > * {
+    order: 2;
+  }
+
+  .homepage-mobile-redesign .homepage-main-sections > .home-shopping-showcase {
+    order: 0;
+  }
+
+  .homepage-mobile-redesign .homepage-main-sections > section:has(article.group) {
+    order: 1;
+  }
+
   .homepage-mobile-redesign .homepage-main-sections h2 {
     color: #17283e;
     font-size: clamp(1.38rem, 5.5vw, 1.65rem);
@@ -4114,7 +4131,8 @@ img {
     inset: auto;
     min-height: 0;
     flex: 1;
-    padding: 0.55rem 0.45rem 0.6rem;
+    align-items: center;
+    padding: 0.5rem 0.35rem 0.55rem;
     color: #17283e;
   }
 
@@ -4123,29 +4141,12 @@ img {
     font-size: clamp(0.65rem, 2.8vw, 0.76rem);
     line-height: 1.2;
     text-shadow: none;
+    text-align: center;
   }
 
-  .homepage-mobile-redesign .home-category-card__description {
-    margin-top: 0.25rem;
-    color: #687487;
-    font-size: 0.58rem;
-    line-height: 1.25;
-    text-shadow: none;
-  }
-
+  .homepage-mobile-redesign .home-category-card__description,
   .homepage-mobile-redesign .home-category-card__action {
-    min-height: 1.8rem;
-    margin-top: 0.45rem;
-    padding: 0.35rem 0.48rem;
-    background: #e7a16e;
-    color: #17283e;
-    font-size: 0.6rem;
-    line-height: 1.1;
-  }
-
-  .homepage-mobile-redesign .home-category-card__action svg {
-    width: 0.75rem;
-    height: 0.75rem;
+    display: none;
   }
 
   .homepage-mobile-redesign .home-category-cards__pagination {

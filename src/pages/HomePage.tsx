@@ -1266,7 +1266,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
+    <div className="homepage-mobile-redesign min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
       <SEO
         title="DreamSpex | Premium Eyeglasses, Sunglasses & Contact Lenses"
         description="Explore stylish eyeglasses, sunglasses and contact lenses at DreamSpex. Discover premium eyewear for every style and occasion."

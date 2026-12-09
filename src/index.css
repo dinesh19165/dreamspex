@@ -4077,38 +4077,79 @@ img {
   }
 
   .homepage-mobile-redesign .home-category-cards__track {
-    gap: 0.7rem;
-    padding: 0.2rem 0.05rem 0.6rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.55rem;
+    overflow: visible;
+    padding: 0.2rem 0 0.45rem;
   }
 
   .homepage-mobile-redesign .home-category-card {
-    width: calc(100% - 1.6rem);
-    flex-basis: calc(100% - 1.6rem);
-    aspect-ratio: 1.28;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: auto;
+    flex: initial;
+    justify-content: flex-start;
     border-color: rgb(23 40 62 / 10%);
-    border-radius: 1.15rem;
-    box-shadow: 0 12px 26px rgb(23 40 62 / 10%);
+    border-radius: 0.9rem;
+    background: #fff;
+    color: #17283e;
+    box-shadow: 0 7px 18px rgb(23 40 62 / 8%);
+  }
+
+  .homepage-mobile-redesign .home-category-card__image {
+    position: relative;
+    inset: auto;
+    height: clamp(3.35rem, 17vw, 4.4rem);
+    flex: 0 0 auto;
   }
 
   .homepage-mobile-redesign .home-category-card__shade {
-    background: linear-gradient(180deg, rgb(8 22 38 / 0%) 20%, rgb(8 22 38 / 18%) 48%, rgb(8 22 38 / 78%) 100%);
+    display: none;
   }
 
   .homepage-mobile-redesign .home-category-card__content {
+    position: relative;
+    inset: auto;
     min-height: 0;
-    padding: 0.85rem 0.95rem;
+    flex: 1;
+    padding: 0.55rem 0.45rem 0.6rem;
+    color: #17283e;
+  }
+
+  .homepage-mobile-redesign .home-category-card__title {
+    color: #17283e;
+    font-size: clamp(0.65rem, 2.8vw, 0.76rem);
+    line-height: 1.2;
+    text-shadow: none;
+  }
+
+  .homepage-mobile-redesign .home-category-card__description {
+    margin-top: 0.25rem;
+    color: #687487;
+    font-size: 0.58rem;
+    line-height: 1.25;
+    text-shadow: none;
   }
 
   .homepage-mobile-redesign .home-category-card__action {
-    min-height: 2.45rem;
-    margin-top: 0.65rem;
-    border: 1px solid rgb(255 255 255 / 22%);
-    background: #163d49;
-    font-size: 0.78rem;
+    min-height: 1.8rem;
+    margin-top: 0.45rem;
+    padding: 0.35rem 0.48rem;
+    background: #e7a16e;
+    color: #17283e;
+    font-size: 0.6rem;
+    line-height: 1.1;
+  }
+
+  .homepage-mobile-redesign .home-category-card__action svg {
+    width: 0.75rem;
+    height: 0.75rem;
   }
 
   .homepage-mobile-redesign .home-category-cards__pagination {
-    margin-top: 0.2rem;
+    display: none;
   }
 
   .homepage-mobile-redesign .home-category-cards__pagination button[aria-current='true'] {

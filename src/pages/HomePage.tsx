@@ -1762,35 +1762,29 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
 
           {/* <section hidden={cmsHidden(homepageSectionSlugs.tryOn, sections)} className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8"><div className="grid overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[#e9eee4] lg:grid-cols-[1fr_1.1fr]"><div className="p-8 sm:p-12"><p className="text-xs font-bold uppercase tracking-[0.25em] text-[#5d9417]">Try before you choose</p><h2 className="mt-4 font-serif text-4xl leading-tight text-[#182116]">Your next pair is closer than you think.</h2><p className="mt-5 max-w-md leading-7 text-[#5f6c5b]">Upload a photo or use your camera to preview selected frames. Switch styles until the right one feels obvious.</p><Link to="/virtual-try-on" className="mt-8 inline-flex"><Button><Camera className="mr-2 h-4 w-4" /> Start virtual try-on</Button></Link></div><div className="relative min-h-[300px]"><img src="https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=1200&q=90" alt="Person wearing stylish spectacles" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /></div></div></section> */}
 
-          <section id="why-dream-spex" hidden={cmsHidden(homepageSectionSlugs.why, sections)} className="mx-auto max-w-7xl scroll-mt-36 px-4 pt-10 pb-16 sm:px-6 sm:pt-12 lg:px-8">
+          <section id="why-dream-spex" hidden={cmsHidden(homepageSectionSlugs.why, sections)} className="mx-auto max-w-7xl scroll-mt-36 px-4 pt-8 pb-12 sm:px-6 sm:pt-10 sm:pb-14 lg:px-8">
             <div className="text-center">
               <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">Why Dream Spex</p>
               <h2 className="mt-3 font-serif text-3xl text-[var(--text-primary)] sm:text-4xl">A clearer way to choose eyewear</h2>
             </div>
-            <div className="mx-auto mt-7 grid max-w-5xl items-stretch gap-5 md:grid-cols-2">
-              <Link to="/categories" className="group flex min-h-[420px] flex-col overflow-hidden rounded-[26px] border border-[#dce5d8] bg-white shadow-[0_10px_28px_-24px_rgba(23,35,28,0.32)] transition duration-300 hover:-translate-y-1 hover:border-[#9cc66e] hover:shadow-[0_20px_40px_-24px_rgba(23,35,28,0.3)]">
-                <span aria-hidden="true" className="relative h-52 shrink-0 overflow-hidden bg-[#e8efe3] sm:h-56">
-                  <img src="/assets/images/why-dreamspex/browse-products.png" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-center" />
-                </span>
-                <span className="flex flex-1 flex-col p-6 sm:p-7">
-                  {/* <h3 className="font-serif text-2xl font-semibold text-[#17231c]">Browse Products</h3> */}
-                  {/* <p className="mt-3 text-sm leading-6 text-[#5c665f]">Explore products and categories available in the current catalogue.</p> */}
-                  <span className="mt-auto inline-flex w-fit items-center gap-3 rounded-full bg-[#eaf3df] py-1.5 pl-4 pr-1.5 text-sm font-semibold text-[#355e17] transition group-hover:bg-[#78be20]">
-                    Explore products
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#355e17] shadow-sm"><ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
+            <div className="mx-auto mt-5 grid max-w-5xl items-stretch gap-3 sm:gap-4 md:grid-cols-2">
+              <Link to="/categories" className="why-dream-spex-card group relative isolate block aspect-[1.55] min-h-[200px] overflow-hidden rounded-[22px] border border-[#dce5d8] bg-[#17283e] shadow-[0_14px_34px_-24px_rgba(23,35,28,0.48)] transition duration-300 hover:-translate-y-0.5 hover:border-[#9cc66e] hover:shadow-[0_20px_40px_-24px_rgba(23,35,28,0.4)] sm:min-h-[240px] sm:rounded-[26px]">
+                <img src="/assets/images/why-dreamspex/browse-products.png" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition duration-700 group-hover:scale-[1.03]" />
+                <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#101d2d]/90 via-[#101d2d]/30 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-4 p-4 sm:p-5">
+                  <span className="font-serif text-xl font-semibold text-white drop-shadow sm:text-2xl">Explore Products</span>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/35 bg-white/95 text-[#17283e] shadow-lg transition duration-200 group-hover:bg-[#78be20]">
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
                   </span>
                 </span>
               </Link>
-              <Link to="/stores" className="group flex min-h-[420px] flex-col overflow-hidden rounded-[26px] border border-[#dce5d8] bg-white shadow-[0_10px_28px_-24px_rgba(23,35,28,0.32)] transition duration-300 hover:-translate-y-1 hover:border-[#9cc66e] hover:shadow-[0_20px_40px_-24px_rgba(23,35,28,0.3)]">
-                <span aria-hidden="true" className="relative h-52 shrink-0 overflow-hidden bg-[#e8efe3] sm:h-56">
-                  <img src="/assets/images/why-dreamspex/find-store.png" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-center" />
-                </span>
-                <span className="flex flex-1 flex-col p-6 sm:p-7">
-                  {/* <h3 className="font-serif text-2xl font-semibold text-[#17231c]">Find a Store</h3> */}
-                  {/* <p className="mt-3 text-sm leading-6 text-[#5c665f]">Browse the locations in the Dream Spex store directory.</p> */}
-                  <span className="mt-auto inline-flex w-fit items-center gap-3 rounded-full bg-[#eaf3df] py-1.5 pl-4 pr-1.5 text-sm font-semibold text-[#355e17] transition group-hover:bg-[#78be20]">
-                    View locations
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#355e17] shadow-sm"><ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
+              <Link to="/stores" className="why-dream-spex-card group relative isolate block aspect-[1.55] min-h-[200px] overflow-hidden rounded-[22px] border border-[#dce5d8] bg-[#17283e] shadow-[0_14px_34px_-24px_rgba(23,35,28,0.48)] transition duration-300 hover:-translate-y-0.5 hover:border-[#9cc66e] hover:shadow-[0_20px_40px_-24px_rgba(23,35,28,0.4)] sm:min-h-[240px] sm:rounded-[26px]">
+                <img src="/assets/images/why-dreamspex/find-store.png" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center transition duration-700 group-hover:scale-[1.03]" />
+                <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#101d2d]/90 via-[#101d2d]/30 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-4 p-4 sm:p-5">
+                  <span className="font-serif text-xl font-semibold text-white drop-shadow sm:text-2xl">View Locations</span>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/35 bg-white/95 text-[#17283e] shadow-lg transition duration-200 group-hover:bg-[#78be20]">
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
                   </span>
                 </span>
               </Link>

@@ -4468,6 +4468,13 @@ img {
     padding: 0.9rem 0.85rem 1rem;
   }
 
+  .homepage-mobile-redesign .homepage-main-sections > section[aria-label='Brand promotions'] .home-brand-promos-heading {
+    font-size: clamp(1.45rem, 6.5vw, 1.65rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
   .homepage-mobile-redesign .home-brand-promo-layout {
     border-color: #e6e9e2;
     border-radius: 1.15rem;

@@ -1572,9 +1572,9 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
           </section>
 
           <section hidden={cmsHidden(homepageSectionSlugs.promos, sections)} aria-label="Brand promotions" className="mx-auto max-w-[1600px] px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
-            <div className="mb-3 flex items-center justify-between gap-4">
-              <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]">Brand Promos</p>
-              <Link to="/shop" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[#689f24]">Browse all styles <ChevronRight className="h-4 w-4" /></Link>
+            <div className="mb-3 flex items-center justify-between gap-2.5">
+              <h2 className="m-0 inline-flex items-center rounded-md bg-[#17283e] px-2.5 py-1.5 text-sm font-bold uppercase tracking-[0.12em] text-white shadow-sm sm:text-lg">Brand Promos</h2>
+              <Link to="/shop" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#d77842]/50 bg-[#fff8f2] px-2.5 py-1.5 text-xs font-semibold text-[#9a4c24] transition-colors hover:border-[#d77842] hover:bg-[#fff0e4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d77842] sm:text-sm">Browse all styles <ChevronRight className="h-4 w-4" /></Link>
             </div>
 
             <div className={`home-brand-promo-layout${materialsSectionHidden ? ' home-brand-promo-layout--single' : ''}`}>

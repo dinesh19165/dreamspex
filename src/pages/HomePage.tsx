@@ -1790,9 +1790,9 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                 <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]"><span aria-hidden="true" className="h-px w-7 bg-[#9ac86a]" />Find your fit</p>
                 <h2 className="mt-3 max-w-md font-serif text-3xl leading-[1.08] text-[var(--text-primary)] sm:text-4xl">Frames for your face</h2>
                 {/* <p className="mt-3 max-w-md text-sm leading-6 text-[var(--text-secondary)] sm:text-base sm:leading-7">Explore common face shapes, then preview frames with virtual try-on. The current catalogue does not yet map individual frames to face shapes.</p> */}
-                <Link to="/virtual-try-on" className="mt-5 inline-flex w-fit items-center gap-2.5 rounded-full bg-[#78be20] py-1 pl-4 pr-1 text-sm font-semibold text-[#172015] shadow-[0_10px_22px_-14px_rgba(47,81,22,0.55)] transition hover:bg-[#91cb43] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4b781a]">
+                <Link to="/virtual-try-on" className="mt-5 inline-flex min-h-12 w-fit items-center gap-3 rounded-full bg-[#17283e] py-1 pl-5 pr-1 text-sm font-bold text-white shadow-[0_12px_24px_-12px_rgba(23,40,62,0.55)] transition hover:bg-[#24425f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d77842] sm:text-base">
                   Try frames virtually
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-[#355e17] shadow-sm"><ArrowRight className="h-4 w-4" /></span>
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-[#d77842] text-white shadow-sm"><ArrowRight className="h-4 w-4" /></span>
                 </Link>
               </div>
               <FaceShapeCarousel reducedMotion={reducedMotion} />

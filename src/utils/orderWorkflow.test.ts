@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOrderFulfilled, nextFranchiseOrderStatuses, nextOrderStatuses, orderProgressStatuses, orderStatusLabel } from './orderWorkflow';
+import { buildOrderProgressTimeline, isOrderFulfilled, nextFranchiseOrderStatuses, nextOrderStatuses, orderProgressStatuses, orderStatusLabel } from './orderWorkflow';
 
 describe('fulfillment order workflow', () => {
   it('uses the home delivery transitions by default', () => {
@@ -37,5 +37,32 @@ describe('fulfillment order workflow', () => {
     expect(isOrderFulfilled('DELIVERED', 'HOME_DELIVERY')).toBe(true);
     expect(isOrderFulfilled('DELIVERED', 'STORE_PICKUP')).toBe(false);
     expect(isOrderFulfilled('PICKED_UP', 'HOME_DELIVERY')).toBe(false);
+  });
+
+  it('builds delivery progress from the current status without completing future steps', () => {
+    const timeline = buildOrderProgressTimeline('PROCESSING', 'DELIVERY', [
+      { status: 'PENDING_PAYMENT', note: null, createdAt: '2026-01-01T10:00:00Z' },
+      { status: 'PAID', note: null, createdAt: '2026-01-01T10:05:00Z' },
+    ], '2026-01-01T10:00:00Z');
+
+    expect(timeline.map(({ state }) => state)).toEqual([
+      'complete', 'complete', 'current', 'upcoming', 'upcoming',
+    ]);
+    expect(timeline[1].createdAt).toBe('2026-01-01T10:05:00Z');
+    expect(timeline[3].createdAt).toBeNull();
+  });
+
+  it('marks every delivery stage complete only when delivered and uses pickup equivalents', () => {
+    const delivered = buildOrderProgressTimeline('DELIVERED', 'DELIVERY', [], '2026-01-01T10:00:00Z');
+    const pickup = buildOrderProgressTimeline('READY_FOR_PICKUP', 'PICKUP', [], '2026-01-01T10:00:00Z');
+
+    expect(delivered.map(({ state }) => state)).toEqual(Array(5).fill('complete'));
+    expect(pickup.map(({ status, state }) => [status, state])).toEqual([
+      ['PENDING_PAYMENT', 'complete'],
+      ['PAID', 'complete'],
+      ['PROCESSING', 'complete'],
+      ['READY_FOR_PICKUP', 'current'],
+      ['PICKED_UP', 'upcoming'],
+    ]);
   });
 });

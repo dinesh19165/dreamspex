@@ -1750,7 +1750,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
               <div className="flex flex-col justify-center">
                 <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]"><span aria-hidden="true" className="h-px w-7 bg-[#9ac86a]" />Find your fit</p>
                 <h2 className="mt-3 max-w-md font-serif text-3xl leading-[1.08] text-[var(--text-primary)] sm:text-4xl">Frames for your face</h2>
-                <p className="mt-3 max-w-md text-sm leading-6 text-[var(--text-secondary)] sm:text-base sm:leading-7">Explore common face shapes, then preview frames with virtual try-on. The current catalogue does not yet map individual frames to face shapes.</p>
+                {/* <p className="mt-3 max-w-md text-sm leading-6 text-[var(--text-secondary)] sm:text-base sm:leading-7">Explore common face shapes, then preview frames with virtual try-on. The current catalogue does not yet map individual frames to face shapes.</p> */}
                 <Link to="/virtual-try-on" className="mt-5 inline-flex w-fit items-center gap-2.5 rounded-full bg-[#78be20] py-1 pl-4 pr-1 text-sm font-semibold text-[#172015] shadow-[0_10px_22px_-14px_rgba(47,81,22,0.55)] transition hover:bg-[#91cb43] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4b781a]">
                   Try frames virtually
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-[#355e17] shadow-sm"><ArrowRight className="h-4 w-4" /></span>
@@ -1774,7 +1774,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                 </span>
                 <span className="flex flex-1 flex-col p-6 sm:p-7">
                   <h3 className="font-serif text-2xl font-semibold text-[#17231c]">Browse Products</h3>
-                  <p className="mt-3 text-sm leading-6 text-[#5c665f]">Explore products and categories available in the current catalogue.</p>
+                  {/* <p className="mt-3 text-sm leading-6 text-[#5c665f]">Explore products and categories available in the current catalogue.</p> */}
                   <span className="mt-auto inline-flex w-fit items-center gap-3 rounded-full bg-[#eaf3df] py-1.5 pl-4 pr-1.5 text-sm font-semibold text-[#355e17] transition group-hover:bg-[#78be20]">
                     Explore products
                     <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#355e17] shadow-sm"><ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
@@ -1787,7 +1787,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                 </span>
                 <span className="flex flex-1 flex-col p-6 sm:p-7">
                   <h3 className="font-serif text-2xl font-semibold text-[#17231c]">Find a Store</h3>
-                  <p className="mt-3 text-sm leading-6 text-[#5c665f]">Browse the locations in the Dream Spex store directory.</p>
+                  {/* <p className="mt-3 text-sm leading-6 text-[#5c665f]">Browse the locations in the Dream Spex store directory.</p> */}
                   <span className="mt-auto inline-flex w-fit items-center gap-3 rounded-full bg-[#eaf3df] py-1.5 pl-4 pr-1.5 text-sm font-semibold text-[#355e17] transition group-hover:bg-[#78be20]">
                     View locations
                     <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#355e17] shadow-sm"><ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>

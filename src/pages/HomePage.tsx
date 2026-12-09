@@ -1493,7 +1493,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                               ? <span className="home-offer-banner__expiry block font-bold text-[#ff747c]">Valid until {new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-GB')}</span>
                               : <span className="home-offer-banner__expiry block text-[#ff747c]">Limited-time offer</span>}
                           </span>
-                          <div className="home-offer-banner__actions mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
+                          <div className="home-offer-banner__actions mt-3 flex flex-col items-start gap-2 sm:mt-4">
                             {activeHomepageOfferCouponCode ? <div className="home-offer-banner__coupon inline-flex max-w-full items-center gap-2 rounded-xl border border-white/35 bg-white/95 p-2 text-[#17283e] shadow-lg sm:gap-3 sm:p-2.5">
                               <span className="home-offer-banner__coupon-value min-w-0 px-1.5">
                                 <span className="block text-[0.58rem] font-bold uppercase tracking-[0.16em] text-[#596b76] sm:text-[0.65rem]">Coupon code</span>

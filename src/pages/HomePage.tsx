@@ -81,7 +81,7 @@ function uniqueColorFilterOptions(colors: string[]) {
 const homeServiceLinks = [
    { icon: House, title: 'Franchise', copy: 'Regestration', path: '/franchise' },
   { icon: ScanFace, title: 'Virtual Try-On', copy: 'See it before you buy', path: '/virtual-try-on' },
-  // { icon: MapPin, title: 'Store Locator', copy: 'Find a store near you', path: '/stores' },
+  { icon: MapPin, title: 'Store Locator', copy: 'Find a store near you', path: '/stores' },
   { icon: Gift, title: 'Exclusive Offers', copy: 'Explore member offers', path: '/offers' },
 ];
 
@@ -1773,7 +1773,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                   <img src="/assets/images/why-dreamspex/browse-products.png" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-center" />
                 </span>
                 <span className="flex flex-1 flex-col p-6 sm:p-7">
-                  <h3 className="font-serif text-2xl font-semibold text-[#17231c]">Browse Products</h3>
+                  {/* <h3 className="font-serif text-2xl font-semibold text-[#17231c]">Browse Products</h3> */}
                   {/* <p className="mt-3 text-sm leading-6 text-[#5c665f]">Explore products and categories available in the current catalogue.</p> */}
                   <span className="mt-auto inline-flex w-fit items-center gap-3 rounded-full bg-[#eaf3df] py-1.5 pl-4 pr-1.5 text-sm font-semibold text-[#355e17] transition group-hover:bg-[#78be20]">
                     Explore products
@@ -1786,7 +1786,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                   <img src="/assets/images/why-dreamspex/find-store.png" alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-center" />
                 </span>
                 <span className="flex flex-1 flex-col p-6 sm:p-7">
-                  <h3 className="font-serif text-2xl font-semibold text-[#17231c]">Find a Store</h3>
+                  {/* <h3 className="font-serif text-2xl font-semibold text-[#17231c]">Find a Store</h3> */}
                   {/* <p className="mt-3 text-sm leading-6 text-[#5c665f]">Browse the locations in the Dream Spex store directory.</p> */}
                   <span className="mt-auto inline-flex w-fit items-center gap-3 rounded-full bg-[#eaf3df] py-1.5 pl-4 pr-1.5 text-sm font-semibold text-[#355e17] transition group-hover:bg-[#78be20]">
                     View locations

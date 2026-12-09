@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type TouchEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Copy, Feather, Gift, Glasses, House, Layers, MapPin, Pause, Play, ScanFace, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, Feather, Gift, Glasses, House, Layers, MapPin, Pause, Play, ScanFace, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Volume2, VolumeX } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
@@ -78,12 +78,12 @@ function uniqueColorFilterOptions(colors: string[]) {
   return uniqueColorComponents(colors).map((value) => ({ value, label: formatFilterLabel(value) }));
 }
 
-// const homeServiceLinks = [
-//    { icon: House, title: 'Franchise', copy: 'Regestration', path: '/franchise' },
-//   { icon: ScanFace, title: 'Virtual Try-On', copy: 'See it before you buy', path: '/virtual-try-on' },
-//   { icon: MapPin, title: 'Store Locator', copy: 'Find a store near you', path: '/stores' },
-//   { icon: Gift, title: 'Exclusive Offers', copy: 'Explore member offers', path: '/offers' },
-// ];
+const homeServiceLinks = [
+   { icon: House, title: 'Franchise', copy: 'Regestration', path: '/franchise' },
+  { icon: ScanFace, title: 'Virtual Try-On', copy: 'See it before you buy', path: '/virtual-try-on' },
+  { icon: MapPin, title: 'Store Locator', copy: 'Find a store near you', path: '/stores' },
+  { icon: Gift, title: 'Exclusive Offers', copy: 'Explore member offers', path: '/offers' },
+];
 
 function FaceShapeIllustration({ shape }: { shape: string }) {
   const paths: Record<string, string> = {
@@ -863,8 +863,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
   const promotionSwipeTriggered = useRef(false);
   const [activeOfferSlide, setActiveOfferSlide] = useState(0);
   const [offerCarouselPaused, setOfferCarouselPaused] = useState(false);
-  const [copiedHomepageOfferCode, setCopiedHomepageOfferCode] = useState('');
-  const [homepageOfferCodeCopyError, setHomepageOfferCodeCopyError] = useState('');
   const offerTouchStartX = useRef<number | null>(null);
   const offerSwipeTriggered = useRef(false);
   const activeBanners = useMemo(() => (cms?.banners ?? []).filter((banner) => (
@@ -1001,10 +999,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
   const homepageOfferBanners = useMemo(() => activeHomepageOffers.filter((offer) => Boolean(offer.imageUrl)), [activeHomepageOffers]);
   const activeHomepageOfferBanner = homepageOfferBanners[activeOfferSlide];
   useEffect(() => {
-    setCopiedHomepageOfferCode('');
-    setHomepageOfferCodeCopyError('');
-  }, [activeHomepageOfferBanner?.id]);
-  useEffect(() => {
     if (reducedMotion || offerCarouselPaused || homepageOfferBanners.length < 2) return undefined;
     const timer = window.setInterval(() => {
       setActiveOfferSlide((index) => (index + 1) % homepageOfferBanners.length);
@@ -1017,16 +1011,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
   const moveHomepageOffer = (offset: number) => {
     if (homepageOfferBanners.length < 2) return;
     setActiveOfferSlide((index) => (index + offset + homepageOfferBanners.length) % homepageOfferBanners.length);
-  };
-  const copyHomepageOfferCode = async (code: string) => {
-    setHomepageOfferCodeCopyError('');
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedHomepageOfferCode(code);
-      window.setTimeout(() => setCopiedHomepageOfferCode((current) => current === code ? '' : current), 1800);
-    } catch {
-      setHomepageOfferCodeCopyError('Could not copy the code. Please select and copy it manually.');
-    }
   };
   const handleOfferTouchStart = (event: TouchEvent<HTMLDivElement>) => {
     offerTouchStartX.current = event.changedTouches[0]?.clientX ?? null;
@@ -1451,10 +1435,10 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     transition={{ duration: reducedMotion ? 0 : 0.4 }}
                     className="relative w-full xl:absolute xl:inset-0 xl:h-full"
                   >
-                    <div
-                      role="group"
-                      aria-label={`Offer: ${activeHomepageOfferBanner.title}`}
-                      className="home-offer-banner__link group relative flex min-h-[360px] w-full flex-col items-start overflow-hidden text-white"
+                    <Link
+                      to={activeHomepageOfferBanner.linkUrl || '/offers'}
+                      aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
+                      className="home-offer-banner__link group relative flex min-h-[360px] w-full flex-col items-start overflow-hidden text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--focus-ring)] xl:h-full"
                     >
                       <img
                         src={activeHomepageOfferBanner.imageUrl ?? ''}
@@ -1464,62 +1448,40 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                         className="home-offer-banner__image absolute inset-0 h-full w-full object-cover object-[68%_center]"
                       />
                       <span aria-hidden="true" className="home-offer-banner__shade absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/10" />
-                      <div className="home-offer-banner__content relative z-[1] block w-full px-5 py-6 sm:px-10 sm:py-8 lg:px-16 lg:py-10 xl:absolute xl:inset-0 xl:pb-16">
-                        <div className="home-offer-banner__copy block w-full xl:max-w-[44%]">
-                          <span className="home-offer-banner__eyebrow block text-[0.68rem] font-bold uppercase tracking-[0.22em] text-white/85 drop-shadow sm:text-xs">
-                            Today Offers
-                          </span>
-                          {activeHomepageOfferBanner.title.trim().toUpperCase() !== 'TODAY OFFERS' ? <span className="home-offer-banner__title mt-1 block text-lg font-semibold leading-tight tracking-wide drop-shadow sm:text-xl lg:text-2xl">
+                      <span className="home-offer-banner__content relative z-[1] block w-full px-5 py-6 sm:px-10 sm:py-8 lg:px-16 lg:py-10 xl:absolute xl:inset-0 xl:pb-16">
+                        <span className="home-offer-banner__copy block w-full xl:max-w-[44%]">
+                          <span className="home-offer-banner__title block text-2xl font-extrabold leading-tight tracking-wide drop-shadow sm:text-3xl lg:text-5xl">
                             {activeHomepageOfferBanner.title}
-                          </span> : null}
+                          </span>
                           {activeHomepageOfferBanner.subtitle
                             ? <span className="home-offer-banner__subtitle mt-1 block text-sm leading-5 text-white/90 drop-shadow sm:text-base sm:leading-6">
                               {activeHomepageOfferBanner.subtitle}
                             </span>
                             : null}
-                          <span className="home-offer-banner__discount mt-2 block text-4xl font-extrabold leading-none tracking-tight text-white drop-shadow sm:mt-3 sm:text-5xl lg:text-6xl">
+                          <span className="home-offer-banner__discount mt-5 block text-3xl font-extrabold leading-none drop-shadow sm:text-4xl lg:text-5xl">
                             {activeHomepageOfferBanner.discountType === 'PERCENT'
                               ? `${activeHomepageOfferBanner.discountValue}% OFF`
                               : `${formatINR(activeHomepageOfferBanner.discountValue)} OFF`}
                           </span>
                           {activeHomepageOfferBanner.description
-                            ? <span className="home-offer-banner__description mt-2 block text-sm leading-5 text-white/95 drop-shadow sm:text-base sm:leading-6">
+                            ? <span className="home-offer-banner__description mt-3 block text-sm leading-5 text-white/95 drop-shadow sm:text-base sm:leading-6">
                               {activeHomepageOfferBanner.description}
                             </span>
                             : null}
-                          <span className="home-offer-banner__details mt-2 block space-y-1 text-sm font-medium drop-shadow sm:mt-3 sm:text-base">
+                          <span className="home-offer-banner__details mt-3 block space-y-1 text-sm font-medium text-white drop-shadow sm:text-base">
                             {activeHomepageOfferBanner.endsAt
-                              ? <span className="home-offer-banner__expiry block font-bold text-[#ff747c]">Valid until {new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-GB')}</span>
-                              : <span className="home-offer-banner__expiry block text-[#ff747c]">Limited-time offer</span>}
+                              ? <span className="block">Valid until {new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-IN')}</span>
+                              : <span className="block">Limited-time offer</span>}
+                            {activeHomepageOfferBanner.couponCode
+                              ? <span className="block break-words">Code: <strong className="home-offer-banner__code">{activeHomepageOfferBanner.couponCode}</strong></span>
+                              : null}
                           </span>
-                          {activeHomepageOfferBanner.couponCode ? <div className="home-offer-banner__coupon mt-3 inline-flex max-w-full items-center gap-2 rounded-xl border border-white/35 bg-white/95 p-2 text-[#17283e] shadow-lg sm:mt-4 sm:gap-3 sm:p-2.5">
-                            <span className="home-offer-banner__coupon-value min-w-0 px-1.5">
-                              <span className="block text-[0.58rem] font-bold uppercase tracking-[0.16em] text-[#596b76] sm:text-[0.65rem]">Coupon code</span>
-                              <code className="home-offer-banner__code mt-0.5 block select-all break-all text-lg font-extrabold leading-tight tracking-[0.1em] text-[#17283e] sm:text-xl">{activeHomepageOfferBanner.couponCode}</code>
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={`${copiedHomepageOfferCode === activeHomepageOfferBanner.couponCode ? 'Copied' : 'Copy'} coupon code ${activeHomepageOfferBanner.couponCode}`}
-                              onClick={() => void copyHomepageOfferCode(activeHomepageOfferBanner.couponCode!)}
-                              className="home-offer-banner__copy-button inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[#17283e] px-3 text-[0.65rem] font-bold tracking-[0.08em] text-white transition hover:bg-[#24425f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17283e] sm:min-h-11 sm:px-4 sm:text-xs"
-                            >
-                              {copiedHomepageOfferCode === activeHomepageOfferBanner.couponCode
-                                ? <Check aria-hidden="true" className="h-4 w-4" />
-                                : <Copy aria-hidden="true" className="h-4 w-4" />}
-                              {copiedHomepageOfferCode === activeHomepageOfferBanner.couponCode ? 'COPIED' : 'COPY CODE'}
-                            </button>
-                          </div> : null}
-                          {homepageOfferCodeCopyError ? <p className="mt-2 text-xs font-medium text-white" role="alert">{homepageOfferCodeCopyError}</p> : null}
-                          <Link
-                            to={activeHomepageOfferBanner.linkUrl || '/offers'}
-                            aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
-                            className="home-offer-banner__cta mt-3 inline-flex min-h-10 items-center gap-1 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#17283e] shadow-md transition hover:bg-[#eaf3df] sm:mt-4 sm:px-5 sm:text-base"
-                          >
+                          <span className="home-offer-banner__cta mt-5 inline-flex items-center gap-1 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#182116] shadow-md transition group-hover:bg-[#eaf3df] sm:text-base">
                             View Offer <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
+                          </span>
+                        </span>
+                      </span>
+                    </Link>
                   </motion.div>
                 </AnimatePresence>
                 {homepageOfferBanners.length > 1 ? <>

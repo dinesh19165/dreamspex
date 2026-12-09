@@ -1493,31 +1493,33 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                               ? <span className="home-offer-banner__expiry block font-bold text-[#ff747c]">Valid until {new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-GB')}</span>
                               : <span className="home-offer-banner__expiry block text-[#ff747c]">Limited-time offer</span>}
                           </span>
-                          {activeHomepageOfferCouponCode ? <div className="home-offer-banner__coupon mt-3 inline-flex max-w-full items-center gap-2 rounded-xl border border-white/35 bg-white/95 p-2 text-[#17283e] shadow-lg sm:mt-4 sm:gap-3 sm:p-2.5">
-                            <span className="home-offer-banner__coupon-value min-w-0 px-1.5">
-                              <span className="block text-[0.58rem] font-bold uppercase tracking-[0.16em] text-[#596b76] sm:text-[0.65rem]">Coupon code</span>
-                              <code className="home-offer-banner__code mt-0.5 block select-all break-all text-lg font-extrabold leading-tight tracking-[0.1em] text-[#17283e] sm:text-xl">{activeHomepageOfferCouponCode}</code>
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={`${copiedHomepageOfferCode === activeHomepageOfferCouponCode ? 'Copied' : 'Copy'} coupon code ${activeHomepageOfferCouponCode}`}
-                              onClick={() => void copyHomepageOfferCode(activeHomepageOfferCouponCode)}
-                              className="home-offer-banner__copy-button inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[#17283e] px-3 text-[0.65rem] font-bold tracking-[0.08em] text-white transition hover:bg-[#24425f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17283e] sm:min-h-11 sm:px-4 sm:text-xs"
+                          <div className="home-offer-banner__actions mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
+                            {activeHomepageOfferCouponCode ? <div className="home-offer-banner__coupon inline-flex max-w-full items-center gap-2 rounded-xl border border-white/35 bg-white/95 p-2 text-[#17283e] shadow-lg sm:gap-3 sm:p-2.5">
+                              <span className="home-offer-banner__coupon-value min-w-0 px-1.5">
+                                <span className="block text-[0.58rem] font-bold uppercase tracking-[0.16em] text-[#596b76] sm:text-[0.65rem]">Coupon code</span>
+                                <code className="home-offer-banner__code mt-0.5 block select-all break-all text-lg font-extrabold leading-tight tracking-[0.1em] text-[#17283e] sm:text-xl">{activeHomepageOfferCouponCode}</code>
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`${copiedHomepageOfferCode === activeHomepageOfferCouponCode ? 'Copied' : 'Copy'} coupon code ${activeHomepageOfferCouponCode}`}
+                                onClick={() => void copyHomepageOfferCode(activeHomepageOfferCouponCode)}
+                                className="home-offer-banner__copy-button inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[#17283e] px-3 text-[0.65rem] font-bold tracking-[0.08em] text-white transition hover:bg-[#24425f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17283e] sm:min-h-11 sm:px-4 sm:text-xs"
+                              >
+                                {copiedHomepageOfferCode === activeHomepageOfferCouponCode
+                                  ? <Check aria-hidden="true" className="h-4 w-4" />
+                                  : <Copy aria-hidden="true" className="h-4 w-4" />}
+                                {copiedHomepageOfferCode === activeHomepageOfferCouponCode ? 'COPIED' : 'COPY CODE'}
+                              </button>
+                            </div> : null}
+                            <Link
+                              to={activeHomepageOfferBanner.linkUrl || '/offers'}
+                              aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
+                              className="home-offer-banner__cta inline-flex min-h-10 items-center gap-1 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#17283e] shadow-md transition hover:bg-[#eaf3df] sm:px-5 sm:text-base"
                             >
-                              {copiedHomepageOfferCode === activeHomepageOfferCouponCode
-                                ? <Check aria-hidden="true" className="h-4 w-4" />
-                                : <Copy aria-hidden="true" className="h-4 w-4" />}
-                              {copiedHomepageOfferCode === activeHomepageOfferCouponCode ? 'COPIED' : 'COPY CODE'}
-                            </button>
-                          </div> : null}
+                              View Offer <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                            </Link>
+                          </div>
                           {homepageOfferCodeCopyError ? <p className="mt-2 text-xs font-medium text-white" role="alert">{homepageOfferCodeCopyError}</p> : null}
-                          <Link
-                            to={activeHomepageOfferBanner.linkUrl || '/offers'}
-                            aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
-                            className="home-offer-banner__cta mt-3 inline-flex min-h-10 items-center gap-1 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#17283e] shadow-md transition hover:bg-[#eaf3df] sm:mt-4 sm:px-5 sm:text-base"
-                          >
-                            View Offer <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                          </Link>
                         </div>
                       </div>
                     </div>

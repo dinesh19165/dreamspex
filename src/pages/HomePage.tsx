@@ -148,7 +148,12 @@ function FaceShapeCarousel({ reducedMotion }: { reducedMotion: boolean }) {
         className="absolute inset-0 z-10 h-full w-full object-cover object-center"
       />
       <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 z-20 p-5 text-white sm:p-7">
+      <Link
+        to="/virtual-try-on"
+        aria-label={`Try frames virtually for the ${activeShape.toLowerCase()} face shape`}
+        className="absolute inset-0 z-[15] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-white"
+      />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-5 text-white sm:p-7">
         <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/80 sm:text-xs">Face shape</p>
         <h3 className="mt-1 font-serif text-4xl font-semibold leading-none drop-shadow sm:text-5xl">{activeShape}</h3>
       </div>
@@ -1790,10 +1795,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                 <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.25em] text-[#689f24]"><span aria-hidden="true" className="h-px w-7 bg-[#9ac86a]" />Find your fit</p>
                 <h2 className="mt-3 max-w-md font-serif text-3xl leading-[1.08] text-[var(--text-primary)] sm:text-4xl">Frames for your face</h2>
                 {/* <p className="mt-3 max-w-md text-sm leading-6 text-[var(--text-secondary)] sm:text-base sm:leading-7">Explore common face shapes, then preview frames with virtual try-on. The current catalogue does not yet map individual frames to face shapes.</p> */}
-                <Link to="/virtual-try-on" className="mt-5 inline-flex min-h-12 w-fit items-center gap-3 rounded-full bg-[#17283e] py-1 pl-5 pr-1 text-sm font-bold text-white shadow-[0_12px_24px_-12px_rgba(23,40,62,0.55)] transition hover:bg-[#24425f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d77842] sm:text-base">
-                  Try frames virtually
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-[#d77842] text-white shadow-sm"><ArrowRight className="h-4 w-4" /></span>
-                </Link>
               </div>
               <FaceShapeCarousel reducedMotion={reducedMotion} />
             </div>

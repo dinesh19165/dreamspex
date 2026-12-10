@@ -182,14 +182,14 @@ type HomeCard = Pick<HomepageCard, 'id' | 'title' | 'subtitle' | 'description' |
 
 function CompactHomeProductCard({ product }: { product: HomeProduct }) {
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_18px_36px_-28px_rgba(15,23,42,0.28)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_42px_-28px_rgba(15,23,42,0.35)]">
+    <article className="product-card group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_18px_36px_-28px_rgba(15,23,42,0.28)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_42px_-28px_rgba(15,23,42,0.35)]">
       <div className="relative aspect-[4/3] overflow-hidden bg-white">
         <img src={product.image} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-contain object-center" />
       </div>
 
       <div className="flex flex-1 flex-col p-3">
         <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#689f24]">{product.category}</p>
-        <p className="home-trending-card__brand hidden">{product.brand}</p>
+        <p className="home-trending-card__brand">{product.brand}</p>
         <h3 className="mt-2 text-base font-semibold leading-5 text-[var(--text-primary)]">{product.name}</h3>
         {/* <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--text-secondary)]">{product.description}</p> */}
 

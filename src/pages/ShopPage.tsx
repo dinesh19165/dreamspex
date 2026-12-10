@@ -549,8 +549,8 @@ export default function ShopPage() {
         <div className={`mt-6 grid items-start gap-5 lg:gap-6 ${cartQuantity > 0 ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : ''}`}>
           <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)]">
             <aside aria-label="Product filters" className="hidden lg:block">
-              <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-[24px] border border-[#dfe7d7] bg-white shadow-[0_16px_38px_-30px_rgba(18,35,18,0.45)]">
-                <div className="flex items-center justify-between gap-3 border-b border-[#e7ecdf] px-5 py-4">
+              <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-[24px] border border-[#e4e8e0] bg-white shadow-[0_8px_24px_-22px_rgba(18,35,18,0.35)]">
+                <div className="flex items-center justify-between gap-3 border-b border-[#e4e8e0] px-5 py-4">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#4b781a]">Refine your fit</p>
                     <p className="mt-1 text-xs text-[#687468]">{activeFilterCount} active filters</p>
@@ -599,8 +599,8 @@ export default function ShopPage() {
 
           {cartQuantity > 0 && (
             <aside className="hidden xl:block">
-              <div className="sticky top-24 rounded-[28px] border border-[#dfe7d7] bg-white p-6 shadow-[0_18px_40px_-30px_rgba(18,35,18,0.45)]">
-                <div className="flex items-center justify-between gap-3 rounded-[20px] border border-[#dfe7d7] bg-[#f7f5f0] p-4">
+              <div className="sticky top-24 rounded-[28px] border border-[#e4e8e0] bg-white p-6 shadow-[0_8px_24px_-22px_rgba(18,35,18,0.35)]">
+                <div className="flex items-center justify-between gap-3 rounded-[20px] border border-[#e4e8e0] bg-white p-4">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[var(--brand-green-dark)]">Order preview</p>
                     <p className="mt-2 text-lg font-semibold text-[#182116]">{cartQuantity} item{cartQuantity === 1 ? '' : 's'}</p>
@@ -609,9 +609,9 @@ export default function ShopPage() {
                 </div>
                 <div className="mt-6 space-y-4">
                   {cart.map((item) => (
-                    <div key={getCartItemKey(item)} className="rounded-[20px] border border-[#dfe7d7] bg-[#f7f5f0] p-4">
+                    <div key={getCartItemKey(item)} className="rounded-[20px] border border-[#e4e8e0] bg-white p-4">
                       <div className="flex items-center gap-3">
-                        <img src={item.image} alt={item.name} className="h-14 w-14 rounded-[16px] object-cover" />
+                        <img src={item.image} alt={item.name} className="h-14 w-14 rounded-[16px] bg-white p-1 object-contain" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-[#182116]">{item.name}</p>
                           <p className="mt-1 text-xs text-[#5f6c5b]">{formatINR(item.price)} each</p>
@@ -628,7 +628,7 @@ export default function ShopPage() {
                       </div>
                     </div>
                   ))}
-                  <div className="rounded-[20px] border border-[#dfe7d7] bg-[#f7f5f0] p-4 text-sm text-[#5f6c5b]">
+                  <div className="rounded-[20px] border border-[#e4e8e0] bg-white p-4 text-sm text-[#5f6c5b]">
                     <div className="flex items-center justify-between"><span>Subtotal</span><span className="font-semibold text-[#182116]">{formatINR(subtotal)}</span></div>
                     <div className="mt-3 rounded-full border border-[#dfe7d7] bg-white px-4 py-3 text-sm text-[#5f6c5b]">Free delivery on orders over ₹1,500</div>
                   </div>

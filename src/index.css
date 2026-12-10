@@ -3668,66 +3668,64 @@ img {
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card {
-    position: relative;
-    display: block;
-    height: auto;
-    min-height: 8.5rem;
-    aspect-ratio: 1.12;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    aspect-ratio: auto;
     border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(23 40 62 / 4%);
+    transition: border-color 180ms ease, box-shadow 180ms ease;
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__image {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    border-radius: inherit;
-    background: #334132;
-  }
-
-  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__image::after {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgb(0 0 0 / 4%) 28%, rgb(0 0 0 / 68%) 100%);
-    content: '';
-    pointer-events: none;
+    position: relative;
+    order: 1;
+    width: auto;
+    height: auto;
+    margin: 0.65rem 0.65rem 0.4rem;
+    border-radius: 0.75rem;
+    background: #fff;
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__image img {
     width: 100%;
     height: 100%;
-    padding: 0;
-    background: #f7f9f5;
+    padding: 0.55rem;
+    background: #fff;
     object-fit: contain;
     transform: none;
-    transition: transform 500ms;
+    transition: none;
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__heading {
-    position: absolute;
-    z-index: 1;
-    inset: auto 0.7rem 0.7rem;
+    position: static;
+    order: 2;
     align-items: flex-start;
     flex-direction: column;
     gap: 0.3rem;
-    padding: 0;
+    padding: 0.35rem 0.8rem 0.85rem;
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__heading > span:first-child {
-    color: #fff;
-    font-size: 0.95rem;
+    color: #17283e;
+    font-size: 0.9rem;
     font-weight: 700;
     line-height: 1.2;
-    text-shadow: 0 1px 5px rgb(0 0 0 / 28%);
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card__heading > span:last-child {
-    color: rgb(255 255 255 / 92%);
+    color: #687468;
     font-size: 0.68rem;
     font-weight: 600;
     line-height: 1.2;
+  }
+
+  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card:hover,
+  .navbar-home-overlay ~ main .homepage-main-sections > section[aria-label='shop by brand'] .home-brand-card:focus-visible {
+    border-color: #b8c6b0;
+    background: #fff;
+    box-shadow: 0 4px 12px rgb(23 40 62 / 7%);
   }
 
   .navbar-home-overlay ~ main .homepage-main-sections > section:has(article.group) > div:has(> article.group) {
@@ -4571,6 +4569,7 @@ img {
     border-color: #e4e8e0;
     border-radius: 1rem;
     background: #fff;
+    box-shadow: 0 2px 8px rgb(23 40 62 / 4%);
   }
 
   .homepage-mobile-redesign .homepage-main-sections #home-frame-shape-carousel a {

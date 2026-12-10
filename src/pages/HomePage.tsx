@@ -189,6 +189,7 @@ function CompactHomeProductCard({ product }: { product: HomeProduct }) {
 
       <div className="flex flex-1 flex-col p-3">
         <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#689f24]">{product.category}</p>
+        <p className="home-trending-card__brand hidden">{product.brand}</p>
         <h3 className="mt-2 text-base font-semibold leading-5 text-[var(--text-primary)]">{product.name}</h3>
         {/* <p className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--text-secondary)]">{product.description}</p> */}
 

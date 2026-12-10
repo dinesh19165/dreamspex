@@ -1594,6 +1594,15 @@ img {
   }
 }
 
+.home-offer-banner__title {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.home-offer-banner__mobile-image {
+  display: none;
+}
+
 @media (max-width: 767px) {
   .customer-mega-menu__gallery {
     grid-template-columns: minmax(0, 17rem);
@@ -4493,63 +4502,71 @@ img {
     width: calc(100% - 2rem);
     min-height: 0;
     height: auto;
+    aspect-ratio: auto;
     margin-inline: 1rem;
     overflow: hidden;
     border-radius: 1rem;
+    background: #0a1626;
   }
 
   .homepage-mobile-redesign .home-offer-banner__link {
     width: 100%;
-    min-height: clamp(210px, 58vw, 250px);
+    min-height: 0;
     height: auto;
     border-radius: 1rem;
+    background: #0a1626;
   }
 
-  .homepage-mobile-redesign .home-offer-banner__image {
-    object-fit: cover;
-  }
-
+  .homepage-mobile-redesign .home-offer-banner__desktop-image,
   .homepage-mobile-redesign .home-offer-banner__shade {
-    background: linear-gradient(90deg, rgb(8 22 32 / 92%) 0%, rgb(8 22 32 / 82%) 54%, rgb(8 22 32 / 28%) 100%);
+    display: none;
   }
 
   .homepage-mobile-redesign .home-offer-banner__content {
-    padding: 0.9rem 0.85rem 1rem;
+    display: flex;
+    flex-direction: column;
+    padding: 1.1rem 1rem 3.25rem;
   }
 
   .homepage-mobile-redesign .home-offer-banner__content--with-indicators {
-    padding-bottom: 2.5rem;
+    padding-bottom: 3.25rem;
   }
 
   .homepage-mobile-redesign .home-offer-banner__copy {
-    max-width: min(100%, 22rem);
+    max-width: 100%;
   }
 
-  .homepage-mobile-redesign .home-offer-banner__eyebrow {
-    font-size: 0.78rem;
-    letter-spacing: 0.16em;
+  .homepage-mobile-redesign .home-offer-banner__mobile-image {
+    display: block;
+    width: 100%;
+    height: clamp(8rem, 38vw, 12rem);
+    margin-top: 0.9rem;
+    object-fit: contain;
+    object-position: center bottom;
+    pointer-events: none;
   }
 
   .homepage-mobile-redesign .home-offer-banner__title {
-    font-size: clamp(1.1rem, 5vw, 1.4rem);
+    margin-top: 0;
+    font-size: clamp(1.35rem, 6vw, 1.8rem);
     line-height: 1.2;
   }
 
   .homepage-mobile-redesign .home-offer-banner__subtitle {
-    margin-top: 0.15rem;
-    font-size: 0.7rem;
-    line-height: 1.25;
+    margin-top: 0.45rem;
+    font-size: 0.88rem;
+    line-height: 1.4;
   }
 
   .homepage-mobile-redesign .home-offer-banner__discount {
-    margin-top: 0.55rem;
-    font-size: clamp(2rem, 9.5vw, 2.8rem);
+    margin-top: 0.75rem;
+    font-size: clamp(2rem, 10vw, 2.8rem);
   }
 
   .homepage-mobile-redesign .home-offer-banner__description {
-    margin-top: 0.45rem;
-    font-size: 0.78rem;
-    line-height: 1.4;
+    margin-top: 0.65rem;
+    font-size: 0.88rem;
+    line-height: 1.5;
   }
 
   .homepage-mobile-redesign .home-offer-banner__details {
@@ -4557,7 +4574,7 @@ img {
     flex-wrap: wrap;
     gap: 0.2rem 0.75rem;
     margin-top: 0.5rem;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     line-height: 1.3;
   }
 

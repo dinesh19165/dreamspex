@@ -28,6 +28,72 @@ const formatCurrency = (value: number) =>
 
 const formatDate = (value: string) => new Date(value).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
+function getAvailableVariantQuantity(variant: AdminProduct['variants'][number]) {
+  const available = variant.availableQuantity ?? variant.quantity - (variant.reservedQuantity ?? 0);
+  return Number.isFinite(available) ? Math.max(0, Math.trunc(available)) : 0;
+}
+
+function AdminProductStockControl({
+  product,
+  selectedVariantSku,
+  onVariantSelect,
+  saving,
+  onAdjust,
+}: {
+  product: AdminProduct;
+  selectedVariantSku: string;
+  onVariantSelect: (sku: string) => void;
+  saving: boolean;
+  onAdjust: (sku: string, delta: 1 | -1) => void;
+}) {
+  const selectedVariant = product.variants.find((variant) => variant.sku === selectedVariantSku) ?? product.variants[0];
+  const totalAvailable = product.variants.reduce((total, variant) => total + getAvailableVariantQuantity(variant), 0);
+
+  return (
+    <div className="min-w-[180px] space-y-1.5">
+      <p className="whitespace-nowrap text-xs font-medium text-[#5b685f]">{totalAvailable.toLocaleString('en-IN')} available total</p>
+      {selectedVariant ? (
+        <>
+          <select
+            aria-label={`Variant to update for ${product.name}`}
+            value={selectedVariant.sku}
+            disabled={saving}
+            onChange={(event) => onVariantSelect(event.target.value)}
+            className="h-8 w-full rounded-md border border-[#d5dfd6] bg-white px-2 text-xs text-[#24352a] disabled:opacity-60"
+          >
+            {product.variants.map((variant) => (
+              <option key={variant.sku} value={variant.sku}>
+                {variant.sku} · {getAvailableVariantQuantity(variant)} available
+              </option>
+            ))}
+          </select>
+          <div className="flex items-center gap-1.5">
+            <span className="sr-only">Available stock for selected variant</span>
+            <button
+              type="button"
+              aria-label={`Decrease stock for ${selectedVariant.sku}`}
+              disabled={saving || getAvailableVariantQuantity(selectedVariant) <= 0}
+              onClick={() => onAdjust(selectedVariant.sku, -1)}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#d5dfd6] bg-white text-base font-semibold text-[#315b36] hover:bg-[#f3f7f2] disabled:cursor-not-allowed disabled:opacity-40"
+            >-</button>
+            <span className="min-w-8 text-center text-sm font-semibold text-[#24352a]" aria-live="polite">
+              {getAvailableVariantQuantity(selectedVariant)}
+            </span>
+            <button
+              type="button"
+              aria-label={`Increase stock for ${selectedVariant.sku}`}
+              disabled={saving}
+              onClick={() => onAdjust(selectedVariant.sku, 1)}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#d5dfd6] bg-white text-base font-semibold text-[#315b36] hover:bg-[#f3f7f2] disabled:cursor-not-allowed disabled:opacity-40"
+            >+</button>
+            {saving ? <><RefreshCw className="ml-1 h-3.5 w-3.5 animate-spin text-[#527a4c]" aria-hidden="true" /><span className="sr-only" role="status">Saving stock</span></> : null}
+          </div>
+        </>
+      ) : <p className="text-xs text-[#68756b]">No variants available</p>}
+    </div>
+  );
+}
+
 type FranchiseNetworkRole = Exclude<FranchiseUser['role'], null>;
 
 const isFranchiseNetworkRole = (role: FranchiseUser['role']): role is FranchiseNetworkRole =>
@@ -1787,6 +1853,9 @@ export function SuperAdminProductsPage() {
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [stockVariantSelections, setStockVariantSelections] = useState<Record<string, string>>({});
+  const [stockSavingIds, setStockSavingIds] = useState<Set<string>>(() => new Set());
+  const stockUpdatingRef = useRef(new Set<string>());
   const [notice, setNotice] = useState(() => {
     const state = location.state as { notice?: string } | null;
     return state?.notice ?? '';
@@ -1890,6 +1959,45 @@ export function SuperAdminProductsPage() {
     }
   };
 
+  const selectStockVariant = (productId: string, variantSku: string) => {
+    setStockVariantSelections((current) => ({ ...current, [productId]: variantSku }));
+  };
+
+  const adjustProductStock = async (product: AdminProduct, variantSku: string, delta: 1 | -1) => {
+    if (stockUpdatingRef.current.has(product.id)) return;
+    const variant = product.variants.find((item) => item.sku === variantSku);
+    if (!variant) return;
+    const available = getAvailableVariantQuantity(variant);
+    if (delta < 0 && available <= 0) return;
+
+    const request = productRequest(product);
+    const requestVariant = request.variants.find((item) => item.sku === variantSku);
+    if (!requestVariant) return;
+    const nextQuantity = requestVariant.quantity + delta;
+    if (nextQuantity < 0 || nextQuantity < requestVariant.reservedQuantity) return;
+
+    stockUpdatingRef.current.add(product.id);
+    setStockSavingIds((current) => new Set(current).add(product.id));
+    setError('');
+    setNotice('');
+    requestVariant.quantity = nextQuantity;
+
+    try {
+      const updatedProduct = await adminProductService.update(product.id, request);
+      setProducts((current) => current.map((item) => item.id === updatedProduct.id ? updatedProduct : item));
+      setNotice(`Stock for ${product.name} (${variantSku}) was updated successfully.`);
+    } catch (reason) {
+      setError(`Unable to update stock for ${product.name} (${variantSku}): ${reason instanceof Error ? reason.message : 'Please try again.'}`);
+    } finally {
+      stockUpdatingRef.current.delete(product.id);
+      setStockSavingIds((current) => {
+        const next = new Set(current);
+        next.delete(product.id);
+        return next;
+      });
+    }
+  };
+
   return (
     <DashboardShell>
       <div className="mb-7 flex flex-col gap-5 rounded-2xl border border-[#e1e8e2] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-7">
@@ -1983,7 +2091,6 @@ export function SuperAdminProductsPage() {
                   <tbody>
                     {pagedProducts.map((product) => {
                       const imageUrl = resolveCmsMediaUrl(product.images.find((image) => image.primaryImage)?.imageUrl ?? product.images[0]?.imageUrl);
-                      const available = product.variants.reduce((total, variant) => total + (variant.availableQuantity ?? Math.max(0, variant.quantity - (variant.reservedQuantity ?? 0))), 0);
                       const editState = { state: { from: listingLocation } };
                       return <tr key={product.id} className="border-t border-[#edf1ed] hover:bg-[#fbfcfb]">
                         <td className="px-4 py-3">
@@ -1998,7 +2105,15 @@ export function SuperAdminProductsPage() {
                         </td>
                         <td className="max-w-[200px] px-4 py-3 text-[#5b685f]">{product.categories.map((category) => category.name).join(', ') || 'Uncategorized'}</td>
                         <td className="whitespace-nowrap px-4 py-3 font-semibold text-[#24352a]">{formatCurrency(product.basePrice)}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-[#5b685f]">{available.toLocaleString('en-IN')} available</td>
+                        <td className="px-4 py-3">
+                          <AdminProductStockControl
+                            product={product}
+                            selectedVariantSku={stockVariantSelections[product.id] ?? product.variants[0]?.sku ?? ''}
+                            onVariantSelect={(sku) => selectStockVariant(product.id, sku)}
+                            saving={stockSavingIds.has(product.id)}
+                            onAdjust={(sku, delta) => void adjustProductStock(product, sku, delta)}
+                          />
+                        </td>
                         <td className="px-4 py-3"><ProductStatusPill status={product.status} /></td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1">
@@ -2031,6 +2146,15 @@ export function SuperAdminProductsPage() {
                       <p className="mt-2 text-sm font-semibold text-[#24352a]">{formatCurrency(product.basePrice)}</p>
                     </div>
                     <ProductStatusPill status={product.status} />
+                  </div>
+                  <div className="mt-3 border-t border-[#edf1ed] pt-3">
+                    <AdminProductStockControl
+                      product={product}
+                      selectedVariantSku={stockVariantSelections[product.id] ?? product.variants[0]?.sku ?? ''}
+                      onVariantSelect={(sku) => selectStockVariant(product.id, sku)}
+                      saving={stockSavingIds.has(product.id)}
+                      onAdjust={(sku, delta) => void adjustProductStock(product, sku, delta)}
+                    />
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#edf1ed] pt-3">
                     <p className="text-xs text-[#68756b]">{product.categories.map((category) => category.name).join(', ') || 'Uncategorized'} · {product.variants.length} variant(s)</p>

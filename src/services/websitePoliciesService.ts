@@ -6,7 +6,7 @@ export type WebsitePoliciesBlock =
 export type WebsitePoliciesDocument = {
   title: string;
   subtitle: string;
-  sections: { title: string; blocks: WebsitePoliciesBlock[] }[];
+  sections: { id: string; title: string; blocks: WebsitePoliciesBlock[] }[];
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -29,6 +29,7 @@ function isWebsitePoliciesDocument(value: unknown): value is WebsitePoliciesDocu
     && typeof value.subtitle === 'string'
     && Array.isArray(value.sections)
     && value.sections.every((section) => isRecord(section)
+      && typeof section.id === 'string'
       && typeof section.title === 'string'
       && Array.isArray(section.blocks)
       && section.blocks.every(isBlock));

@@ -28,6 +28,28 @@
   .gst-invoice-print .no-print {
     display: none !important;
   }
+
+  .website-policies-print,
+  .website-policies-print * {
+    visibility: visible !important;
+    color: #111 !important;
+    border-color: #ddd !important;
+    background-color: transparent !important;
+  }
+
+  .website-policies-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+  }
+
+  .website-policies-print details > :not(summary) {
+    display: block !important;
+  }
+
+  .website-policies-page .no-print {
+    display: none !important;
+  }
 }
 
 :root {

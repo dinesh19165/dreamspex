@@ -19,6 +19,7 @@ import FranchiseSetupPage from './pages/FranchiseSetupPage';
 import ServicesPage from './pages/ServicesPage';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
+import FaqPage from './pages/FaqPage';
 import CheckoutPage from './pages/CheckoutPage';
 import CartPage from './pages/CartPage';
 import OtherPages from './pages/OtherPages';
@@ -216,10 +217,10 @@ function App() {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/faq" element={<OtherPages />} />
-            <Route path="/privacy-policy" element={<OtherPages />} />
-            <Route path="/terms" element={<OtherPages />} />
-            <Route path="/shipping-policy" element={<OtherPages />} />
-            <Route path="/return-policy" element={<OtherPages />} />
+            <Route path="/privacy-policy" element={<FaqPage />} />
+            <Route path="/terms" element={<FaqPage />} />
+            <Route path="/shipping-policy" element={<FaqPage />} />
+            <Route path="/return-policy" element={<FaqPage />} />
             <Route path="/login" element={<CustomerLoginPage />} />
             <Route path="/register" element={<AuthPage mode="register" />} />
             <Route path="/complete-profile" element={<ProfileCompletionPage />} />

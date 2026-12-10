@@ -1717,7 +1717,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                 {brandCardsWithImages.map(({ card, product }) => <Link
                   key={card.id}
                   to={homepageCardHref(card)}
-                  className="home-brand-card group overflow-hidden rounded-2xl border border-[#d5dfd1] bg-[#f7f9f5] text-[#263322] transition duration-300 hover:-translate-y-0.5 hover:border-[#689f24] hover:bg-white hover:text-[#4b781a]"
+                  className="home-brand-card group overflow-hidden rounded-2xl border border-[#d5dfd1] bg-white text-[#263322] transition duration-300 hover:border-[#689f24] hover:bg-white hover:shadow-[0_4px_14px_rgba(38,51,34,0.08)]"
                 >
                   <span className="home-brand-card__heading flex items-center justify-between gap-3 px-5 pt-4">
                     <span className="min-w-0 text-lg font-semibold tracking-wide">{card.title}</span>

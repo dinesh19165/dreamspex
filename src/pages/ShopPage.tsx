@@ -116,7 +116,6 @@ export default function ShopPage() {
   const [catalogTotal, setCatalogTotal] = useState(0);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
-  const [catalogRetry, setCatalogRetry] = useState(0);
   const [catalogCategoryKey, setCatalogCategoryKey] = useState('');
   const catalogRequestRef = useRef(0);
   const selectedCategory = categoryFilter;
@@ -168,8 +167,6 @@ export default function ShopPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setCategoriesError('');
-    setCategoriesLoading(true);
     Promise.all([catalogService.categories('CATALOG', controller.signal), catalogService.filterOptions(controller.signal)])
       .then(([nextCategories, nextFilterOptions]) => {
         setCategories(nextCategories.filter((category) => category.status === 'ACTIVE'));
@@ -186,7 +183,7 @@ export default function ShopPage() {
         if (!controller.signal.aborted) setCategoriesLoading(false);
       });
     return () => controller.abort();
-  }, [catalogRetry]);
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams({
@@ -232,7 +229,7 @@ export default function ShopPage() {
     return () => {
       controller.abort();
     };
-  }, [page, query, selectedCategory, selectedBrand, selectedMaterial, selectedColor, selectedBadge, selectedGender, selectedFrameShape, selectedFrameType, availableOnly, minimumPrice, maximumPrice, sortBy, selectedLocationId, catalogRetry]);
+  }, [page, query, selectedCategory, selectedBrand, selectedMaterial, selectedColor, selectedBadge, selectedGender, selectedFrameShape, selectedFrameType, availableOnly, minimumPrice, maximumPrice, sortBy, selectedLocationId]);
 
   const resetFilters = () => {
     setQuery('');
@@ -445,7 +442,7 @@ export default function ShopPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f3f6f8] text-slate-800">
+    <div className="min-h-screen bg-[#f7f5f0] text-slate-800">
       <SEO
         title={isWearerLanding ? `${wearerLandingTitle} | DreamSpex` : isIndexableCollection ? collectionSeoTitle : 'Shop Eyewear Online | DreamSpex'}
         description={isIndexableCollection
@@ -457,7 +454,7 @@ export default function ShopPage() {
         robots={isIndexableCollection ? 'index,follow' : 'noindex,follow'}
       />
       <Navbar />
-      <main className="mx-auto max-w-[1440px] px-4 py-6 pb-24 sm:px-6 sm:py-8 lg:px-8 lg:pb-16">
+      <main className="mx-auto max-w-[1440px] px-4 py-8 pb-24 sm:px-6 lg:px-8 lg:pb-16">
         <nav aria-label="Breadcrumb" className="mb-4 overflow-x-auto py-1">
           <ol className="flex min-w-max items-center gap-2 text-sm text-[#5e6b5e]">
             <li className="shrink-0">
@@ -515,37 +512,39 @@ export default function ShopPage() {
 
         {!isWearerLanding ? <>
         {prescriptionNotice ? <div className="mt-6 flex items-center gap-3 rounded-[20px] border border-[#7CBF00]/30 bg-[#7CBF00]/10 px-4 py-3 text-sm text-[#17300d]">Select a frame first to add your prescription.</div> : null}
-        {catalogError ? <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-red-200 bg-white px-4 py-4 text-sm text-red-800 shadow-sm sm:flex-row sm:items-center sm:justify-between" role="alert">
-          <p><span className="font-semibold">We couldn’t load the catalogue.</span> {catalogError} Please try again.</p>
-          <button type="button" onClick={() => setCatalogRetry((attempt) => attempt + 1)} className="shrink-0 rounded-full bg-[#0B2B50] px-4 py-2 font-semibold text-white transition hover:bg-[#16436c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CBF00]">Try again</button>
-        </div> : null}
+        {catalogLoading ? <p className="mt-6 text-sm text-[#5f6c5b]">Loading catalogue...</p> : null}
+        {catalogError ? <p className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{catalogError}</p> : null}
 
-        <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} aria-labelledby="shop-search-title" className="relative mt-5 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0B2B50] via-[#123b62] to-[#0c2139] p-5 text-white shadow-[0_22px_55px_-30px_rgba(11,43,80,0.65)] sm:mt-7 sm:rounded-[32px] sm:p-8 lg:p-10">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-[#7CBF00]/10 blur-3xl" />
-          <div className="relative">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#c5e28e] sm:text-xs">DreamSpex eyewear</p>
-            <h1 id="shop-search-title" className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">Find your perfect frame</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75 sm:text-base">Explore considered styles for every face, moment and point of view.</p>
-            <div className="mt-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-              <label className="flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border border-white/80 bg-white px-4 py-3 text-[#17283e] shadow-[0_12px_30px_-18px_rgba(0,0,0,0.55)] transition focus-within:ring-4 focus-within:ring-[#c5e28e]/30 sm:px-5">
-                <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-[#45627c]" />
-                <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} className="min-w-0 flex-1 bg-transparent text-base text-[#17283e] outline-none placeholder:text-[#778797] sm:text-[17px]" placeholder="Search frames, brands or styles" aria-label="Search products" />
-                {query ? <button type="button" onClick={() => { setQuery(''); setPage(1); }} aria-label="Clear search" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#53677b] transition hover:bg-[#edf2f5] hover:text-[#0B2B50] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7CBF00]"><X className="h-4 w-4" /></button> : null}
-              </label>
-              <label className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-white/20 bg-white/10 px-4 text-sm text-white sm:justify-start">
-                <span className="text-white/75">Sort by</span>
-                <select value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(1); }} className="min-w-0 flex-1 bg-transparent py-3 text-sm font-semibold text-white outline-none sm:flex-none">
-                  <option className="text-[#17283e]" value="relevance">Recommended</option>
-                  <option className="text-[#17283e]" value="newest">New Arrivals</option>
-                  <option className="text-[#17283e]" value="price-asc">Price: Low to High</option>
-                  <option className="text-[#17283e]" value="price-desc">Price: High to Low</option>
-                  <option className="text-[#17283e]" value="popularity">Best Rated</option>
+        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="mt-8 rounded-[26px] border border-[#dfe7d7] bg-white p-4 shadow-[0_18px_40px_-30px_rgba(18,35,18,0.45)] sm:p-5">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+            <label className="flex flex-1 items-center gap-3 rounded-full border border-[#dfe7d7] bg-[#f7f5f0] px-4 py-3 text-sm text-slate-600 shadow-inner">
+              <Search className="h-4 w-4 text-[#556356]" />
+              <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} className="w-full bg-transparent text-sm text-[#182116] outline-none placeholder:text-[#70806d]" placeholder="Search frames, brands or styles" aria-label="Search products" />
+            </label>
+            <div className="flex items-center justify-between gap-3">
+              <label className="flex items-center gap-2 text-sm text-[#4d5c4c]">
+                <span className="hidden sm:inline">Sort by</span>
+                <select value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(1); }} className="rounded-full border border-[#dfe7d7] bg-[#f7f5f0] px-3 py-2.5 text-sm text-[#182116] outline-none transition focus:border-[#7CBF00]">
+                  <option value="relevance">Recommended</option>
+                  <option value="newest">New Arrivals</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                  <option value="popularity">Best Rated</option>
                 </select>
               </label>
+              <div className="hidden items-center gap-2 sm:flex">
+                <button onClick={() => setViewMode('grid')} aria-label="Grid view" aria-pressed={viewMode === 'grid'} className={`rounded-full border p-2.5 ${viewMode === 'grid' ? 'border-[#7CBF00]/40 bg-[#7CBF00]/10 text-[#17300d]' : 'border-[#dfe7d7] bg-[#f7f5f0] text-slate-600'}`}><LayoutGrid className="h-4 w-4" /></button>
+                <button onClick={() => setViewMode('list')} aria-label="List view" aria-pressed={viewMode === 'list'} className={`rounded-full border p-2.5 ${viewMode === 'list' ? 'border-[#7CBF00]/40 bg-[#7CBF00]/10 text-[#17300d]' : 'border-[#dfe7d7] bg-[#f7f5f0] text-slate-600'}`}><List className="h-4 w-4" /></button>
+              </div>
             </div>
-            <div className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-white/80 sm:text-sm"><FileText className="h-4 w-4 text-[#c5e28e]" /> Prescription available on selected eyewear</div>
           </div>
-        </motion.section>
+          {/* <div className="mt-4 flex flex-wrap gap-2">
+            {suggestions.map((suggestion) => (
+              <button key={suggestion} onClick={() => { setQuery(suggestion); setPage(1); }} className="rounded-full border border-[#dfe7d7] bg-[#f7f5f0] px-3 py-2 text-sm text-[#4d5c4c] transition hover:border-[#7CBF00]/40 hover:text-[#17300d]">{suggestion}</button>
+            ))}
+          </div> */}
+          <div className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#17300d]"><FileText className="h-4 w-4 text-[var(--brand-green-dark)]" /> Prescription available on selected eyewear</div>
+        </motion.div>
 
         <div className={`mt-6 grid items-start gap-5 lg:gap-6 ${cartQuantity > 0 ? 'xl:grid-cols-[minmax(0,1fr)_320px]' : ''}`}>
           <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)]">
@@ -576,29 +575,13 @@ export default function ShopPage() {
               </div>
             </div>
 
-            <div id="shop-products" aria-busy={catalogLoading} className={`scroll-mt-28 grid auto-rows-fr gap-3 sm:gap-4 lg:gap-5 ${viewMode === 'grid' ? (cartQuantity > 0 ? 'grid-cols-2 2xl:grid-cols-3' : 'grid-cols-2 xl:grid-cols-3') : 'grid-cols-1'}`}>
+            <div id="shop-products" className={`scroll-mt-28 grid auto-rows-fr gap-4 md:gap-5 ${viewMode === 'grid' ? (cartQuantity > 0 ? 'grid-cols-2 2xl:grid-cols-3' : 'grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4') : 'grid-cols-1'}`}>
               {pagedProducts.map((product, index) => (
                 <motion.div key={product.id} initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.04 }} className="h-full">
                   <ProductCard product={product} layout={viewMode} />
                 </motion.div>
               ))}
-              {catalogLoading ? <><span role="status" className="sr-only">Loading products...</span>{Array.from({ length: 6 }, (_, index) => (
-                <div key={index} aria-hidden="true" className="overflow-hidden rounded-2xl border border-[#e2e8ec] bg-white shadow-[0_12px_30px_-24px_rgba(11,43,80,0.4)]">
-                  <div className="aspect-[4/3] animate-pulse bg-[#e8edf1]" />
-                  <div className="space-y-3 p-3 sm:p-4">
-                    <div className="h-2.5 w-1/3 animate-pulse rounded-full bg-[#e8edf1]" />
-                    <div className="h-4 w-4/5 animate-pulse rounded-full bg-[#e8edf1]" />
-                    <div className="h-3 w-1/2 animate-pulse rounded-full bg-[#e8edf1]" />
-                    <div className="mt-4 h-8 w-full animate-pulse rounded-full bg-[#e8edf1]" />
-                  </div>
-                </div>
-              ))}</> : null}
-              {!catalogLoading && !catalogError && !pagedProducts.length ? <div className="col-span-full rounded-[24px] border border-[#e0e7eb] bg-white p-7 text-center shadow-[0_16px_40px_-32px_rgba(11,43,80,0.4)] sm:p-10">
-                <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#edf3f6] text-[#45627c]"><Search aria-hidden="true" className="h-6 w-6" /></span>
-                <p className="mt-4 font-serif text-2xl text-[#17283e]">{query.trim() ? `No frames found for “${query.trim()}”` : 'No frames match your selection.'}</p>
-                <p className="mt-2 text-sm text-[#667789]">Try another search or broaden your filters to explore more of the collection.</p>
-                <button type="button" onClick={resetFilters} className="mt-5 rounded-full bg-[#0B2B50] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#16436c]">Reset filters</button>
-              </div> : null}
+              {!catalogLoading && !pagedProducts.length ? <div className="col-span-full rounded-[24px] border border-[#dfe7d7] bg-white p-8 text-center"><p className="font-serif text-2xl text-[#182116]">No frames match your current selection.</p><p className="mt-2 text-sm text-[#5f6c5b]">Try broadening your search or resetting the filters.</p><button type="button" onClick={resetFilters} className="mt-5 rounded-full bg-[#edf4e7] px-4 py-2.5 text-sm font-semibold text-[#355e17]">Reset filters</button></div> : null}
             </div>
 
             <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-[#dfe7d7] bg-white px-4 py-4 shadow-[0_12px_35px_-30px_rgba(18,35,18,0.45)]">

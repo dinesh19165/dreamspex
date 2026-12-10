@@ -26,7 +26,6 @@ export default function ProductCard({ product, layout = 'grid' }: ProductCardPro
   const [added, setAdded] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareNotice, setShareNotice] = useState('');
-  const [imageUnavailable, setImageUnavailable] = useState(false);
   const shareButtonRef = useRef<HTMLButtonElement>(null);
   const shareMenuRef = useRef<HTMLDivElement>(null);
   const supportsPrescription = product.category !== 'Contact Lenses';
@@ -61,10 +60,6 @@ export default function ProductCard({ product, layout = 'grid' }: ProductCardPro
       document.removeEventListener('keydown', closeOnEscape);
     };
   }, [shareOpen]);
-
-  useEffect(() => {
-    setImageUnavailable(false);
-  }, [product.image]);
 
   const copyProductLink = async (notice: string) => {
     try {
@@ -124,22 +119,15 @@ export default function ProductCard({ product, layout = 'grid' }: ProductCardPro
 
   return (
     <>
-      <motion.article whileHover={{ y: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }} className={`product-card group relative flex h-full flex-col rounded-[22px] border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_12px_30px_-24px_rgba(2,6,23,0.55)] transition-shadow duration-300 hover:shadow-[0_20px_40px_-26px_rgba(11,43,80,0.55)] ${layout === 'list' ? 'sm:flex-row' : ''}`}>
-        <div className={`product-card__media relative flex items-center justify-center overflow-hidden bg-[var(--bg-secondary)] ${layout === 'list' ? 'aspect-[4/3] h-auto rounded-t-2xl sm:aspect-auto sm:min-h-64 sm:w-2/5 sm:shrink-0 sm:h-[170px] sm:rounded-l-2xl sm:rounded-tr-none lg:h-[190px]' : 'aspect-[4/3] h-auto w-full rounded-t-2xl sm:aspect-auto sm:h-[240px] lg:h-[250px]'}`}>
-          {imageUnavailable || !product.image ? <div aria-label={`${product.name} image unavailable`} className="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#eef3f6] via-[#f8fafb] to-[#e9eff3] text-[#8293a1]">
-            <div className="flex flex-col items-center gap-2">
-              <Glasses aria-hidden="true" className="h-10 w-10 stroke-[1.25] sm:h-12 sm:w-12" />
-              <span className="text-[10px] font-medium tracking-wide sm:text-xs">Image coming soon</span>
-            </div>
-          </div> : null}
+      <motion.article whileHover={{ y: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }} className={`product-card group relative flex h-full flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-[0_12px_30px_-24px_rgba(2,6,23,0.55)] ${layout === 'list' ? 'sm:flex-row' : ''}`}>
+        <div className={`product-card__media relative bg-[var(--bg-secondary)] ${layout === 'list' ? 'aspect-[4/3] h-auto rounded-t-2xl sm:aspect-auto sm:min-h-64 sm:w-2/5 sm:shrink-0 sm:h-[170px] sm:rounded-l-2xl sm:rounded-tr-none lg:h-[190px]' : 'aspect-[4/3] h-auto w-full rounded-t-2xl sm:aspect-auto sm:h-[240px] lg:h-[250px]'}`}>
           <Link to={productPath} aria-label={`View details for ${product.name}`} className="block h-full w-full overflow-hidden rounded-t-2xl sm:rounded-t-none sm:rounded-l-2xl">
-            {product.image && !imageUnavailable ? <img
+            <img
               src={product.image}
               alt={`${product.brand} ${product.name} ${product.category}${product.frameShape ? `, ${product.frameShape} frame` : ''}`}
               loading="lazy"
-              onError={() => setImageUnavailable(true)}
               className="h-full w-full object-contain p-0 transition duration-500 sm:p-2 sm:group-hover:scale-[1.03]"
-            /> : null}
+            />
           </Link>
           <div className="absolute left-2 top-2 max-w-[70%] truncate rounded-full bg-[var(--bg-primary)]/90 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--text-primary)]">{product.badge}</div>
           <div className="absolute right-2 top-2 z-20 flex items-center gap-1.5">
@@ -173,14 +161,14 @@ export default function ProductCard({ product, layout = 'grid' }: ProductCardPro
           </div> : null}
           {added ? <div className="absolute inset-x-2 bottom-2 rounded-full border border-[var(--brand-green)]/30 bg-[var(--bg-card)] px-2 py-1 text-center text-[11px] text-[var(--brand-green-dark)]">Added to bag</div> : null}
         </div>
-        <div className={`product-card__details flex flex-1 flex-col p-3 sm:p-4 ${layout === 'list' ? 'sm:min-w-0 sm:p-5' : ''}`}>
+        <div className={`product-card__details flex flex-1 flex-col p-2.5 sm:p-3.5 ${layout === 'list' ? 'sm:min-w-0 sm:p-5' : ''}`}>
           <div className="flex items-center">
-          <p className="product-card__category truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--brand-green-dark)]">{product.category}</p>
+            <p className="product-card__category truncate text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--brand-green-dark)]">{product.category}</p>
           </div>
-        <Link to={productPath} className="product-card__name mt-1 line-clamp-2 text-sm font-semibold leading-5 text-[var(--text-primary)] hover:text-[var(--brand-green-dark)]">
+          <Link to={productPath} className="product-card__name mt-1 line-clamp-2 text-sm font-semibold leading-4 text-[var(--text-primary)] hover:text-[var(--brand-green-dark)]">
             {product.name}
           </Link>
-        <p className="product-card__brand mt-0.5 truncate text-[11px] text-[var(--text-secondary)]">{product.brand}</p>
+          <p className="product-card__brand mt-0.5 truncate text-[10px] text-[var(--text-secondary)]">{product.brand}</p>
           {colorOptions.length ? <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1" aria-label="Available frame colours">
             {colorOptions.map((color) => (
               <span key={normalizeColorCombination(color)} title={formatColorLabel(color)} className="inline-flex max-w-full items-center gap-1 text-[9px] text-[var(--text-secondary)]">
@@ -189,11 +177,11 @@ export default function ProductCard({ product, layout = 'grid' }: ProductCardPro
               </span>
             ))}
           </div> : null}
-          <p className="product-card__rating mt-1 flex items-center gap-1 text-[11px] leading-4 text-[var(--text-secondary)]" aria-label={`${product.rating.toFixed(1)} out of 5 from ${product.reviews} verified reviews`}><Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" /> <span className="font-semibold text-[var(--text-primary)]">{product.rating.toFixed(1)}</span><span title={`${product.reviews} verified reviews`}>· {product.reviews} verified</span></p>
+          <p className="product-card__rating mt-1 flex items-center gap-1 text-[10px] leading-4 text-[var(--text-secondary)]" aria-label={`${product.rating.toFixed(1)} out of 5 from ${product.reviews} verified reviews`}><Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" /> <span className="font-semibold text-[var(--text-primary)]">{product.rating.toFixed(1)}</span><span title={`${product.reviews} verified reviews`}>· {product.reviews} verified</span></p>
           {supportsPrescription ? <div className="mt-1 flex flex-wrap gap-x-1 gap-y-1 text-[9px] font-semibold"><span aria-label="Prescription available" className="inline-flex items-center gap-1 text-[var(--brand-green-dark)]"><FileText className="h-3 w-3" /> Prescription</span><Link to={`/virtual-try-on?productId=${product.id}`} aria-label="Virtual Try-On" className="inline-flex items-center gap-1 text-[var(--brand-green-dark)] hover:underline"><Glasses className="h-3 w-3" /> Try-on</Link></div> : null}
           <div className="product-card__price-row mt-auto flex items-end justify-between gap-2 pt-2">
             <div className="min-w-0 flex-1">
-              <p className="product-card__price text-lg font-bold leading-tight text-[var(--text-primary)]">{formatINR(product.price)}</p>
+              <p className="product-card__price text-base font-bold leading-tight text-[var(--text-primary)]">{formatINR(product.price)}</p>
               {product.oldPrice && discountPercentage != null ? <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                 <p className="text-xs leading-4 text-[var(--text-secondary)] line-through">{formatINR(product.oldPrice)}</p>
                 <span className="inline-flex shrink-0 whitespace-nowrap rounded-full bg-[var(--brand-green)]/15 px-1.5 py-0.5 text-[9px] font-bold leading-3 tracking-wide text-[var(--brand-green-dark)]">{discountPercentage}% OFF</span>
@@ -210,8 +198,8 @@ export default function ProductCard({ product, layout = 'grid' }: ProductCardPro
           </div>
           <div className="product-card__stock-row mt-2 flex items-center justify-between gap-2 text-[10px] text-[var(--text-secondary)]">
             <span className="truncate">{product.stock}</span>
-            <Link to={productPath} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-[#0B2B50] px-3 text-[11px] font-semibold text-white transition-colors hover:bg-[#16436c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CBF00]">
-              View product <ArrowRight className="h-3 w-3" />
+            <Link to={productPath} className="inline-flex shrink-0 items-center gap-1 font-semibold text-[var(--text-primary)] hover:text-[var(--brand-green-dark)]">
+              View <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
         </div>

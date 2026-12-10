@@ -331,7 +331,7 @@ export default function ProductDetailPage() {
   const actionButtonBase = 'h-auto min-h-12 rounded-full px-3 py-3 text-sm font-semibold leading-tight transition-all duration-200 sm:px-4';
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
+    <div className="product-detail-page min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
       <SEO
         title={`${product.brand} ${product.name}${actualProductCategory ? ` | ${actualProductCategory}` : ''} | DreamSpex`}
         description={productSeoDescription}
@@ -348,7 +348,7 @@ export default function ProductDetailPage() {
         <div className="grid grid-cols-1 items-start gap-y-3 lg:grid-cols-[minmax(0,1.08fr)_minmax(360px,0.92fr)] lg:gap-10">
           <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} aria-label="Product image gallery"
             className="contents lg:block">
-            <div ref={productImageRef} className="relative order-1 flex aspect-[5/4] scroll-mt-24 items-center justify-center overflow-hidden bg-white p-1 sm:p-3 lg:aspect-[5/4]"
+            <div ref={productImageRef} className="product-detail-gallery relative order-1 flex aspect-[5/4] scroll-mt-24 items-center justify-center overflow-hidden bg-white p-1 sm:p-3 lg:aspect-[5/4]"
               onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
               {selectedImage ? <img src={selectedImage.imageUrl} alt={selectedImage.altText || product.name} fetchPriority="high"
                 className="h-full w-full cursor-zoom-in object-contain transition-transform duration-500 hover:scale-[1.025]"
@@ -368,7 +368,7 @@ export default function ProductDetailPage() {
                 <ZoomIn className="h-4 w-4" /> View larger
               </button> : null}
             </div>
-            {galleryImages.length > 1 ? <div className="order-2 mt-2 flex justify-center gap-3 overflow-x-auto pb-1 lg:mt-4" aria-label="Product images">
+            {galleryImages.length > 1 ? <div className="product-detail-thumbnails order-2 mt-2 flex justify-center gap-3 overflow-x-auto pb-1 lg:mt-4" aria-label="Product images">
               {galleryImages.map((image, index) => <button key={image.id} type="button"
                 aria-label={`View product image ${index + 1}`} aria-pressed={index === selectedImageIndex}
                 onClick={() => changeImage(index)}
@@ -377,7 +377,7 @@ export default function ProductDetailPage() {
               </button>)}
             </div> : null}
             <p className="order-3 mt-1 text-center text-xs text-[var(--text-secondary)] lg:mt-3">Swipe or use the arrows to view product images</p>
-            <div className="order-9 mt-0 grid items-start gap-x-6 gap-y-4 border-t border-[var(--border-subtle)] pt-5 sm:grid-cols-2 lg:mt-5">
+            <div className="product-detail-specifications order-9 mt-0 grid items-start gap-x-6 gap-y-4 border-t border-[var(--border-subtle)] pt-5 sm:grid-cols-2 lg:mt-5">
               <article aria-labelledby="product-specifications">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--brand-green-dark)]">At a glance</p>
                 <h2 id="product-specifications" className="mt-2 text-xl font-semibold text-[var(--text-primary)]">Product specifications</h2>
@@ -404,7 +404,7 @@ export default function ProductDetailPage() {
 
           <motion.aside initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
             className="contents min-w-0 lg:sticky lg:top-28 lg:block">
-            <section className="order-4">
+            <section className="product-detail-summary order-4">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--brand-green-dark)]">{product.brand}</p>
                 <span className="text-[var(--border-subtle)]" aria-hidden="true">/</span>
@@ -420,7 +420,7 @@ export default function ProductDetailPage() {
               </a>
             </section>
 
-            <section className="order-5 mt-0 border-t border-[var(--border-subtle)] pt-4 lg:mt-5 lg:pt-5" aria-label="Pricing">
+            <section className="product-detail-pricing order-5 mt-0 border-t border-[var(--border-subtle)] pt-4 lg:mt-5 lg:pt-5" aria-label="Pricing">
               <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
                 <p className="text-3xl font-semibold tracking-tight text-[var(--text-primary)]">{formatINR(selectedVariantPrice)}</p>
                 {selectedVariantOldPrice != null ? <p className="pb-1 text-base text-[var(--text-secondary)] line-through">{formatINR(selectedVariantOldPrice)}</p> : null}
@@ -434,7 +434,7 @@ export default function ProductDetailPage() {
             </section>
 
             <section className="contents lg:block">
-              <h2 className="order-6 mt-0 border-t border-[var(--border-subtle)] pt-4 text-base font-semibold text-[var(--text-primary)] lg:mt-4">Choose Your Frame</h2>
+              <h2 className="product-detail-options-heading order-6 mt-0 border-t border-[var(--border-subtle)] pt-4 text-base font-semibold text-[var(--text-primary)] lg:mt-4">Choose Your Frame</h2>
               {colorOptions.length ? <div className="order-7 mt-0">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-medium text-[var(--text-primary)]">Frame colour</p>
@@ -492,7 +492,7 @@ export default function ProductDetailPage() {
               </div> : null}
             </section>
 
-            <div className="order-11 mt-0 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4 lg:mt-4">
+            <div className="product-detail-quantity order-11 mt-0 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4 lg:mt-4">
               <p className="text-sm font-medium text-[var(--text-primary)]">Quantity</p>
               <div className="flex h-10 items-center rounded-full border border-[var(--border-subtle)] bg-white">
                 <button type="button" aria-label="Decrease quantity" disabled={quantity <= 1}
@@ -509,7 +509,7 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            <div className="relative z-[130] order-12 mt-0 grid grid-cols-2 gap-2 sm:gap-3 lg:mt-4">
+            <div className="product-detail-actions relative z-[130] order-12 mt-0 grid grid-cols-2 gap-2 sm:gap-3 lg:mt-4">
               <Button type="button" className={`${actionButtonBase} w-full min-w-0 rounded-full bg-[var(--brand-green)] text-[var(--text-primary)] hover:bg-[var(--brand-green-light)]`}
                 onClick={handleAddToCart} disabled={unavailable || cartLoading || sharedCartLoading}>
                 {unavailable ? 'Out of stock' : cartLoading ? 'Adding...' : addedToCart ? 'Added to Cart' : 'Add to Cart'}
@@ -535,7 +535,7 @@ export default function ProductDetailPage() {
             {addedToCart ? <p role="status" className="order-14 text-sm font-medium text-[var(--brand-green-dark)]">{product.name} was added to your cart.</p> : null}
             {cartError ? <p role="alert" className="order-14 text-sm font-medium text-red-600">{cartError}</p> : null}
 
-            <div className="order-15 mt-3 grid gap-3 border-t border-[var(--border-subtle)] pt-4 min-[480px]:grid-cols-2 lg:mt-4">
+            <div className="product-detail-availability order-15 mt-3 grid gap-3 border-t border-[var(--border-subtle)] pt-4 min-[480px]:grid-cols-2 lg:mt-4">
               <div>
                 <div className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]"><ShieldCheck className="h-4 w-4 text-[var(--brand-green-dark)]" /> Product availability</div>
                 <p className="mt-1 text-xs text-[var(--text-secondary)]">{unavailable ? 'Unavailable' : `${selectedVariant?.availableQuantity ?? 0} available`}</p>
@@ -614,7 +614,7 @@ export default function ProductDetailPage() {
             <Link to="/shop" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--brand-green-dark)] transition hover:text-[var(--brand-green)]">Discover more <ArrowRight className="h-4 w-4" /></Link>
           </div>
           {relatedError ? <p className="mt-5 text-sm text-red-600" role="alert">{relatedError}</p>
-            : relatedProducts.length ? <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            : relatedProducts.length ? <div className="product-detail-related-grid mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {relatedProducts.map((item) => <ProductCard key={item.backendId ?? item.id} product={item} />)}
             </div> : null}
         </section>

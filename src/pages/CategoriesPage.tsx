@@ -25,7 +25,7 @@ export default function CategoriesPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
+    <div className="categories-page min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
       <SEO
         title="Eyewear Categories | Shop Eyeglasses, Sunglasses & More | DreamSpex"
         description="Explore eyewear categories at DreamSpex, including eyeglasses, sunglasses and contact lenses. Find styles for every look and occasion."
@@ -39,11 +39,11 @@ export default function CategoriesPage() {
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">
           {supportedCategories.map(({ slug, name, description, imageUrl }) => {
             const resolvedImage = resolveCmsMediaUrl(imageUrl) ?? categoryImages[slug];
-            return <Link key={slug} to={`/shop?category=${encodeURIComponent(slug)}`} className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline">
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-card)]">
+            return <Link key={slug} to={`/shop?category=${encodeURIComponent(slug)}`} className="category-collection-card group flex h-full flex-col overflow-hidden rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline">
+              <div className="category-collection-card__image relative aspect-[4/3] w-full overflow-hidden bg-[var(--bg-card)]">
                 {resolvedImage ? <img src={resolvedImage} alt={`${name} eyewear collection`} loading="lazy" className="h-full w-full object-contain p-1 transition duration-500 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center px-6 text-center font-serif text-2xl text-[var(--text-secondary)]">{name}</div>}
               </div>
-              <div className="px-5 py-4">
+              <div className="category-collection-card__content px-5 py-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-xl font-semibold">{name}</h2>

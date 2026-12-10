@@ -1304,7 +1304,7 @@ const blankLensOption = (category: LensOptionCategory): LensOptionDraft => ({
   category,
   parentCode: '',
   benefits: '',
-  additionalCost: category === 'TYPE' || category === 'MODEL' ? '0' : '',
+  additionalCost: category === 'TYPE' ? '0' : '',
   preparationDays: '',
   imageUrl: '',
   available: true,
@@ -1432,9 +1432,7 @@ export function AdminLensManagementPage() {
       category: option.category,
       parentCode: option.parentCode ?? '',
       benefits: option.benefits,
-      additionalCost: option.additionalCost == null
-        ? option.category === 'TYPE' || option.category === 'MODEL' ? '0' : ''
-        : String(option.additionalCost),
+      additionalCost: option.additionalCost == null ? '' : String(option.additionalCost),
       preparationDays: option.preparationDays == null ? '' : String(option.preparationDays),
       imageUrl: option.imageUrl ?? '',
       available: option.available,
@@ -1756,7 +1754,7 @@ export function AdminLensManagementPage() {
                   }} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-left transition hover:border-[var(--brand-green)]/50 hover:bg-[var(--bg-primary)] sm:px-5">
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-green)]/10 text-[var(--brand-green-dark)]"><Eye className="h-5 w-5" /></span>
-                      <span className="min-w-0"><span className="block truncate font-semibold text-[var(--text-primary)]">{type.name}</span><span className="mt-1 block text-xs text-[var(--text-secondary)]">{type.code} · {type.additionalCost == null ? 'Price not configured' : formatINR(type.additionalCost)}</span></span>
+                      <span className="min-w-0"><span className="block truncate font-semibold text-[var(--text-primary)]">{type.name}</span><span className="mt-1 block text-xs text-[var(--text-secondary)]">{type.code}</span></span>
                     </span>
                     <span className="ml-auto flex flex-wrap items-center justify-end gap-3">
                       <span className={`rounded-full px-3 py-1 text-xs font-semibold ${type.available ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-200' : 'bg-slate-500/10 text-[var(--text-secondary)]'}`}>{type.available ? 'Active' : 'Inactive'}</span>
@@ -1855,7 +1853,7 @@ export function AdminLensManagementPage() {
             }} className={fieldClass}><option value="">Select a type to edit</option>{typesForDraft.map((option) => <option key={option.code} value={option.code}>{option.name}{option.available ? '' : ' (inactive)'}</option>)}</select><span className="mt-1 block text-xs font-normal text-[var(--text-secondary)]">These options are loaded from the database. Choose one to edit it, or create a different type below.</span></label> : null}
             {draft.category === 'MODEL' ? <label className="text-sm font-medium">Parent lens type<select required value={draft.parentCode} onChange={(event) => setDraft((current) => ({ ...current, parentCode: event.target.value }))} className={fieldClass}><option value="">Select a lens type</option>{typesForDraft.map((option) => <option key={option.code} value={option.code}>{option.name}{option.available ? '' : ' (inactive)'}</option>)}</select></label> : null}
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--brand-green-dark)] sm:col-span-2">Pricing and preparation</p>
-            <label className="text-sm font-medium">Additional price (INR)<input required type="number" min="0" step="0.01" value={draft.additionalCost} onChange={(event) => setDraft((current) => ({ ...current, additionalCost: event.target.value }))} className={fieldClass} /><span className="mt-1 block text-xs font-normal text-[var(--text-secondary)]">Enter 0 for a free lens type. Main categories do not have a price.</span></label>
+            <label className="text-sm font-medium">Additional price (INR)<input required type="number" min="0" step="0.01" value={draft.additionalCost} onChange={(event) => setDraft((current) => ({ ...current, additionalCost: event.target.value }))} className={fieldClass} /></label>
             <label className="text-sm font-medium">Display order<input required type="number" min="0" max="10000" step="1" value={draft.displayOrder} onChange={(event) => setDraft((current) => ({ ...current, displayOrder: event.target.value }))} className={fieldClass} /></label>
             <label className="text-sm font-medium">Preparation time in days (optional)<input type="number" min="1" max="365" step="1" value={draft.preparationDays} onChange={(event) => setDraft((current) => ({ ...current, preparationDays: event.target.value }))} className={fieldClass} /></label>
           </div>

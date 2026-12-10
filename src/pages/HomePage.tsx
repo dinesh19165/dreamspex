@@ -1004,9 +1004,9 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
     && Date.parse(offer.startsAt) <= bannerClock
     && (!offer.endsAt || Date.parse(offer.endsAt) > bannerClock))
     .sort((first, second) => first.displayOrder - second.displayOrder), [bannerClock, offers]);
-  const homepageOfferBanners = activeHomepageOffers;
+  const homepageOfferBanners = useMemo(() => activeHomepageOffers.filter((offer) => Boolean(offer.imageUrl)), [activeHomepageOffers]);
   const activeHomepageOfferBanner = homepageOfferBanners[activeOfferSlide];
-  const activeHomepageOfferCouponCode = activeHomepageOfferBanner?.couponCode?.trim() || null;
+  const activeHomepageOfferCouponCode = activeHomepageOfferBanner?.couponCode;
   useEffect(() => {
     setCopiedHomepageOfferCode('');
     setHomepageOfferCodeCopyError('');
@@ -1463,13 +1463,20 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                       aria-label={`Offer: ${activeHomepageOfferBanner.title}`}
                       className="home-offer-banner__link group relative flex min-h-[360px] w-full flex-col items-start overflow-hidden text-white xl:h-full"
                     >
-                      <span aria-hidden="true" className="home-offer-banner__shade absolute inset-0 z-[1] bg-gradient-to-r from-black/90 via-black/70 to-black/10" />
+                      <img
+                        src={activeHomepageOfferBanner.imageUrl ?? ''}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="home-offer-banner__image absolute inset-0 h-full w-full object-cover object-[68%_center]"
+                      />
+                      <span aria-hidden="true" className="home-offer-banner__shade absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/10" />
                       <Link
                         to={activeHomepageOfferBanner.linkUrl || '/offers'}
                         aria-label={`View offer: ${activeHomepageOfferBanner.title}`}
                         className="absolute inset-0 z-[2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--focus-ring)]"
                       />
-                      <div className={`home-offer-banner__content${homepageOfferBanners.length > 1 ? ' home-offer-banner__content--with-indicators' : ''}${!activeHomepageOfferBanner.imageUrl && homepageOfferBanners.length > 1 ? ' home-offer-banner__content--without-image' : ''} pointer-events-none relative z-[3] block w-full px-5 py-6 sm:px-10 sm:py-8 lg:px-16 lg:py-10 xl:absolute xl:inset-0 xl:pb-16`}>
+                      <div className={`home-offer-banner__content${homepageOfferBanners.length > 1 ? ' home-offer-banner__content--with-indicators' : ''} pointer-events-none relative z-[3] block w-full px-5 py-6 sm:px-10 sm:py-8 lg:px-16 lg:py-10 xl:absolute xl:inset-0 xl:pb-16`}>
                         <div className="home-offer-banner__copy block w-full xl:max-w-[44%]">
                           <span className="home-offer-banner__eyebrow mb-2 inline-flex items-center rounded-full border border-white/35 bg-[#e98527] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.16em] text-white shadow-md sm:text-sm">
                             Today Offers
@@ -1477,26 +1484,26 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                           {activeHomepageOfferBanner.title.trim().toUpperCase() !== 'TODAY OFFERS' ? <span className="home-offer-banner__title mt-1 block text-lg font-semibold leading-tight tracking-wide drop-shadow sm:text-xl lg:text-2xl">
                             {activeHomepageOfferBanner.title}
                           </span> : null}
-                          {activeHomepageOfferBanner.subtitle?.trim()
+                          {activeHomepageOfferBanner.subtitle
                             ? <span className="home-offer-banner__subtitle mt-1 block text-sm leading-5 text-white/90 drop-shadow sm:text-base sm:leading-6">
                               {activeHomepageOfferBanner.subtitle}
                             </span>
                             : null}
-                          {Number.isFinite(activeHomepageOfferBanner.discountValue) ? <span className="home-offer-banner__discount mt-2 block text-4xl font-extrabold leading-none tracking-tight text-white drop-shadow sm:mt-3 sm:text-5xl lg:text-6xl">
+                          <span className="home-offer-banner__discount mt-2 block text-4xl font-extrabold leading-none tracking-tight text-white drop-shadow sm:mt-3 sm:text-5xl lg:text-6xl">
                             {activeHomepageOfferBanner.discountType === 'PERCENT'
                               ? `${activeHomepageOfferBanner.discountValue}% OFF`
                               : `${formatINR(activeHomepageOfferBanner.discountValue)} OFF`}
-                          </span> : null}
-                          {activeHomepageOfferBanner.description?.trim()
+                          </span>
+                          {activeHomepageOfferBanner.description
                             ? <span className="home-offer-banner__description mt-2 block text-sm leading-5 text-white/95 drop-shadow sm:text-base sm:leading-6">
                               {activeHomepageOfferBanner.description}
                             </span>
                             : null}
-                          {activeHomepageOfferBanner.endsAt && Number.isFinite(Date.parse(activeHomepageOfferBanner.endsAt))
-                            ? <span className="home-offer-banner__details mt-2 block space-y-1 text-sm font-medium drop-shadow sm:mt-3 sm:text-base">
-                              <span className="home-offer-banner__expiry block font-bold text-[#ff747c]">Valid until {new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-GB')}</span>
-                            </span>
-                            : null}
+                          <span className="home-offer-banner__details mt-2 block space-y-1 text-sm font-medium drop-shadow sm:mt-3 sm:text-base">
+                            {activeHomepageOfferBanner.endsAt
+                              ? <span className="home-offer-banner__expiry block font-bold text-[#ff747c]">Valid until {new Date(activeHomepageOfferBanner.endsAt).toLocaleDateString('en-GB')}</span>
+                              : <span className="home-offer-banner__expiry block text-[#ff747c]">Limited-time offer</span>}
+                          </span>
                           <div className="home-offer-banner__actions mt-3 flex flex-col items-start gap-2 sm:mt-4">
                             {activeHomepageOfferCouponCode ? <div className="home-offer-banner__coupon pointer-events-auto relative z-[4] inline-flex max-w-full items-center gap-2 rounded-xl border border-white/35 bg-white/95 p-2 text-[#17283e] shadow-lg sm:gap-3 sm:p-2.5">
                               <span className="home-offer-banner__coupon-value min-w-0 px-1.5">
@@ -1519,13 +1526,6 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                           {homepageOfferCodeCopyError ? <p className="mt-2 text-xs font-medium text-white" role="alert">{homepageOfferCodeCopyError}</p> : null}
                         </div>
                       </div>
-                      {activeHomepageOfferBanner.imageUrl ? <img
-                        src={activeHomepageOfferBanner.imageUrl}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="home-offer-banner__image absolute inset-0 z-0 h-full w-full object-cover object-[68%_center]"
-                      /> : null}
                     </div>
                   </motion.div>
                 </AnimatePresence>
@@ -1535,7 +1535,7 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     aria-label="Previous offer banner"
                     aria-controls="homepage-offer-slide"
                     onClick={() => moveHomepageOffer(-1)}
-                    className="home-offer-banner__arrow absolute left-3 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/50 text-white shadow-lg backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-6 sm:h-12 sm:w-12"
+                    className="absolute left-3 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/50 text-white shadow-lg backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-6 sm:h-12 sm:w-12"
                   >
                     <ArrowLeft aria-hidden="true" className="h-5 w-5" />
                   </button>
@@ -1544,11 +1544,11 @@ export default function HomePage({ onInitialDataReady, onTaglineChange }: HomePa
                     aria-label="Next offer banner"
                     aria-controls="homepage-offer-slide"
                     onClick={() => moveHomepageOffer(1)}
-                    className="home-offer-banner__arrow absolute right-3 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/50 text-white shadow-lg backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-6 sm:h-12 sm:w-12"
+                    className="absolute right-3 top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/50 text-white shadow-lg backdrop-blur transition hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-6 sm:h-12 sm:w-12"
                   >
                     <ArrowRight aria-hidden="true" className="h-5 w-5" />
                   </button>
-                  <div className="home-offer-banner__pagination absolute inset-x-0 bottom-3 z-10 flex justify-center gap-2 sm:bottom-4" role="group" aria-label="Choose an offer banner">
+                  <div className="absolute inset-x-0 bottom-3 z-10 flex justify-center gap-2 sm:bottom-4" role="group" aria-label="Choose an offer banner">
                     {homepageOfferBanners.map((offer, index) => <button
                       key={offer.id}
                       type="button"

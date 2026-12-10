@@ -4493,80 +4493,63 @@ img {
     width: calc(100% - 2rem);
     min-height: 0;
     height: auto;
-    aspect-ratio: auto;
     margin-inline: 1rem;
     overflow: hidden;
     border-radius: 1rem;
-    background: linear-gradient(145deg, #162e47 0%, #0a1626 58%, #07111f 100%);
   }
 
   .homepage-mobile-redesign .home-offer-banner__link {
     width: 100%;
-    min-height: 0;
+    min-height: clamp(210px, 58vw, 250px);
     height: auto;
     border-radius: 1rem;
-    background: linear-gradient(145deg, #162e47 0%, #0a1626 58%, #07111f 100%);
-  }
-
-  .homepage-mobile-redesign .home-offer-banner__shade {
-    display: none;
-  }
-
-  .homepage-mobile-redesign .home-offer-banner__content {
-    display: flex;
-    flex-direction: column;
-    padding: 1.1rem 1rem 0.75rem;
-  }
-
-  .homepage-mobile-redesign .home-offer-banner__content--with-indicators {
-    padding-bottom: 0.75rem;
-  }
-
-  .homepage-mobile-redesign .home-offer-banner__content--without-image {
-    padding-bottom: 4rem;
-  }
-
-  .homepage-mobile-redesign .home-offer-banner__copy {
-    max-width: 100%;
-    min-width: 0;
-    overflow-wrap: anywhere;
   }
 
   .homepage-mobile-redesign .home-offer-banner__image {
-    display: block;
-    width: 100%;
-    height: clamp(8rem, 38vw, 11rem);
-    margin-bottom: 3.25rem;
-    position: relative;
-    inset: auto;
-    object-fit: contain;
-    object-position: center bottom;
-    pointer-events: none;
+    object-fit: cover;
+  }
+
+  .homepage-mobile-redesign .home-offer-banner__shade {
+    background: linear-gradient(90deg, rgb(8 22 32 / 92%) 0%, rgb(8 22 32 / 82%) 54%, rgb(8 22 32 / 28%) 100%);
+  }
+
+  .homepage-mobile-redesign .home-offer-banner__content {
+    padding: 0.9rem 0.85rem 1rem;
+  }
+
+  .homepage-mobile-redesign .home-offer-banner__content--with-indicators {
+    padding-bottom: 2.5rem;
+  }
+
+  .homepage-mobile-redesign .home-offer-banner__copy {
+    max-width: min(100%, 22rem);
+  }
+
+  .homepage-mobile-redesign .home-offer-banner__eyebrow {
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
   }
 
   .homepage-mobile-redesign .home-offer-banner__title {
-    margin-top: 0;
-    font-size: clamp(1.35rem, 6vw, 1.8rem);
+    font-size: clamp(1.1rem, 5vw, 1.4rem);
     line-height: 1.2;
-    overflow-wrap: anywhere;
-    text-wrap: balance;
   }
 
   .homepage-mobile-redesign .home-offer-banner__subtitle {
-    margin-top: 0.45rem;
-    font-size: 0.88rem;
-    line-height: 1.4;
+    margin-top: 0.15rem;
+    font-size: 0.7rem;
+    line-height: 1.25;
   }
 
   .homepage-mobile-redesign .home-offer-banner__discount {
-    margin-top: 0.75rem;
-    font-size: clamp(2rem, 10vw, 2.8rem);
+    margin-top: 0.55rem;
+    font-size: clamp(2rem, 9.5vw, 2.8rem);
   }
 
   .homepage-mobile-redesign .home-offer-banner__description {
-    margin-top: 0.65rem;
-    font-size: 0.88rem;
-    line-height: 1.5;
+    margin-top: 0.45rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
   }
 
   .homepage-mobile-redesign .home-offer-banner__details {
@@ -4574,7 +4557,7 @@ img {
     flex-wrap: wrap;
     gap: 0.2rem 0.75rem;
     margin-top: 0.5rem;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     line-height: 1.3;
   }
 
@@ -4606,16 +4589,6 @@ img {
 
   .homepage-mobile-redesign .home-offer-banner__actions {
     gap: 0.45rem;
-  }
-
-  .homepage-mobile-redesign .home-offer-banner__arrow {
-    top: auto;
-    bottom: 3.75rem;
-    transform: none;
-  }
-
-  .homepage-mobile-redesign .home-offer-banner__pagination {
-    bottom: 0.75rem;
   }
 
   .homepage-mobile-redesign .homepage-main-sections > section:has(article.group) {

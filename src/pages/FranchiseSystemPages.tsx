@@ -1892,7 +1892,7 @@ export function SuperAdminProductsPage() {
     setProductStatus(searchParams.get('status') ?? 'ALL');
     setProductCategory(searchParams.get('categoryId') ?? 'ALL');
     setProductPage(0);
-  }, [products, searchParams]);
+  }, [searchParams]);
 
   const filteredProducts = useMemo(() => products.filter((product) => {
     const query = productQuery.trim().toLowerCase();

@@ -4403,7 +4403,7 @@ img {
   }
 
   .homepage-mobile-redesign .home-service-strip {
-    display: block;
+    display: none;
     border-block: 1px solid #e8e7df;
     background: #f3f4ef;
   }

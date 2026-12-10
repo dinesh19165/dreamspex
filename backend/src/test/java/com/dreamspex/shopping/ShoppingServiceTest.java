@@ -1,4 +1,4 @@
-package com.dreamspex.shopping;
+package com.dreamspex.shopping;
 import com.dreamspex.auth.entity.User;
 import com.dreamspex.catalog.dto.CatalogDtos;
 import com.dreamspex.catalog.entity.Product;
@@ -184,7 +184,7 @@ class ShoppingServiceTest {
         option.setCode("SINGLE_VISION");
         option.setCategory("TYPE");
         option.setAvailable(true);
-        option.setAdditionalCost(BigDecimal.ZERO);
+        option.setAdditionalCost(new BigDecimal("500.00"));
         option.setLensCategory(prescriptionCategory);
         LensOption model = new LensOption();
         model.setCode("SINGLE_VISION_MODEL");
@@ -209,8 +209,8 @@ class ShoppingServiceTest {
                 new CartItemRequest("variant", 1, "prescription",
                         java.util.List.of("SINGLE_VISION", "SINGLE_VISION_MODEL")));
 
-        assertEquals(new BigDecimal("1325.00"), response.items().getFirst().unitPrice());
-        assertEquals(new BigDecimal("275.00"), response.items().getFirst().lensAdditionalPrice());
+        assertEquals(new BigDecimal("1825.00"), response.items().getFirst().unitPrice());
+        assertEquals(new BigDecimal("775.00"), response.items().getFirst().lensAdditionalPrice());
     }
 
     @Test

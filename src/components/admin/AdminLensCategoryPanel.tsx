@@ -5,6 +5,7 @@ import AdminLensImageUpload from './AdminLensImageUpload';
 import LensImageThumbnail from './LensImageThumbnail';
 import type { LensCategory, LensOption } from '../../services/prescriptionService';
 import type { AdminLensCategoryRequest } from '../../services/adminService';
+import { formatINR } from '../../utils/currency';
 
 type LensStatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
 
@@ -114,13 +115,16 @@ export default function AdminLensCategoryPanel({ categories, options, searchTerm
 
   return <section className="mt-6">
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--brand-green-dark)]">Level 1</p><h2 className="mt-1 text-xl font-semibold">Main lens categories</h2><p className="mt-1 text-sm text-[var(--text-secondary)]">These are the top-level choices shown to customers.</p></div>
+      <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--brand-green-dark)]">Level 1</p><h2 className="mt-1 text-xl font-semibold">Main lens categories</h2><p className="mt-1 text-sm text-[var(--text-secondary)]">These are the top-level choices shown to customers. Prices are configured on each lens type, not on the main category.</p></div>
       <Button type="button" onClick={() => open()}><Plus className="mr-2 h-4 w-4" />Add category</Button>
     </div>
     <div className="grid gap-5 md:grid-cols-2">
       {visibleCategories.map((category) => {
-        const typeCount = options.filter((option) =>
-          option.category === 'TYPE' && option.lensCategoryId === category.id).length;
+        const lensTypes = options.filter((option) =>
+          option.category === 'TYPE' && option.lensCategoryId === category.id)
+          .slice()
+          .sort((first, second) => first.displayOrder - second.displayOrder || first.name.localeCompare(second.name));
+        const typeCount = lensTypes.length;
         const Icon = category.requiresPrescription ? Eye : ShieldCheck;
         return <article key={category.id} className="flex min-h-64 flex-col rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-sm">
           <div className="flex items-start justify-between gap-4">
@@ -137,6 +141,17 @@ export default function AdminLensCategoryPanel({ categories, options, searchTerm
             <span className="rounded-full bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]">{category.requiresPrescription ? 'Prescription required' : 'No prescription required'}</span>
             <span className="rounded-full bg-[var(--brand-green)]/10 px-3 py-1.5 text-xs font-semibold text-[var(--brand-green-dark)]">{typeCount} {typeCount === 1 ? 'lens type' : 'lens types'}</span>
           </div>
+          {lensTypes.length ? <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
+            <p className="text-xs font-semibold text-[var(--text-secondary)]">Lens types and additional prices</p>
+            <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto">
+              {lensTypes.map((type) => <li key={type.id} className="flex items-center justify-between gap-3 text-sm">
+                <span className="min-w-0 truncate text-[var(--text-primary)]">{type.name}{!type.available ? <span className="ml-1 text-xs text-[var(--text-secondary)]">(inactive)</span> : null}</span>
+                <span className="shrink-0 font-semibold text-[var(--brand-green-dark)]">
+                  {type.additionalCost == null ? 'Price not configured' : formatINR(type.additionalCost)}
+                </span>
+              </li>)}
+            </ul>
+          </div> : null}
           <div className="mt-auto flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-5">
             <Button type="button" variant="secondary" className="flex-1" onClick={() => open(category)}><Pencil className="mr-2 h-4 w-4" />Edit</Button>
             <Button type="button" variant="ghost" disabled={busyCategoryId === category.id} onClick={() => void toggleStatus(category)}>{category.active ? 'Deactivate' : 'Activate'}</Button>
@@ -156,7 +171,7 @@ export default function AdminLensCategoryPanel({ categories, options, searchTerm
       <section role="dialog" aria-modal="true" aria-labelledby="lens-category-title" className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 shadow-2xl sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--brand-green-dark)]">Main category</p>
         <h2 id="lens-category-title" className="mt-2 text-2xl font-semibold text-[var(--text-primary)]">{editing ? 'Edit category' : 'Create category'}</h2>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">Define the customer-facing category and whether it requires prescription details.</p>
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">Define the customer-facing category and whether it requires prescription details. Lens type prices are managed separately.</p>
         <form className="mt-5 space-y-4" onSubmit={(event) => void save(event)}>
           <label className="block text-sm">Name<input required maxLength={120} className={fieldClass} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} /></label>
           <label className="block text-sm">Description<textarea required maxLength={1000} rows={3} className={fieldClass} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} /></label>

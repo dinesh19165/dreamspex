@@ -1,9 +1,9 @@
-package com.dreamspex.prescription;
+package com.dreamspex.prescription;
 import com.dreamspex.auth.entity.User;
 import com.dreamspex.catalog.repository.ProductRepository;
 import com.dreamspex.common.ApiException;
 import com.dreamspex.notification.NotificationService;
-import com.dreamspex.security.CurrentUser;import org.junit.jupiter.api.Test;
+import com.dreamspex.security.CurrentUser;import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -191,6 +191,61 @@ class PrescriptionServiceTest {
         assertEquals(new BigDecimal("125.50"), saved.additionalCost());
         assertEquals(20, saved.displayOrder());
         assertTrue(saved.available());
+    }
+
+    @Test
+    void createsMainLensCategoryWithoutARequiredPrice() {
+        when(lensCategories.findByNameIgnoreCase("Prescription Glasses")).thenReturn(Optional.empty());
+        when(lensCategories.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        PrescriptionService service = new PrescriptionService(current, prescriptions, files, storage,
+                notifications, products, lensOptions, lensCategories);
+
+        LensCategoryResponse saved = service.saveLensCategory(null, new LensCategoryRequest(
+                "Prescription Glasses", "Corrective lenses.", null, true, true, 10));
+
+        assertEquals("Prescription Glasses", saved.name());
+        assertTrue(saved.active());
+        assertTrue(saved.requiresPrescription());
+        assertEquals(10, saved.displayOrder());
+    }
+
+    @Test
+    void editsAndActivatesOrDeactivatesMainLensCategory() {
+        LensCategory category = new LensCategory();
+        category.setName("Prescription Glasses");
+        category.setDescription("Corrective lenses.");
+        category.setActive(true);
+        category.setRequiresPrescription(true);
+        category.setDisplayOrder(10);
+        when(lensCategories.findById(category.getId())).thenReturn(Optional.of(category));
+        when(lensCategories.findByNameIgnoreCase("Prescription Glasses")).thenReturn(Optional.of(category));
+        when(lensCategories.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        PrescriptionService service = new PrescriptionService(current, prescriptions, files, storage,
+                notifications, products, lensOptions, lensCategories);
+
+        LensCategoryResponse deactivated = service.saveLensCategory(category.getId(), new LensCategoryRequest(
+                "Prescription Glasses", "Updated description.", null, false, true, 20));
+        LensCategoryResponse activated = service.saveLensCategory(category.getId(), new LensCategoryRequest(
+                "Prescription Glasses", "Updated description.", null, true, true, 20));
+
+        assertFalse(deactivated.active());
+        assertTrue(activated.active());
+        assertEquals("Updated description.", activated.description());
+        assertEquals(20, activated.displayOrder());
+    }
+
+    @Test
+    void deletesUnusedMainLensCategory() {
+        LensCategory category = new LensCategory();
+        when(lensCategories.findById(category.getId())).thenReturn(Optional.of(category));
+        when(lensOptions.findAll()).thenReturn(List.of());
+        when(prescriptions.existsByLensCategoryId(category.getId())).thenReturn(false);
+        PrescriptionService service = new PrescriptionService(current, prescriptions, files, storage,
+                notifications, products, lensOptions, lensCategories);
+
+        service.deleteLensCategory(category.getId());
+
+        verify(lensCategories).delete(category);
     }
 
     @Test

@@ -589,7 +589,15 @@ export default function ShopPage() {
               <div className="flex items-center gap-2">
                 <button onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-full border border-[#dfe7d7] bg-[#f7f5f0] p-2.5 text-[#17300d]"><ChevronLeft className="h-4 w-4" /></button>
                 {Array.from({ length: totalPages }, (_, index) => index + 1).map((value) => (
-                  <button key={value} onClick={() => setPage(value)} className={`h-10 w-10 rounded-full text-sm ${page === value ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)]' : 'border border-[#dfe7d7] bg-[#f7f5f0] text-[#182116]'}`}>{value}</button>
+                  <button
+                    key={value}
+                    type="button"
+                    aria-current={page === value ? 'page' : undefined}
+                    onClick={() => setPage(value)}
+                    className={`h-10 w-10 rounded-full border text-sm transition-colors ${page === value
+                      ? 'border-[#0B2B50] bg-[#0B2B50] text-white shadow-[0_3px_8px_rgba(11,43,80,0.22)]'
+                      : 'border-[#dfe7d7] bg-white text-[#182116] hover:border-[#b8c6b0]'}`}
+                  >{value}</button>
                 ))}
                 <button onClick={() => setPage((value) => Math.min(totalPages, value + 1))} className="rounded-full border border-[#dfe7d7] bg-[#f7f5f0] p-2.5 text-[#17300d]"><ChevronRight className="h-4 w-4" /></button>
               </div>

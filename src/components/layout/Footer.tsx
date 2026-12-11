@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowRight, ChevronDown, MessageCircle, Send, Globe2, MapPin, CreditCard, Truck, ShieldCheck } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { fetchWebsitePolicies, type WebsitePoliciesDocument } from '../../services/websitePoliciesService';
 
 function FooterLinkGroup({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -26,12 +27,35 @@ function FooterLinkGroup({ id, title, children }: { id: string; title: string; c
 export default function Footer() {
   const { pathname } = useLocation();
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
+  const [policySections, setPolicySections] = useState<WebsitePoliciesDocument['sections']>([]);
+  const [policyEffectiveDate, setPolicyEffectiveDate] = useState<string | null>(null);
+  const [policyError, setPolicyError] = useState<string | null>(null);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 767px)');
     const updateIsMobile = () => setIsMobile(mediaQuery.matches);
     mediaQuery.addEventListener('change', updateIsMobile);
     return () => mediaQuery.removeEventListener('change', updateIsMobile);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchWebsitePolicies(controller.signal)
+      .then((document) => {
+        setPolicySections(document.sections);
+        const effectiveDateText = document.sections
+          .flatMap((section) => section.blocks)
+          .find((block) => block.type === 'paragraph' && block.text.startsWith('Effective date:'));
+        const effectiveDate = effectiveDateText?.type === 'paragraph'
+          ? effectiveDateText.text.match(/Effective date:\s*([^|]+)/)?.[1]?.trim()
+          : undefined;
+        setPolicyEffectiveDate(effectiveDate || null);
+      })
+      .catch((loadError: unknown) => {
+        if (loadError instanceof DOMException && loadError.name === 'AbortError') return;
+        setPolicyError(loadError instanceof Error ? loadError.message : 'Website policies could not be loaded.');
+      });
+    return () => controller.abort();
   }, []);
 
   if (isMobile && pathname !== '/') return null;
@@ -62,21 +86,19 @@ export default function Footer() {
             {[CreditCard, Truck, ShieldCheck].map((Icon, index) => <div key={index} className="rounded-full border border-[#2F78B8] bg-[#0D3F72]/60 p-2.5 text-[#93C5FD]"><Icon className="h-4 w-4" /></div>)}
           </div>
         </FooterLinkGroup>
-        <div className="col-span-2 min-w-0 md:col-span-1">
-          <h3 className="text-sm font-semibold uppercase tracking-[0.22em] text-white">Visit Our Store</h3>
-          <p className="mt-2 text-sm font-medium text-white md:mt-5">Dream Spex</p>
-          <iframe
-            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1903.1327154509477!2d78.57042614077469!3d17.44700537734677!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bcb9d5ca95ac6e9%3A0xcd9a353aaf0e61c1!2sDream%20Spex!5e0!3m2!1sen!2sin!4v1795757992496!5m2!1sen!2sin"
-            width="600"
-            height="450"
-            style={{ border: 0 }}
-            allowFullScreen
-            loading="lazy"
-            referrerPolicy="strict-origin-when-cross-origin"
-            title="Dream Spex store location"
-            className="mt-2 block h-[135px] w-full max-w-full rounded-lg sm:h-[145px] md:mt-3 md:h-[200px] md:max-w-[260px]"
-          />
-        </div>
+        <FooterLinkGroup id="footer-help-policies" title="Help & Policies">
+          <ul className="mt-2 space-y-1 text-sm md:mt-5 md:space-y-2">
+            {policySections.map((section) => (
+              <li key={section.id}>
+                <Link to={`/faq#${section.id}`} className="inline-flex min-h-11 max-w-full items-center break-words transition duration-200 hover:translate-x-1 hover:text-[#93C5FD] md:min-h-0">
+                  {section.title}
+                </Link>
+              </li>
+            ))}
+            <li><Link to="/faq" className="inline-flex min-h-11 items-center transition duration-200 hover:translate-x-1 hover:text-[#93C5FD] md:min-h-0">FAQs</Link></li>
+          </ul>
+          {policyError ? <p role="status" className="mt-3 text-xs leading-5 text-[#F2B8B8]">{policyError}</p> : null}
+        </FooterLinkGroup>
         <div className="col-span-2 min-w-0 md:col-span-1">
           <h3 className="text-sm font-semibold uppercase tracking-[0.22em] text-white">Stay Inspired</h3>
           <div className="mt-2 flex flex-nowrap items-center gap-3 md:mt-5" aria-label="Dream Spex social links">
@@ -100,6 +122,11 @@ export default function Footer() {
           </div>
         </div>
       </div>
+      {policyEffectiveDate ? (
+        <div className="border-t border-[#315D91] px-4 py-3 text-center text-xs text-[#B9CCE5] sm:px-6">
+          Website Policies Effective From: {policyEffectiveDate}
+        </div>
+      ) : null}
       <div className="border-t border-[#315D91] bg-[#09284F]/80 px-4 py-4 text-center text-xs text-[#B9CCE5] sm:py-5 md:py-7 md:text-sm lg:px-8">
         <span>Copyright © 2026 Dream Spex.</span>
       </div>

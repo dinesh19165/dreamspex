@@ -431,7 +431,6 @@ function CmsHero({
   const touchStartX = useRef<number | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const videoRefBannerId = useRef<string | null>(null);
-  const handledVideoEndRef = useRef<HTMLVideoElement | null>(null);
 
   const bannerCount = banners.length;
   const activeBanner = bannerCount > 0
@@ -472,19 +471,11 @@ function CmsHero({
     return () => window.clearInterval(timer);
   }, [activeBannerId, bannerCount, isVideo, paused, reducedMotion]);
 
-  // Start each active video at its first frame and let its ended event advance the carousel.
+  // Start each active video at its first frame; looping keeps it playing until visitor action.
   useEffect(() => {
     const video = videoRef.current;
 
     if (!video || !isVideo || !activeBannerId) return;
-
-    handledVideoEndRef.current = null;
-
-    if (reducedMotion) {
-      video.pause();
-      setVideoPaused(true);
-      return;
-    }
 
     video.currentTime = 0;
     video.muted = true;
@@ -502,7 +493,6 @@ function CmsHero({
   }, [
     activeBannerId,
     isVideo,
-    reducedMotion,
   ]);
 
   useEffect(() => {
@@ -652,19 +642,11 @@ function CmsHero({
                     }}
                     key={banner.desktopVideoUrl}
                     src={banner.desktopVideoUrl ?? undefined}
+                    autoPlay
                     muted={!soundEnabled}
+                    loop
                     playsInline
                     preload="auto"
-                    onEnded={(event) => {
-                      if (
-                        event.currentTarget !== videoRef.current
-                        || handledVideoEndRef.current === event.currentTarget
-                      ) {
-                        return;
-                      }
-                      handledVideoEndRef.current = event.currentTarget;
-                      moveTo(activeIndex + 1, 1);
-                    }}
                     onError={() => {
                       setFailedVideoId(banner.id);
                     }}
